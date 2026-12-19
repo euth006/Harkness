@@ -1,0 +1,74 @@
+name: Publicar OpenPeriferic
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: openperiferic-windows
+  cancel-in-progress: false
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    outputs:
+      versao: ${{ steps.versao.outputs.numero }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preparar dependências
+        working-directory: interface
+        run: |
+          python -m pip install -r requirements.txt pyinstaller
+          if ($LASTEXITCODE) { exit 1 }
+          python -c "from periferic.controle import instalar; instalar()"
+          if ($LASTEXITCODE) { exit 1 }
+          New-Item -ItemType Directory -Force periferic/runtime
+          $node = (Get-Command node.exe).Source
+          Copy-Item $node periferic/runtime/
+          Copy-Item (Join-Path (Split-Path $node) LICENSE) periferic/runtime/
+      - name: Testar
+        working-directory: interface
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s tests
+      - id: versao
+        run: |
+          $v = "1.0.$env:GITHUB_RUN_NUMBER"
+          "numero=$v" >> $env:GITHUB_OUTPUT
+          @{repositorio=$env:GITHUB_REPOSITORY; versao=$v} | ConvertTo-Json | Set-Content interface/periferic/versao.json -Encoding utf8
+      - name: Gerar instalador
+        run: |
+          python -m PyInstaller --noconfirm --windowed --onedir --name OpenPeriferic --icon interface/ui/OpenPeriferic.ico --add-data "interface/fonts:fonts" --add-data "interface/ui/fotos:ui/fotos" --add-data "interface/ui/*.json:ui" --add-data "interface/ui/*.svg:ui" --add-data "interface/ui/*.ico:ui" --add-data "interface/periferic/*.json:periferic" --add-data "interface/periferic/*.mjs:periferic" --add-data "interface/periferic/runtime:periferic/runtime" --add-data "interface/periferic/node_modules:periferic/node_modules" interface/main.py
+          if ($LASTEXITCODE) { exit 1 }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersao=${{ steps.versao.outputs.numero }}" instalador.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador
+          path: dist/OpenPeriferic-Setup.exe
+          if-no-files-found: error
+  publicar:
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: instalador
+      - name: Publicar versão estável
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ needs.windows.outputs.versao }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA" || exit 0
+          gh release create "v$VERSAO" OpenPeriferic-Setup.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "OpenPeriferic $VERSAO" --generate-notes

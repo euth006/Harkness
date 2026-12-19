@@ -1,0 +1,161 @@
+"""Preferências locais e troca de perfis. Nenhum envio pela rede."""
+import json
+import base64
+from PySide6.QtCore import QPropertyAnimation
+from PySide6.QtWidgets import (QApplication,QPushButton,QHBoxLayout,QComboBox,
+    QFileDialog,QMessageBox,QPlainTextEdit,QGraphicsOpacityEffect,QLabel)
+from periferic.perfis import plano,perfil
+from .widgets import Painel,rotulo,Chave
+
+
+def codificar(e):
+    dados=json.dumps(perfil(e),separators=(",",":")).encode()
+    return "OP1."+base64.urlsafe_b64encode(dados).decode()
+
+
+def decodificar(e,s):
+    if len(s)>65536 or not s.startswith("OP1."):
+        raise ValueError("Formato incompatível. Use uma chave OP1.")
+    return plano(e,json.loads(base64.b64decode(s[4:],altchars=b"-_",validate=True)))
+
+
+class Compartilhar(Painel):
+    def __init__(self,j):
+        super().__init__("Chave de perfil")
+        self.j=j
+        self.modelo=self.add(rotulo(""))
+        self.chave=self.add(QPlainTextEdit())
+        self.chave.setReadOnly(True)
+        self.chave.setFixedHeight(65)
+        self.copiar=self.add(QPushButton("Copiar chave",objectName="btn"))
+        self.copiar.clicked.connect(lambda:QApplication.clipboard().setText(self.chave.toPlainText()))
+        self.entrada=self.add(QPlainTextEdit())
+        self.entrada.setPlaceholderText("Cole uma chave OP1 do mesmo modelo")
+        self.entrada.setFixedHeight(65)
+        self.importar=self.add(QPushButton("Visualizar alterações",objectName="btn"))
+        self.importar.clicked.connect(self.revisar)
+
+    def atualizar(self):
+        self.e=next((e for e in self.j.estados.values() if e.online and e.dpi_opcoes),None)
+        self.modelo.setText("Configuração confirmada · "+self.e.id if self.e else "Conecte um mouse com leitura de perfil.")
+        self.chave.setPlainText(codificar(self.e) if self.e else "")
+        for b in (self.copiar,self.importar):
+            b.setEnabled(bool(self.e))
+
+    def revisar(self):
+        self.atualizar()
+        m=self.j.monitor
+        if not self.e or m.ocupado or m.fila or m.pendentes:
+            return self.j.aviso("Conecte o mouse e conclua as edições em andamento.")
+        e=self.e
+        try:
+            passos=decodificar(e,self.entrada.toPlainText().strip())
+        except (ValueError,TypeError,RecursionError,KeyError):
+            return self.j.aviso("Chave inválida ou incompatível com este modelo e seus estágios.",True)
+        if not passos:
+            return self.j.aviso("As configurações já coincidem.")
+        from .perfis import NOMES
+        texto="\n".join(NOMES.get(op,op)+"   "+" · ".join(map(str,args)) for op,args in passos)
+        if QMessageBox.question(self,"Adicionar à lista de alterações?",texto+"\n\nA gravação exige clicar em Aplicar alterações.")!=QMessageBox.Yes:
+            return
+        if self.j.estados.get(e.id)!=e:
+            return self.j.aviso("O dispositivo mudou. Revise a chave novamente.")
+        for op,args in passos:
+            m.ajustar(e.id,getattr(self.j.backend,op),args,adiar=True)
+        self.j.mostrar_dispositivo(e.id)
+
+
+EN=dict(zip("Dispositivos|Mapeamentos|Teste de hardware|Jogos|Configurações|Seus dispositivos|Teclado|Controles|Outros periféricos|Visão geral|Desempenho|Botões|Iluminação|Avançado|Bateria|Configurar|Atualizar|Gravação instantânea|Animações|Idioma|Som|Editores avançados|Controles experimentais|Comportamento|Aparência|Chave de perfil|Copiar chave|Visualizar alterações|Descartar|Aplicar alterações|Notificações|Sobre|Microfone|Áudio|Equalizador|Diagnóstico|Sensibilidade|Estágios|Único|Remapear|Cor|Brilho|Efeito|Conectado|Desconectado".split("|"),
+"Devices|Mappings|Hardware test|Games|Settings|Your devices|Keyboard|Controllers|Other devices|Overview|Performance|Buttons|Lighting|Advanced|Battery|Configure|Refresh|Instant write|Animations|Language|Sound|Advanced editors|Experimental controls|Behavior|Appearance|Profile key|Copy key|Preview changes|Discard|Apply changes|Notifications|About|Microphone|Audio|Equalizer|Diagnostics|Sensitivity|Stages|Single|Remap|Color|Brightness|Effect|Connected|Disconnected".split("|")))
+
+
+class Comportamento(Painel):
+    def __init__(self,j):
+        super().__init__("Comportamento")
+        self.j=j
+        self.add(rotulo("Idioma","valor"))
+        idioma=self.add(QComboBox())
+        idioma.addItems(["Português (Brasil)","English · menus e títulos"])
+        idioma.setCurrentIndex(int(j._cfg.value("interface/ingles",False,type=bool)))
+        self.idioma=idioma
+        idioma.currentIndexChanged.connect(lambda i:self.traduzir(True))
+        for k,n,padrao in [("categorizar","Agrupar periféricos por categoria na barra lateral",True),
+                             ("animacoes","Animações",True),("instantaneo","Gravação instantânea",False),
+                             ("sons","Som",False),("avancados","Editores avançados",False),
+                             ("experimentais","Controles experimentais",True)]:
+            v=j._cfg.value("interface/"+k,padrao,type=bool)
+            setattr(j,k,v)
+            h=QHBoxLayout()
+            h.addWidget(rotulo(n,"valor"),1)
+            c=Chave(v)
+            c.mudou.connect(lambda x,key=k:self.salvar(key,x))
+            h.addWidget(c)
+            self.lay.addLayout(h)
+        self.add(rotulo("Sons locais · selecione o evento e escolha um arquivo WAV. Sem arquivo, será usado o som do Windows.",wrap=True))
+        h=QHBoxLayout()
+        self.evento=QComboBox()
+        self.evento.addItems(["Conexão","Desconexão","Início da carga","Carga completa","Bateria baixa","Erro de comunicação"])
+        h.addWidget(self.evento)
+        for texto,fn in [("Escolher WAV",self.escolher),("Padrão",lambda:self.som("")),("Ouvir",lambda:self.tocar(self.evento.currentIndex(),True))]:
+            b=QPushButton(texto,objectName="btn")
+            b.clicked.connect(fn)
+            h.addWidget(b)
+        self.lay.addLayout(h)
+        self.arquivos=[j._cfg.value(f"sons/{i}","") for i in range(6)]
+        self.add(rotulo("Diagnósticos locais. O aplicativo não transmite relatórios automaticamente.",wrap=True))
+
+    def salvar(self,k,v):
+        setattr(self.j,k,v)
+        if k == "categorizar":
+            self.j._refazer_lateral()
+        if not self.j.modo_simulado:
+            self.j._cfg.setValue("interface/"+k,v)
+
+    def traduzir(self,salvar=False):
+        ingles=bool(self.idioma.currentIndex())
+        if salvar:
+            self.salvar("ingles",ingles)
+        elif not ingles:
+            return
+        d=EN if ingles else {v:k for k,v in EN.items()}
+        for tipo in (QLabel,QPushButton):
+            for w in self.j.findChildren(tipo):
+                t=w.text().strip()
+                if t in d:
+                    w.setText(w.text().replace(t,d[t]))
+
+    def pagina(self):
+        self.traduzir()
+        if not self.j.animacoes:
+            return
+        w=self.j.pilha.currentWidget()
+        efeito=QGraphicsOpacityEffect(w)
+        w.setGraphicsEffect(efeito)
+        a=QPropertyAnimation(efeito,b"opacity",efeito)
+        a.setDuration(135)
+        a.setStartValue(.55)
+        a.setEndValue(1.)
+        a.finished.connect(lambda:w.setGraphicsEffect(None))
+        a.start()
+
+    def escolher(self):
+        nome,_=QFileDialog.getOpenFileName(self,"Som do evento","","WAV (*.wav)")
+        if nome:
+            self.som(nome)
+
+    def som(self,nome):
+        i=self.evento.currentIndex()
+        self.arquivos[i]=nome
+        if not self.j.modo_simulado:
+            self.j._cfg.setValue(f"sons/{i}",nome)
+
+    def tocar(self,i,teste=False):
+        if not teste and (not self.j.sons or self.j.modo_simulado):
+            return
+        try:
+            import winsound as w
+            arquivo=self.arquivos[i]
+            w.PlaySound(arquivo or "SystemNotification",w.SND_ASYNC|(w.SND_FILENAME if arquivo else w.SND_ALIAS))
+        except (ImportError,RuntimeError,OSError):
+            if teste:
+                self.j.aviso("Som indisponível.")

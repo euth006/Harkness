@@ -1,0 +1,77 @@
+from dataclasses import asdict
+import json
+from PySide6.QtWidgets import QApplication,QPushButton,QPlainTextEdit,QHBoxLayout
+from .widgets import Painel,rotulo
+
+
+class Tecnico(Painel):
+    def __init__(self,pg):
+        super().__init__()
+        self.pg=pg
+        self.m=pg.janela.monitor
+        self.ultimo=self.add(rotulo("",wrap=True))
+        self.log=self.bloco("Leituras e comandos")
+        self.bruto=self.bloco("Snapshot bruto")
+        h=QHBoxLayout()
+        self.lay.addLayout(h)
+        for t,fn in [("Copiar",self.copiar),("Limpar leituras",self.limpar),
+                     ("Atualizar",pg.janela.buscar),("Exportar JSON",pg._exportar)]:
+            b=QPushButton(t,objectName="btn")
+            b.clicked.connect(fn)
+            h.addWidget(b)
+        self.registros()
+
+    def bloco(self,nome):
+        b=self.add(QPushButton(nome,objectName="btn",checkable=True))
+        campo=self.add(QPlainTextEdit())
+        campo.setReadOnly(True)
+        campo.setFixedHeight(190)
+        b.toggled.connect(campo.setVisible)
+        b.toggled.connect(self.registros)
+        campo.hide()
+        b.setChecked(self.pg.janela.avancados)
+        return campo
+
+    def linhas(self):
+        return [x for x in self.m.logs if "  "+self.pg.info.id+"  " in x]
+
+    def dados(self):
+        i=self.pg.info
+        e=self.pg.janela.estados.get(i.id)
+        dados={"modelo":f"{i.marca} {i.nome}","vid_pid":i.vid_pid,"simulado":self.pg.janela.modo_simulado,
+                "leitura":asdict(e) if e else None,"registros":self.linhas()}
+        if not self.pg.janela.modo_simulado:
+            backend=self.pg.janela.backend
+            rota=getattr(backend,"_rotas",{}).get(i.id)
+            if rota:
+                dados["interfaces"]=sorted({f"0x{d.get('usage_page',0):04X} / 0x{d.get('usage',0):04X}" for d in rota[1]})
+            if i.id=="25a7:fa7e" and getattr(backend,"_sessao",None):
+                from periferic.controle import MODULO
+                try:
+                    dados["protocolo"]="@openmouse/protocol "+json.loads((MODULO/"package.json").read_text("utf8"))["version"]
+                except (OSError,KeyError,ValueError):
+                    pass
+        return dados
+
+    def copiar(self):
+        QApplication.clipboard().setText(json.dumps(self.dados(),ensure_ascii=False,indent=2,default=sorted))
+
+    def limpar(self):
+        linhas=self.linhas()
+        for x in linhas:
+            self.m.logs.remove(x)
+        self.m.ultimo.pop(self.pg.info.id,None)
+        self.registros()
+
+    def registros(self):
+        if not hasattr(self,"bruto"):
+            return
+        i=self.pg.info
+        self.ultimo.setText(f"{i.vid_pid}   ·   "+self.m.ultimo.get(i.id,"Sem comandos recentes"))
+        if not self.log.isHidden():
+            self.log.setPlainText("\n".join(self.linhas()))
+            self.log.verticalScrollBar().setValue(self.log.verticalScrollBar().maximum())
+        if not self.bruto.isHidden():
+            texto=json.dumps(self.dados()["leitura"],ensure_ascii=False,indent=2,default=sorted)
+            if texto!=self.bruto.toPlainText():
+                self.bruto.setPlainText(texto)

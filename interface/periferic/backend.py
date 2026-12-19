@@ -1,0 +1,278 @@
+"""Backend HID do OpenPeriferic, AGPL-3.0."""
+from threading import Lock
+import re
+from time import monotonic
+from .sessao import Sessao,caminhos
+from .drivers import bateria
+from . import controle, catalogo, conexoes, bateria_windows
+
+from contrato import Conexao, ErroDispositivo, EstadoDispositivo, Evento, InfoDispositivo
+from .drivers import atk, redragon_m719
+from .hid_io import Canal
+from .dispositivos import identificar
+from .inventario import generico, raw_input
+
+
+CATALOGO = {
+    "25a7:fa7e": ("Redragon", "M719RGB-PRO", "mouse", redragon_m719),
+    "373b:11cb": ("ATK", "N9 PRO", "headset", atk),
+    "25a7:fa70": ("Compx", "Receptor 2.4G", "teclado", None),
+}
+
+
+class BackendHid:
+    def __init__(self, transporte=None, permitir_escrita=False):
+        self.permitir_escrita = permitir_escrita
+        self.controle_ativo = False
+        self.biblioteca = {}
+        self.inventario_windows = transporte is None
+        if transporte is None:
+            import hid
+            transporte = hid
+        self._hid = transporte
+        self._travas = {id: Lock() for id in CATALOGO}
+        self.identidades = {}
+        self._rotas = {}
+        self._ouvintes = []
+        self._ultimas = {}
+        self._fechado = False
+        self._sessao = None
+        self._completa = 0
+        self._retomar = 0
+
+    def _colecoes(self):
+        if self._fechado:
+            raise ErroDispositivo("Backend encerrado.")
+        grupos = {}
+        try:
+            for d in self._hid.enumerate():
+                id = f"{d['vendor_id']:04x}:{d['product_id']:04x}"
+                grupos.setdefault(id, []).append(d)
+        except OSError as exc:
+            raise ErroDispositivo(f"Não foi possível listar os dispositivos HID: {exc}") from exc
+        return grupos
+
+    def consultar_bridge(self):
+        from .bridge import consultar
+        return consultar()
+
+    def listar(self, *, rapido=False):
+        grupos = self._colecoes()
+        acpi = False
+        if self.inventario_windows:
+            for d in raw_input():
+                if d.get("acpi_teclado"):
+                    acpi = True
+                    continue
+                id = f"{d['vendor_id']:04x}:{d['product_id']:04x}"
+                grupos.setdefault(id, []).append(d)
+        if self.inventario_windows:
+            self.grupos = grupos
+            if not rapido:
+                self.biblioteca = catalogo.biblioteca(grupos)
+        rotas = conexoes.rotas(grupos, self._radio_ativo, self.identidades)
+        conhecidos = []
+        for uid, (pid, itens) in rotas.items():
+            base = uid.split("-")[0]
+            if base in CATALOGO:
+                marca, nome, tipo, driver = CATALOGO[base]
+                info = InfoDispositivo(uid, marca, nome, tipo, *[int(n,16) for n in pid.split(":")],
+                                       driver is not None or (self.inventario_windows and base == "25a7:fa70"))
+            else:
+                info = identificar(generico(pid, itens), itens)
+                info.id = uid
+            info.conexao = conexoes.transporte(pid, itens)
+            conhecidos.append(info)
+        anterior=self._rotas.get(controle.M719)
+        atual=rotas.get(controle.M719)
+        if not anterior or not atual or anterior[0]!=atual[0] or caminhos(anterior[1])!=caminhos(atual[1]):
+            self._retomar=0
+        self._rotas = rotas
+        rota=rotas.get(controle.M719)
+        sessao=self._sessao
+        if sessao and (not rota or sessao.chave!=caminhos(rota[1])):
+            with self._travas[controle.M719]:
+                self._encerrar()
+        ordem = list(CATALOGO)
+        conhecidos.sort(key=lambda i: ordem.index(i.id) if i.id in ordem else len(ordem))
+        if acpi:
+            from .inventario import teclado_acpi
+            conhecidos.append(teclado_acpi())
+        return conhecidos
+
+    def _radio_ativo(self, itens):
+        try:
+            with self._travas[controle.M719]:
+                if self._sessao and self._sessao.chave==caminhos(itens):
+                    try:
+                        return self._sessao.pedir("online")
+                    except (ErroDispositivo,OSError,ValueError):
+                        self._encerrar()
+                with Canal(self._hid, itens, False) as canal:
+                    p = canal.trocar(3)
+                    return bool(p[5] if p[4] == 1 else p[5] or p[4])
+        except (OSError, ValueError, KeyError):
+            return False
+
+    def _rota(self, uid):
+        if uid in self._rotas:
+            pid, itens = self._rotas[uid]
+            return pid, [d for d in itens if "path" in d]
+        if self._rotas or "-" in uid:
+            raise ErroDispositivo("Dispositivo desconectado.")
+        return uid, self._colecoes().get(uid, [])
+
+    def _encerrar(self):
+        if self._sessao:
+            self._sessao.fechar()
+            self._sessao = None
+        self._completa = 0
+
+    def _mudou(self):
+        for cb in self._ouvintes:
+            cb(Evento("estagio_dpi",controle.M719,{}))
+
+    def _consultar(self,estado,itens,op,valor=None,i=None):
+        if self._fechado:
+            raise ErroDispositivo("Sessão encerrada.")
+        if self._sessao and self._sessao.chave!=caminhos(itens):
+            self._encerrar()
+        try:
+            if not self._sessao:
+                self._sessao = Sessao(self._hid,itens,self._mudou)
+            if op=="quick" and monotonic()-self._completa>=60:
+                op="read"
+            r = self._sessao.pedir(op,valor,i)
+            if op=="read":
+                self._completa = monotonic()
+            if op not in ("read","quick") and not controle.confirmar(r,op,valor,i):
+                raise ErroDispositivo("O dispositivo não confirmou o ajuste.")
+            if r.get("battery") is not None:
+                bateria(estado,r["battery"],estado.conexao==Conexao.COM_FIO or r.get("charging"))
+            estado.firmware = r.get("firmware")
+            controle.preencher(estado,r)
+            return estado
+        except (OSError,ValueError,ErroDispositivo,KeyError,StopIteration) as exc:
+            self._encerrar()
+            self._retomar = monotonic()+8
+            raise ErroDispositivo(str(exc) or "Coleção HID ausente.") from exc
+
+    def estado(self, id,rapido=False):
+        base = id.split("-")[0]
+        if base == "25a7:fa70" and self.inventario_windows and id in self._rotas:
+            pid, itens = self._rotas[id]
+            estado = EstadoDispositivo(id, conexao=conexoes.transporte(pid, itens))
+            with self._travas[base]:
+                bateria_windows.consultar(itens, estado)
+            return estado
+        if base not in CATALOGO or CATALOGO[base][3] is None:
+            raise ErroDispositivo("Sem driver para este dispositivo.")
+        driver = CATALOGO[base][3]
+        pid, colecoes = self._rota(id)
+        estado = EstadoDispositivo(id, conexao=conexoes.transporte(pid, colecoes), capacidades={"bateria"})
+        eventos = []
+        itens = self._rotas.get(id, (pid, colecoes))[1]
+        if driver is atk and self.inventario_windows and not any(
+                d.get("usage_page")==0xff02 and d.get("usage")==2 for d in colecoes):
+            colecoes = [dict(d, path=d["raw_path"].encode()) for d in itens
+                        if d.get("raw_path") and d.get("usage_page")==0xff02 and d.get("usage")==2]
+        with self._travas[base]:
+            if not colecoes:
+                estado.online = pid == conexoes.CABO
+                estado.avisos.append("Sem acesso ao canal HID de bateria.")
+                estado.capacidades.clear()
+                if driver is atk and self.inventario_windows:
+                    bateria_windows.consultar(itens, estado)
+                return estado
+            if self.inventario_windows and self.controle_ativo and id==controle.M719 and monotonic()>=self._retomar:
+                try:
+                    return self._consultar(estado,colecoes,"quick" if rapido else "read")
+                except ErroDispositivo as exc:
+                    estado.avisos.append(f"Ajustes indisponíveis. {exc}")
+            try:
+                with Canal(self._hid, colecoes, driver is atk) as canal:
+                    driver.consultar(canal, estado, eventos)
+                    if not self.inventario_windows and self.controle_ativo and id == controle.M719 and estado.online:
+                        try:
+                            controle.preencher(estado, controle.executar(canal))
+                        except (ErroDispositivo, OSError, ValueError) as exc:
+                            estado.avisos.append(f"Ajustes indisponíveis. {exc}")
+            except (OSError, ValueError) as exc:
+                estado.online = pid == conexoes.CABO
+                estado.avisos.append(str(exc))
+                if driver is atk and self.inventario_windows:
+                    bateria_windows.consultar(itens, estado)
+            for evento in eventos:
+                evento.id = id
+            atual = (estado.bateria_percent, estado.bateria_estado)
+            if atual[0] is not None and self._ultimas.get(id) != atual:
+                eventos.append(Evento("bateria", id, {"percentual": atual[0], "estado": atual[1]}))
+            self._ultimas[id] = atual
+        for evento in eventos:
+            for callback in tuple(self._ouvintes):
+                callback(evento)
+        return estado
+
+    def assinar_eventos(self, callback):
+        self._ouvintes.append(callback)
+
+    def fechar(self):
+        self._fechado = True
+        with self._travas[controle.M719]:
+            self._encerrar()
+        self._ouvintes.clear()
+        for trava in self._travas.values():
+            with trava:
+                pass
+
+    def ativar_controle(self):
+        controle.instalar()
+        self.controle_ativo = True
+
+    def _alterar(self, id, op, valor, estagio=None, confirmado=False):
+        if id != controle.M719 or not self.controle_ativo or not (self.permitir_escrita or (op == "button" and confirmado)):
+            raise ErroDispositivo("A gravação de ajustes está desativada.")
+        i = estagio - 1 if estagio is not None else None
+        with self._travas[id]:
+            pid, colecoes = self._rota(id)
+            if not colecoes:
+                raise ErroDispositivo("Receptor desconectado.")
+            if self.inventario_windows:
+                estado = EstadoDispositivo(id,conexao=conexoes.transporte(pid,colecoes),capacidades={"bateria"})
+                return self._consultar(estado,colecoes,op,valor,i)
+            try:
+                with Canal(self._hid, colecoes, False) as canal:
+                    controle.executar(canal, op, valor, i)
+                with Canal(self._hid, colecoes, False) as canal:
+                    lido = controle.executar(canal)
+                if not controle.confirmar(lido, op, valor, i):
+                    raise ErroDispositivo("O mouse não confirmou o ajuste. Atualize para conferir.")
+            except (OSError, ValueError) as exc:
+                raise ErroDispositivo(f"Falha ao confirmar o ajuste. {exc}") from exc
+        return self.estado(id)
+
+    def definir_quantidade(self,id,quantidade):
+        return self._alterar(id,"count",quantidade)
+
+    def definir_dpi(self, id, dpi, estagio=None):
+        return self._alterar(id, "dpi", dpi, estagio)
+
+    def definir_botao(self, id, botao, acao, *, confirmado=False):
+        return self._alterar(id, "button", [botao, acao], confirmado=confirmado)
+
+    def definir_estagio_ativo(self, id, estagio):
+        return self._alterar(id, "stage", None, estagio)
+
+    def definir_polling(self, id, hz):
+        return self._alterar(id, "rate", hz)
+
+    def definir_indicador(self,id,modo):
+        return self._alterar(id,"indicator",modo)
+
+    def definir_luz(self,id,ajustes):
+        return self._alterar(id,"lighting",ajustes)
+
+    def definir_cor(self, id, cor, estagio=None):
+        if not re.fullmatch("#[0-9a-fA-F]{6}", cor):
+            raise ErroDispositivo("Cor inválida.")
+        return self._alterar(id, "color" if estagio is None else "stageColor", cor, estagio)

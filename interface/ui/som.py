@@ -1,0 +1,191 @@
+"""Controle de volume por saída do Windows."""
+import json
+from PySide6.QtWidgets import QInputDialog, QListWidget
+from PySide6.QtCore import QTimer, Qt, Signal
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QPushButton, QSlider, QVBoxLayout, QWidget
+
+from periferic import audio
+from .widgets import Painel, icone, rotulo
+
+
+class Som(QWidget):
+    mudou = Signal()
+
+    def __init__(self, simulado):
+        super().__init__(objectName="transparente")
+        self.simulado = simulado
+        self.saidas = []
+        self.niveis = {"demo": (65, False)}
+        self.mudo = False
+        v = QVBoxLayout(self)
+        v.setContentsMargins(32,28,32,28)
+        v.setSpacing(16)
+        v.addWidget(rotulo("Volume", "titulo"))
+        v.addWidget(rotulo("Ajuste uma saída de áudio sem mudar a saída padrão do Windows.", wrap=True))
+        p = Painel("Saída de áudio")
+        v.addWidget(p)
+        self.combo = QComboBox()
+        self.combo.setAccessibleName("Saída de áudio")
+        self.combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo.setStyleSheet("""
+        QComboBox, QComboBox QAbstractItemView {background:#202225; color:#eef0f2;
+            padding:8px; border:1px solid #323438; border-radius:6px; selection-background-color:#275439;}
+        """)
+        p.add(self.combo)
+        h = QHBoxLayout()
+        self.silenciar = QPushButton(objectName="btn")
+        self.silenciar.clicked.connect(lambda: self.aplicar(mudo=not self.mudo))
+        self.slider = QSlider(Qt.Horizontal)
+        self.slider.setAccessibleName("Volume em porcentagem")
+        self.slider.setRange(0,100)
+        self.percentual = rotulo("", "h2")
+        self.percentual.setFixedWidth(56)
+        h.addWidget(self.silenciar)
+        h.addWidget(self.slider, 1)
+        h.addWidget(self.percentual)
+        p.lay.addLayout(h)
+        self.status = p.add(rotulo("", wrap=True))
+        self.recarregar = QPushButton("Atualizar saídas", objectName="btn")
+        self.recarregar.clicked.connect(self.atualizar)
+        v.addWidget(self.recarregar,0,Qt.AlignRight)
+        v.addStretch()
+        self.combo.currentIndexChanged.connect(self.ler)
+        self.slider.valueChanged.connect(self.ajustar)
+        self.timer = QTimer(self)
+        self.timer.setInterval(1400)
+        self.timer.timeout.connect(self.atualizar)
+        self.atualizar()
+
+    def showEvent(self, event):
+        self.atualizar()
+        self.timer.start()
+
+    def hideEvent(self, event):
+        self.timer.stop()
+
+    def atualizar(self):
+        if self.slider.isSliderDown() or self.combo.view().isVisible():
+            return
+        try:
+            itens = [audio.Saida("demo","ATK N9 PRO (simulado)",True,True)] if self.simulado else audio.listar()
+        except OSError:
+            itens = []
+        if itens != self.saidas:
+            anterior = self.combo.currentData()
+            self.saidas = list(itens)
+            self.combo.blockSignals(True)
+            self.combo.clear()
+            for item in itens:
+                self.combo.addItem(item.nome + ("  ·  Padrão" if item.padrao else ""), item.id)
+            self.combo.setCurrentIndex(max(0,self.combo.findData(anterior)))
+            self.combo.blockSignals(False)
+            self.mudou.emit()
+        self.ler()
+
+    def selecionar(self, uid):
+        i = self.combo.findData(uid)
+        if i >= 0:
+            self.combo.setCurrentIndex(i)
+        else:
+            self.status.setText("Esta saída não está mais disponível.")
+
+    def ler(self):
+        self.aplicar()
+
+    def ajustar(self, nivel):
+        self.aplicar(nivel=nivel)
+
+    def aplicar(self, nivel=None, mudo=None):
+        uid = self.combo.currentData()
+        try:
+            if not uid:
+                raise OSError()
+            if self.simulado:
+                n, m = self.niveis[uid]
+                self.niveis[uid] = (n if nivel is None else nivel, m if mudo is None else mudo)
+                valor, self.mudo = self.niveis[uid]
+            else:
+                valor, self.mudo = audio.volume(uid, nivel, mudo)
+        except OSError:
+            self.slider.setEnabled(False)
+            self.silenciar.setEnabled(False)
+            self.percentual.setText("—")
+            self.status.setText("Saída indisponível. Verifique a conexão ou selecione outra saída.")
+            return
+        self.slider.setEnabled(True)
+        self.silenciar.setEnabled(True)
+        self.slider.blockSignals(True)
+        self.slider.setValue(valor)
+        self.slider.blockSignals(False)
+        self.percentual.setText(f"{valor}%")
+        self.silenciar.setIcon(icone("mudo" if self.mudo else "volume"))
+        self.silenciar.setText("Ativar som" if self.mudo else "Silenciar")
+        self.status.setText("Simulação sem alterar o volume do Windows." if self.simulado else
+                            "Som silenciado" if self.mudo else "Volume da saída selecionada")
+
+
+class Jogos(QWidget):
+    def __init__(self, janela):
+        super().__init__(objectName="transparente")
+        self.janela = janela
+        self.som = janela.som
+        v = QVBoxLayout(self)
+        v.setContentsMargins(32,28,32,28)
+        v.setSpacing(16)
+        v.addWidget(rotulo("Jogos e apps", "titulo"))
+        v.addWidget(rotulo("Salve o volume de uma saída para cada jogo. Ao aplicar, o volume muda "
+                           "para todos os aplicativos que usam essa saída.", wrap=True))
+        painel = Painel("Perfis de volume")
+        self.lista = painel.add(QListWidget())
+        self.lista.setStyleSheet("QListWidget{background:#101113;border:none;} QListWidget::item{padding:12px;} QListWidget::item:selected{background:#214430;}")
+        barra = QHBoxLayout()
+        painel.lay.addLayout(barra)
+        for nome, fn in [("Ajustar volume",janela.abrir_som), ("Salvar como…",self.salvar),
+                         ("Remover",self.remover), ("Aplicar volume",self.aplicar)]:
+            b = QPushButton(nome,objectName="primario" if nome=="Aplicar volume" else "btn")
+            b.clicked.connect(fn)
+            barra.addWidget(b)
+        v.addWidget(painel)
+        self.perfis = [] if janela.modo_simulado else json.loads(janela._cfg.value("audio/jogos","[]"))
+        self.exibir()
+
+    def exibir(self):
+        self.lista.clear()
+        for nome,uid,saida,nivel in self.perfis:
+            self.lista.addItem(f"{nome}    ·    {nivel}%    ·    {saida}")
+        if self.perfis:
+            self.lista.setCurrentRow(0)
+
+    def gravar(self):
+        if not self.janela.modo_simulado:
+            self.janela._cfg.setValue("audio/jogos",json.dumps(self.perfis))
+        self.exibir()
+
+    def salvar(self):
+        nome, ok = QInputDialog.getText(self, "Salvar volume", "Nome do jogo ou aplicativo")
+        if not ok or not nome.strip():
+            return
+        self.som.atualizar()
+        if not self.som.slider.isEnabled():
+            return self.janela.aviso("Nenhuma saída de áudio disponível.", erro=True)
+        saida = self.som.saidas[self.som.combo.currentIndex()]
+        self.perfis.insert(0,[nome.strip(),saida.id,saida.nome,self.som.slider.value()])
+        self.gravar()
+
+    def remover(self):
+        i = self.lista.currentRow()
+        if i >= 0:
+            self.perfis.pop(i)
+            self.gravar()
+
+    def aplicar(self):
+        i = self.lista.currentRow()
+        if i < 0:
+            return
+        _,uid,saida,nivel = self.perfis[i]
+        self.som.atualizar()
+        if self.som.combo.findData(uid) < 0:
+            return self.janela.aviso("A saída salva está desconectada.",erro=True)
+        self.janela.abrir_som(uid)
+        if self.som.combo.currentData() == uid:
+            self.som.aplicar(nivel=nivel)
