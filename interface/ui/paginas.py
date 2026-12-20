@@ -2,11 +2,11 @@
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QColorDialog, QCheckBox, QFileDialog, QMessageBox
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import json
 from pathlib import Path
 from periferic.controle import M719
-from periferic.drivers import logitech_g203
+from periferic.drivers import logitech_g203, rgb
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSlider,
                                QStackedWidget, QVBoxLayout, QWidget)
 
@@ -231,7 +231,7 @@ class PaginaDispositivo(QWidget):
         self.editor_luz = Luz(self)
         v.addWidget(self.editor_luz)
         self.luzes = {}
-        for chave, titulo in [("iluminacao", "Cor do mouse"), ("cor_estagio", "Indicador do estágio de DPI")]:
+        for chave, titulo in [("cor_estagio", "Indicador do estágio de DPI")]:
             painel = Painel(titulo)
             linha = QHBoxLayout()
             amostra = QLabel()
@@ -243,8 +243,6 @@ class PaginaDispositivo(QWidget):
             escolher.clicked.connect(lambda _, k=chave: self._cor(k))
             linha.addWidget(escolher)
             painel.lay.addLayout(linha)
-            if chave == "iluminacao":
-                painel.add(rotulo("Se o efeito atual não aceitar cores, será usado o primeiro efeito compatível.", wrap=True))
             self.luzes[chave] = painel, amostra, valor
             v.addWidget(painel)
         self.sem_cor = rotulo("O mouse não informou controles de iluminação compatíveis.", wrap=True)
@@ -333,7 +331,14 @@ class PaginaDispositivo(QWidget):
                                     and bool(caps - {"bateria"}))
         self.p_hz.setEnabled(editar)
         self.p_dpi.atualizar(estado,editar)
-        self.editor_luz.atualizar(estado,editar)
+        luz = estado.luz
+        efeitos = bool(luz.get("modes") and luz.get("levels"))
+        previa = self.info.tipo == "mouse" and "iluminacao" not in caps and not efeitos
+        if previa:
+            luz = rgb.painel()
+        elif "iluminacao" in caps and not efeitos:
+            luz = dict(rgb.painel(), modes=["Static"], colors=["Static"], somente_cor=True)
+        self.editor_luz.atualizar(replace(estado, luz=luz), editar or previa, previa=previa)
         led = estado.indicador
         zonas = bool(led.get("modes") or "cor_estagio" in caps)
         self.zonas.setVisible(zonas)
@@ -355,15 +360,12 @@ class PaginaDispositivo(QWidget):
             self.botoes_mouse.atualizar(estado,editar)
         self.fichas_geral.setEnabled(editar and "estagio" in caps)
         for chave, (painel, amostra, valor) in self.luzes.items():
-            painel.setVisible((chave=="cor_estagio")==secundario and chave in caps and not (chave=="iluminacao" and estado.luz.get("levels") and estado.luz.get("modes")))
+            painel.setVisible(secundario and chave in caps)
             painel.setEnabled(editar)
-            cor = estado.cor if chave == "iluminacao" else estado.cor_estagio
+            cor = estado.cor_estagio
             valor.setText(cor.upper() if cor else "Sem cor definida")
-            if cor and self.info.vid_pid in logitech_g203.PIDS:
-                valor.setText(("Prévia  " if monitor.pendentes and monitor.id == self.info.id
-                               else "Última cor enviada  ") + cor.upper())
             amostra.setStyleSheet(f"background: {cor or tema.SOLID2}; border-radius: 8px;")
-        self.sem_cor.setVisible(not caps.intersection(self.luzes))
+        self.sem_cor.setVisible(not previa and not efeitos and "iluminacao" not in caps and not caps.intersection(self.luzes))
         if self.info.id == M719 and not getattr(self.janela.backend, "controle_ativo", True):
             self.l_sem_ajuste.setText("Instale o driver de ajustes pela faixa superior.")
             self.sem_cor.setText(self.l_sem_ajuste.text())

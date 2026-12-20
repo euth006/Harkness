@@ -200,10 +200,16 @@ class BackendHid:
                 if op:
                     raise ErroDispositivo(str(exc)) from exc
                 estado.avisos.append(str(exc))
-            if estado.cor:
-                self._cores_g203[id] = estado.cor
-            elif "iluminacao" in estado.capacidades:
-                estado.cor = self._cores_g203.get(id)
+            if estado.luz:
+                anterior, cor = self._cores_g203.get(id, ({}, None))
+                if op in ("color", "lighting"):
+                    estado.cor = estado.cor or cor
+                    if estado.luz["mode"] == "Off":
+                        estado.luz["brightness"] = anterior.get("brightness", 100)
+                    self._cores_g203[id] = (estado.luz.copy(), estado.cor)
+                else:
+                    estado.luz.update(anterior)
+                    estado.cor = cor
         return estado
 
     def cor_teclado(self, id, cor):
@@ -313,7 +319,7 @@ class BackendHid:
 
     def _alterar(self, id, op, valor, estagio=None, confirmado=False):
         if id.split("-")[0] in logitech_g203.PIDS:
-            if not self.permitir_escrita or op not in ("dpi", "color") or estagio not in (None, 1):
+            if not self.permitir_escrita or op not in ("dpi", "color", "lighting") or estagio not in (None, 1):
                 raise ErroDispositivo("Ajuste indisponível ou gravação desativada.")
             return self._g203(id, op, valor)
         if id != controle.M719 or not self.controle_ativo or not (self.permitir_escrita or (op == "button" and confirmado)):
@@ -356,6 +362,20 @@ class BackendHid:
         return self._alterar(id,"indicator",modo)
 
     def definir_luz(self,id,ajustes):
+        if id.split("-")[0] == x68.PID:
+            with self._lock_rgb:
+                rota = self._rotas.get(id)
+                if self._fechado or not rota or rota[0] != x68.PID:
+                    raise ErroDispositivo("X68 HE USB não encontrado.")
+                try:
+                    from .drivers import rgb
+                    lido = x68.configurar(self._hid, rota[1], ajustes)
+                    estado = EstadoDispositivo(id, conexao=Conexao.COM_FIO, capacidades={"iluminacao"},
+                                               cor=lido["color"], luz=rgb.painel(x68.NIVEIS))
+                    estado.luz.update(mode=lido["mode"], brightness=lido["brightness"])
+                    return estado
+                except (OSError, ValueError) as exc:
+                    raise ErroDispositivo(str(exc)) from exc
         return self._alterar(id,"lighting",ajustes)
 
     def definir_cor(self, id, cor, estagio=None):

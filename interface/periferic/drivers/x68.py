@@ -1,7 +1,10 @@
-"""Luz estática do Attack Shark X68 HE USB, interface de configuração MI_02."""
+"""Iluminação do Attack Shark X68 HE USB, interface de configuração MI_02."""
 from time import sleep
+from . import rgb
 
 PID = "3151:502d"
+NIVEIS = (25, 50, 75, 100)
+EFEITOS = {"Off": 0, "Static": 1, "Breathing single": 2, "Neon": 3}
 
 
 def caminho(itens):
@@ -32,18 +35,25 @@ def ler(dev):
 
 
 def aplicar(hid, itens, cor):
+    return configurar(hid, itens, dict(mode="Static", brightness=100, color=cor), preservar=True)["color"]
+
+
+def configurar(hid, itens, ajuste, preservar=False):
+    modo, brilho, canais = rgb.validar(ajuste, NIVEIS)
     path = caminho(itens)
     dev = hid.device()
     dev.open_path(path)
     try:
         atual = ler(dev)
-        rgb = bytes.fromhex(cor[1:])
-        dados = bytes([7, 1, atual[2], atual[3] or 4, (atual[4] & 0xf0) | 7]) + rgb
+        nivel = (atual[3] or 4) if preservar or modo == "Off" else brilho // 25
+        opcao = (atual[4] & 0xf0) | (8 if modo == "Neon" else 7)
+        dados = bytes([7, EFEITOS[modo], atual[2], nivel, opcao]) + (canais or atual[5:8])
         enviar(dev, dados)
         sleep(0.45)
         novo = ler(dev)
-        if novo[1] != 1 or novo[4] & 15 != 7 or novo[5:8] != rgb:
-            raise OSError("O teclado não confirmou a nova cor.")
-        return "#" + novo[5:8].hex()
+        if (novo[1] != EFEITOS[modo] or (modo != "Off" and novo[3] != nivel)
+                or (canais and (novo[4] & 15 != 7 or novo[5:8] != canais))):
+            raise OSError("O teclado não confirmou a iluminação.")
+        return dict(mode=modo, brightness=nivel * 25, color="#" + novo[5:8].hex())
     finally:
         dev.close()

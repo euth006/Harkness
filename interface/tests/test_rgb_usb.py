@@ -79,14 +79,41 @@ class Controles(unittest.TestCase):
             w._aplicar(([mouse, teclado], {mouse.id:backend.estado(mouse.id)}))
             w.abrir_periferico(teclado.id)
             self.assertFalse(w.mapeamentos.rgb.isHidden())
+            w.mapeamentos.rgb.click()
+            teclado_rgb = w.mapeamentos.editor_luz
+            self.assertFalse(teclado_rgb.isHidden())
+            self.assertFalse(teclado_rgb.previa)
+            self.assertEqual(list(teclado_rgb.br.botoes), [25,50,75,100])
+            teclado_rgb.seletor.botoes["Neon"].click()
+            self.assertTrue(teclado_rgb.paleta.isHidden())
+            teclado_rgb.seletor.botoes["Breathing single"].click()
+            self.assertFalse(teclado_rgb.paleta.isHidden())
             w.abrir_mapa("mouse", mouse.id)
             self.assertTrue(w.mapeamentos.rgb.isHidden())
             w.abrir_periferico(mouse.id)
             pg = w.pagina_disp
             self.assertFalse(pg.p_dpi.isHidden())
             self.assertEqual(len(pg.p_dpi.controle_estagios), 1)
-            self.assertFalse(pg.luzes["iluminacao"][0].isHidden())
+            self.assertNotIn("iluminacao", pg.luzes)
+            self.assertFalse(pg.editor_luz.isHidden())
+            self.assertEqual(list(pg.editor_luz.seletor.botoes), list(teclado_rgb.seletor.botoes))
+            pg.editor_luz.seletor.botoes["Off"].click()
+            self.assertFalse(pg.editor_luz.br.isEnabled())
             self.assertEqual(pg.l_fw.text(), "G20 12.03 B0010")
+            from contrato import EstadoDispositivo
+            pg.atualizar(EstadoDispositivo(mouse.id))
+            self.assertTrue(pg.editor_luz.previa)
+            with patch.object(pg, "_ajustar") as envio:
+                pg.editor_luz.enviar()
+                envio.assert_not_called()
+            from dataclasses import replace
+            generico = replace(teclado, id="0001:0002", vid=1, pid=2)
+            w._aplicar(([generico], {}))
+            w.abrir_periferico(generico.id)
+            self.assertTrue(teclado_rgb.previa)
+            with patch.object(w, "executar") as gravar:
+                teclado_rgb.enviar()
+                gravar.assert_not_called()
         finally:
             w.timer.stop()
             w.bandeja.hide()
@@ -127,6 +154,33 @@ class Controles(unittest.TestCase):
             backend.definir_cor(info.id, "#ffffff")
         with self.assertRaises(ErroDispositivo):
             backend.cor_teclado(info.id, "#ffffff")
+
+    def test_efeitos_mouse(self):
+        for pid, recurso, respiracao in [("046d:c084",0x8070,3),("046d:c092",0x8071,4)]:
+            dev = Mouse(recurso)
+            backend, info = criar(pid, dev)
+            backend.permitir_escrita = True
+            for modo, indice in [("Static",1),("Breathing single",respiracao),("Neon",2),("Off",0)]:
+                ajuste = dict(mode=modo, color="#ff0000" if indice in (1,respiracao) else None,
+                              brightness=50 if indice else None)
+                backend.definir_luz(info.id, ajuste)
+                self.assertEqual(dev.envios[-1][5], indice)
+                if indice == 1:
+                    self.assertEqual(dev.envios[-1][6:9], bytes([128,0,0]))
+                self.assertEqual(backend.estado(info.id).luz["mode"],modo)
+
+    @patch("periferic.drivers.x68.sleep")
+    def test_efeitos_teclado(self, espera):
+        dev = Mock()
+        dev.send_feature_report.return_value = 65
+        backend, info = criar(x68.PID, dev)
+        for modo, indice in [("Off",0),("Static",1),("Breathing single",2),("Neon",3)]:
+            antigo = bytes.fromhex("87 01 02 04 07 11 22 33").ljust(64, b"\0")
+            novo = bytes([135,indice,2,2 if indice else 4,8 if indice==3 else 7,17,34,51]).ljust(64,b"\0")
+            dev.get_feature_report.side_effect = [antigo,novo]
+            e = backend.definir_luz(info.id,dict(mode=modo, brightness=50,color="#112233"))
+            self.assertEqual(e.luz["mode"],modo)
+            self.assertEqual(dev.send_feature_report.call_args_list[-2].args[0][1:9],b"\x07"+novo[1:8])
 
     def test_colecao_ambigua(self):
         with self.assertRaises(OSError):

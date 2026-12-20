@@ -1,6 +1,7 @@
 """Logitech G102/G203 USB. HID++ 2.0 via relatórios longos (0x11)."""
 from contextlib import contextmanager
 from time import monotonic
+from . import rgb as iluminacao
 
 PIDS = {"046d:c084": "Prodigy", "046d:c092": "LIGHTSYNC", "046d:c09d": "LIGHTSYNC"}
 
@@ -83,6 +84,26 @@ def conectar(hid, itens):
     raise OSError("Canal HID++ do G203 indisponível. Feche o G HUB e reconecte o mouse por USB.")
 
 
+def efeito(ajuste, moderno):
+    modo, brilho, canais = iluminacao.validar(ajuste)
+    dados = bytearray(13)
+    dados[12] = int(bool(moderno))
+    if modo == "Static":
+        dados[1] = 1
+        dados[2:5] = bytes(round(c * brilho / 100) for c in canais)
+        dados[5] = 0 if moderno else 2
+    elif modo == "Breathing single":
+        dados[1] = 4 if moderno else 3
+        dados[2:5] = canais
+        dados[5:7] = (3000).to_bytes(2, "big")
+        dados[8] = brilho
+    elif modo == "Neon":
+        dados[1] = 2
+        dados[7:9] = (5000).to_bytes(2, "big")
+        dados[9] = brilho
+    return bytes(dados)
+
+
 def consultar(hid, itens, estado, op=None, valor=None):
     with conectar(hid, itens) as (canal, sensor):
         try:
@@ -113,16 +134,17 @@ def consultar(hid, itens, estado, op=None, valor=None):
             led = rgb or canal.indice(0x8070)
             if led:
                 estado.capacidades.add("iluminacao")
+                estado.luz = iluminacao.painel()
         except OSError as erro:
             led = None
             estado.avisos.append(str(erro))
-        if op == "color":
+        if op in ("color", "lighting"):
             if not led:
                 raise OSError("O G203 não informou controle de iluminação.")
-            cor = bytes.fromhex(valor[1:])
+            ajuste = dict(mode="Static", color=valor, brightness=100) if op == "color" else valor
+            dados = efeito(ajuste, rgb)
             if rgb:
                 canal.pedir(led, 5, b"\x01\x03\x05")
-                canal.pedir(led, 1, b"\x00\x01" + cor + bytes(7) + b"\x01")
-            else:
-                canal.pedir(led, 3, b"\x00\x01" + cor + b"\x02")
-            estado.cor = valor
+            canal.pedir(led, 1 if rgb else 3, dados)
+            estado.cor = ajuste.get("color")
+            estado.luz.update(mode=ajuste["mode"], brightness=ajuste.get("brightness") or 100)

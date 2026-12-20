@@ -58,12 +58,18 @@ class Paleta(QWidget):
 
 
 class Luz(Painel):
-    def __init__(self,pagina):
-        super().__init__("Iluminação do mouse")
+    solicitado = Signal(dict)
+
+    def __init__(self,pagina,teclado=False):
+        super().__init__("Iluminação do teclado" if teclado else "Iluminação do mouse")
+        self.teclado = teclado
+        self.previa = False
         self.pg = pagina
         self.assinatura = None
         self.efeitos = QVBoxLayout()
         self.lay.addLayout(self.efeitos)
+        self.aviso = self.add(rotulo("Somente prévia. O driver deste dispositivo ainda não oferece controle RGB.", "meta", True))
+        self.aviso.hide()
         self.paleta = self.add(Paleta())
         self.matiz = self.add(QSlider(Qt.Horizontal))
         self.matiz.setFixedWidth(320)
@@ -82,7 +88,7 @@ class Luz(Painel):
         h.addWidget(self.amostra)
         h.addWidget(self.hex)
         h.addStretch()
-        self.aplicar = QPushButton("Adicionar alteração",objectName="primario")
+        self.aplicar = QPushButton("Aplicar iluminação" if teclado else "Adicionar alteração",objectName="primario")
         self.aplicar.setVisible(not pagina.janela.instantaneo)
         self.paleta.terminou.connect(self.automatico)
         self.matiz.sliderReleased.connect(self.automatico)
@@ -92,7 +98,7 @@ class Luz(Painel):
         self.lay.addLayout(h)
 
     def automatico(self):
-        if self.pg.janela.instantaneo and self.isEnabled() and self.isVisible():
+        if not self.previa and self.pg.janela.instantaneo and self.isEnabled() and self.isVisible():
             self.enviar()
 
     def mostrar(self,cor):
@@ -119,21 +125,27 @@ class Luz(Painel):
         self.modo = modo
         self.br.setEnabled(modo!="Off")
         for w in (self.paleta,self.matiz,self.hex,self.amostra):
-            w.setVisible(modo in self.pg.estado.luz["colors"])
+            w.setVisible(modo in self.coloridos)
 
-    def atualizar(self,e,editar):
+    def atualizar(self,e,editar,previa=False):
+        self.previa = previa
+        self.aviso.setVisible(previa)
+        self.aplicar.setVisible(not previa and not self.pg.janela.instantaneo)
         ok = bool(e.luz.get("modes") and e.luz.get("levels"))
         self.setVisible(ok)
         self.setEnabled(editar)
-        assinatura = (str(e.luz),e.cor)
+        assinatura = (e.id,str(e.luz),e.cor,previa)
         if not ok or assinatura == self.assinatura:
             return
         self.assinatura = assinatura
         while self.efeitos.count():
             self.efeitos.takeAt(0).widget().deleteLater()
         nomes = {"Static":"Estático","Breathing single":"Respiração simples","Neon":"Neon","Off":"Desligado"}
-        self.brilho = e.luz.get("brightness")
+        self.coloridos = e.luz.get("colors", [])
+        self.somente_cor = e.luz.get("somente_cor", False)
+        self.brilho = e.luz.get("brightness") or e.luz["levels"][-1]
         efeitos = Segmentado([(m,nomes.get(m,m)) for m in e.luz["modes"]],e.luz["mode"])
+        self.seletor = efeitos
         efeitos.mudou.connect(self.efeito)
         self.br = Segmentado([(n,f"{n}%") for n in e.luz["levels"]],self.brilho)
         self.br.mudou.connect(lambda valor:setattr(self,"brilho",valor))
@@ -151,10 +163,19 @@ class Luz(Painel):
         self.efeito(e.luz["mode"])
 
     def enviar(self):
+        if self.previa or not self.isEnabled():
+            return
         self.digitar()
         valor = {"mode":self.modo,"brightness":self.brilho if self.modo!="Off" else None,
-                 "color":self.cor if self.modo in self.pg.estado.luz["colors"] else None}
-        self.pg._ajustar(self.pg.janela.backend.definir_luz,valor)
+                 "color":self.cor if self.modo in self.coloridos else None}
+        if self.teclado:
+            self.solicitado.emit(valor)
+        elif self.somente_cor:
+            canais = QColor(self.cor).getRgb()[:3]
+            cor = QColor(*(round(c*self.brilho/100) for c in canais)).name()
+            self.pg._ajustar(self.pg.janela.backend.definir_cor,cor,None)
+        else:
+            self.pg._ajustar(self.pg.janela.backend.definir_luz,valor)
 
 
 class CampoDpi(QSpinBox):

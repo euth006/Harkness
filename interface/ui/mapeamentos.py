@@ -3,8 +3,8 @@ import json
 from html import escape
 
 from periferic.dispositivos import REFERENCIA, suporte
-from periferic.drivers import x68
-from PySide6.QtWidgets import QColorDialog
+from periferic.drivers import x68, rgb
+from contrato import EstadoDispositivo
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLineEdit, QPushButton, QGridLayout,
                                QVBoxLayout, QWidget, QMessageBox)
@@ -241,10 +241,18 @@ class Mapeamentos(QWidget):
             self.caixas[tipo] = caixa
             v.addWidget(caixa)
             caixa.currentIndexChanged.connect(self.escolher)
-        self.rgb = QPushButton("Escolher cor fixa do X68 HE", objectName="btn")
-        self.rgb.clicked.connect(self.escolher_cor)
+        from .ajustes_mouse import Luz
+        self.rgb = QPushButton("Iluminação do teclado", objectName="btn")
+        self.rgb.setCheckable(True)
+        self.rgb.toggled.connect(self.exibir_luz)
         self.rgb.hide()
         v.addWidget(self.rgb, 0, Qt.AlignLeft)
+        self.editor_luz = Luz(self, teclado=True)
+        self.editor_luz.solicitado.connect(self.aplicar_luz)
+        self.editor_luz.hide()
+        self.luzes = {}
+        self.gravando = set()
+        v.addWidget(self.editor_luz)
         self.mouse = Mouse(janela,pausa)
         self.biblioteca = Painel("Compatibilidade local")
         self.dispositivos = self.biblioteca.add(rotulo("", "valor", True))
@@ -289,22 +297,40 @@ class Mapeamentos(QWidget):
                 caixa.setCurrentIndex(max(0,caixa.findData(id)))
         self.escolher()
 
-    def escolher_cor(self):
+    def exibir_luz(self):
         uid = self.caixas["teclado"].currentData()
-        cor = QColorDialog.getColor(parent=self, title="Aplicar cor fixa ao X68 HE")
-        if not cor.isValid() or uid != self.caixas["teclado"].currentData():
+        if not uid or self.tipo != "teclado" or not self.rgb.isChecked():
+            self.editor_luz.hide()
             return
-        self.rgb.setEnabled(False)
+        estado = self.janela.estados.get(uid)
+        if not estado or not estado.luz:
+            estado = self.luzes.get(uid)
+        if not estado:
+            estado = EstadoDispositivo(uid, luz=rgb.painel())
+            self.editor_luz.atualizar(estado, True, previa=True)
+        else:
+            self.editor_luz.atualizar(estado, uid not in self.gravando)
+
+    def aplicar_luz(self, ajuste):
+        uid = self.caixas["teclado"].currentData()
+        if not uid or uid in self.gravando or self.editor_luz.previa:
+            return
+        self.gravando.add(uid)
+        self.editor_luz.setEnabled(False)
         def fim(valor=None):
-            self.rgb.setEnabled(True)
-            if valor:
-                self.janela.aviso("Cor confirmada pelo X68 HE  " + valor.upper())
-        self.janela.executar(lambda: self.janela.backend.cor_teclado(uid, cor.name()), fim, fim)
+            self.gravando.discard(uid)
+            if valor and any(i.id == uid for i in self.janela.infos):
+                self.luzes[uid] = valor
+                self.janela.aviso("Iluminação do teclado aplicada.")
+            if self.caixas["teclado"].currentData() == uid:
+                self.editor_luz.assinatura = None
+                self.exibir_luz()
+        self.janela.executar(lambda: self.janela.backend.definir_luz(uid, ajuste), fim, fim)
 
     def escolher(self):
         uid = self.caixas["teclado"].currentData()
-        self.rgb.setVisible(self.tipo == "teclado" and bool(uid) and uid.split("-")[0] == x68.PID
-                            and hasattr(self.janela.backend, "cor_teclado"))
+        self.rgb.setVisible(self.tipo == "teclado" and bool(uid))
+        self.exibir_luz()
         if self.tipo == "mouse":
             self.mouse.selecionar(self.caixas["mouse"].currentData())
         elif self.tipo == "teclado":
@@ -313,13 +339,15 @@ class Mapeamentos(QWidget):
 
     def sincronizar(self):
         catalogo = getattr(self.janela.backend,"biblioteca",{})
+        self.luzes = {i.id:self.luzes[i.id] for i in self.janela.infos if i.id in self.luzes}
         linhas = []
         for info in self.janela.infos:
             recurso = {"mouse":"Botões pelo Windows", "teclado":"Teclas pelo Windows",
                        "headset":"Volume pelo Windows"}.get(info.tipo,"Somente identificação")
             e = self.janela.estados.get(info.id)
             if info.vid_pid == x68.PID:
-                recurso += "  ·  Cor fixa por USB (experimental)"
+                recurso += "  ·  Iluminação RGB por USB (experimental)"
+                self.luzes.setdefault(info.id, EstadoDispositivo(info.id, luz=rgb.painel(x68.NIVEIS)))
             if e and "dpi" in e.capacidades:
                 recurso += "  ·  DPI"
             if e and "iluminacao" in e.capacidades:
