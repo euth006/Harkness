@@ -119,7 +119,7 @@ class Atualizacao(QObject):
             return
         if self.exe:
             try:
-                subprocess.Popen([str(self.exe)], cwd=str(self.exe.parent),
+                subprocess.Popen([str(self.exe), "--aguardar-reinicio"], cwd=str(self.exe.parent),
                                  env=dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1"))
             except OSError:
                 self.detalhe.setText("Não foi possível abrir a nova versão. Tente novamente.")

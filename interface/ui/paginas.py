@@ -6,6 +6,7 @@ from dataclasses import asdict
 import json
 from pathlib import Path
 from periferic.controle import M719
+from periferic.drivers import logitech_g203
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSlider,
                                QStackedWidget, QVBoxLayout, QWidget)
 
@@ -321,12 +322,14 @@ class PaginaDispositivo(QWidget):
             self.produto.iluminar(estado.cor)
         caps = estado.capacidades
         if self.info.tipo == "mouse":
-            self.perfis.setVisible(bool(estado.dpi_opcoes or estado.botoes or estado.luz))
+            self.perfis.setVisible(self.info.vid_pid not in logitech_g203.PIDS
+                                   and bool(estado.dpi_opcoes or estado.botoes or estado.luz))
             recursos = ", ".join(sorted(caps)) or "Nenhum"
             self.diagnostico.setText("Recursos informados pelo driver     " + recursos + "\n" +
                                      "\n".join(estado.avisos))
         editar = self.janela.modo_simulado or self.desbloquear.isChecked()
-        self.desbloquear.setVisible(not self.janela.modo_simulado and self.info.id == M719
+        self.desbloquear.setVisible(not self.janela.modo_simulado
+                                    and (self.info.id == M719 or self.info.vid_pid in logitech_g203.PIDS)
                                     and bool(caps - {"bateria"}))
         self.p_hz.setEnabled(editar)
         self.p_dpi.atualizar(estado,editar)
@@ -356,6 +359,9 @@ class PaginaDispositivo(QWidget):
             painel.setEnabled(editar)
             cor = estado.cor if chave == "iluminacao" else estado.cor_estagio
             valor.setText(cor.upper() if cor else "Sem cor definida")
+            if cor and self.info.vid_pid in logitech_g203.PIDS:
+                valor.setText(("Prévia  " if monitor.pendentes and monitor.id == self.info.id
+                               else "Última cor enviada  ") + cor.upper())
             amostra.setStyleSheet(f"background: {cor or tema.SOLID2}; border-radius: 8px;")
         self.sem_cor.setVisible(not caps.intersection(self.luzes))
         if self.info.id == M719 and not getattr(self.janela.backend, "controle_ativo", True):

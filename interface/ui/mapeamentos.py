@@ -3,6 +3,8 @@ import json
 from html import escape
 
 from periferic.dispositivos import REFERENCIA, suporte
+from periferic.drivers import x68
+from PySide6.QtWidgets import QColorDialog
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLineEdit, QPushButton, QGridLayout,
                                QVBoxLayout, QWidget, QMessageBox)
@@ -239,6 +241,10 @@ class Mapeamentos(QWidget):
             self.caixas[tipo] = caixa
             v.addWidget(caixa)
             caixa.currentIndexChanged.connect(self.escolher)
+        self.rgb = QPushButton("Escolher cor fixa do X68 HE", objectName="btn")
+        self.rgb.clicked.connect(self.escolher_cor)
+        self.rgb.hide()
+        v.addWidget(self.rgb, 0, Qt.AlignLeft)
         self.mouse = Mouse(janela,pausa)
         self.biblioteca = Painel("Compatibilidade local")
         self.dispositivos = self.biblioteca.add(rotulo("", "valor", True))
@@ -283,7 +289,22 @@ class Mapeamentos(QWidget):
                 caixa.setCurrentIndex(max(0,caixa.findData(id)))
         self.escolher()
 
+    def escolher_cor(self):
+        uid = self.caixas["teclado"].currentData()
+        cor = QColorDialog.getColor(parent=self, title="Aplicar cor fixa ao X68 HE")
+        if not cor.isValid() or uid != self.caixas["teclado"].currentData():
+            return
+        self.rgb.setEnabled(False)
+        def fim(valor=None):
+            self.rgb.setEnabled(True)
+            if valor:
+                self.janela.aviso("Cor confirmada pelo X68 HE  " + valor.upper())
+        self.janela.executar(lambda: self.janela.backend.cor_teclado(uid, cor.name()), fim, fim)
+
     def escolher(self):
+        uid = self.caixas["teclado"].currentData()
+        self.rgb.setVisible(self.tipo == "teclado" and bool(uid) and uid.split("-")[0] == x68.PID
+                            and hasattr(self.janela.backend, "cor_teclado"))
         if self.tipo == "mouse":
             self.mouse.selecionar(self.caixas["mouse"].currentData())
         elif self.tipo == "teclado":
@@ -297,6 +318,12 @@ class Mapeamentos(QWidget):
             recurso = {"mouse":"Botões pelo Windows", "teclado":"Teclas pelo Windows",
                        "headset":"Volume pelo Windows"}.get(info.tipo,"Somente identificação")
             e = self.janela.estados.get(info.id)
+            if info.vid_pid == x68.PID:
+                recurso += "  ·  Cor fixa por USB (experimental)"
+            if e and "dpi" in e.capacidades:
+                recurso += "  ·  DPI"
+            if e and "iluminacao" in e.capacidades:
+                recurso += "  ·  RGB"
             if e and e.bateria_percent is not None:
                 recurso += "  ·  Bateria"
             if e and e.botoes:

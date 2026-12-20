@@ -419,12 +419,20 @@ class Janela(QMainWindow):
         self.bandeja.showMessage("Modo Gamer · Teclado desconectado", texto,
                                  QSystemTrayIcon.Warning, 10000)
 
+    def restaurar(self):
+        if self.isMinimized():
+            self.showNormal()
+        else:
+            self.show()
+        self.raise_()
+        self.activateWindow()
+
     def _bandeja(self):
         self.setWindowIcon(self.icone_app)
         self.bandeja = QSystemTrayIcon(self.icone_app, self)
         self.menu = QMenu()
         abrir = QAction("Abrir", self)
-        abrir.triggered.connect(self.showNormal)
+        abrir.triggered.connect(self.restaurar)
         sair = QAction("Sair", self)
         sair.triggered.connect(self.sair)
         self.pausa = QAction("Pausar remapeamento do teclado", self)
@@ -433,7 +441,7 @@ class Janela(QMainWindow):
         atualizar.triggered.connect(self.coletar)
         self.menu.addActions([abrir, atualizar, self.pausa, self.pausa_mouse, sair])
         self.bandeja.setContextMenu(self.menu)
-        self.bandeja.activated.connect(lambda r: self.showNormal() if r == QSystemTrayIcon.Trigger else None)
+        self.bandeja.activated.connect(lambda r: self.restaurar() if r == QSystemTrayIcon.Trigger else None)
         if QSystemTrayIcon.isSystemTrayAvailable():
             self.bandeja.show()
 
@@ -819,6 +827,7 @@ class Janela(QMainWindow):
         if self.atualizador.instalando:
             self.atualizador.mostrar()
             return
+        self.bandeja.hide()
         self.atualizador.parar()
         self.microfone.parar()
         self.controles.revisao.stop()

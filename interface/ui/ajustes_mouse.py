@@ -185,6 +185,8 @@ class Estagios(Painel):
         self.setEnabled(editar)
         valor=f"{e.dpi:,}".replace(",",".") if e.dpi else "—"
         self.resumo.setText(f"{valor} DPI     ·     Clique no número para ativar o estágio.")
+        if "estagio" not in e.capacidades:
+            self.resumo.setText(f"{valor} DPI   ·   Sensibilidade atual")
         assinatura = (e.max_estagios,tuple(e.dpi_estagios),tuple(e.dpi_opcoes),tuple(e.cores_dpi),tuple(sorted(e.capacidades)))
         if assinatura == self.assinatura:
             for n,(linha,numero) in enumerate(self.controle_estagios,1):

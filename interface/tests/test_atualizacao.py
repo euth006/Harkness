@@ -87,6 +87,7 @@ class Instalacao(unittest.TestCase):
         with patch("ui.atualizacao.subprocess.Popen") as iniciar:
             painel.acao.click()
             iniciar.assert_called_once()
+            self.assertIn("--aguardar-reinicio", iniciar.call_args.args[0])
             j.sair.assert_called_once()
         j.deleteLater()
 

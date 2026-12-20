@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QApplication
 from contrato import BackendSimulado
 from ui import tema
 from ui.janela import Janela
+from ui.instancia import Instancia
 
 
 def criar_backend(forcar_simulado):
@@ -27,6 +28,14 @@ if __name__ == "__main__":
         from ctypes import windll
         windll.shell32.SetCurrentProcessExplicitAppUserModelID("OpenPeriferic.Desktop" if getattr(sys, "frozen", False) else "OpenPeriferic.Preview")
     app = QApplication(sys.argv)
+    instancia = Instancia()
+    try:
+        if not instancia.iniciar("--aguardar-reinicio" in sys.argv):
+            sys.exit(0)
+    except OSError as erro:
+        from PySide6.QtWidgets import QMessageBox
+        QMessageBox.warning(None, "OpenPeriferic", str(erro))
+        sys.exit(1)
     app.setQuitOnLastWindowClosed(False)
     pasta = os.path.dirname(os.path.abspath(__file__))
     QFontDatabase.addApplicationFont(os.path.join(pasta, "fonts", "DMSans-Variable.ttf"))
@@ -34,6 +43,9 @@ if __name__ == "__main__":
     app.setStyleSheet(tema.ESTILO)
     backend, simulado = criar_backend("--simulado" in sys.argv)
     janela = Janela(backend, simulado)
+    instancia.abrir.connect(janela.restaurar)
+    app.aboutToQuit.connect(janela.bandeja.hide)
+    app.aboutToQuit.connect(instancia.fechar)
     # O Qt pode consumir KeyboardInterrupt dentro de um callback.
     # Faça a limpeza na próxima passagem pelo loop da interface.
     interrompido = False
@@ -49,6 +61,7 @@ if __name__ == "__main__":
 
     signal.signal(signal.SIGINT, solicitar_saida)
     verificador = QTimer(janela)
+    verificador.timeout.connect(instancia.verificar)
     verificador.timeout.connect(verificar_saida)
     verificador.start(200)
     janela.show()

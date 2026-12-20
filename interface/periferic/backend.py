@@ -4,7 +4,7 @@ import re
 from time import monotonic
 from .sessao import Sessao,caminhos
 from .drivers import bateria
-from .drivers import universal
+from .drivers import universal, logitech_g203, x68
 from . import controle, catalogo, conexoes, bateria_windows
 
 from contrato import Conexao, ErroDispositivo, EstadoDispositivo, Evento, InfoDispositivo
@@ -36,6 +36,8 @@ class BackendHid:
         self._rotas = {}
         self._universais = {}
         self._leitura_universal = Lock()
+        self._lock_rgb = Lock()
+        self._cores_g203 = {}
         self._ouvintes = []
         self._ultimas = {}
         self._fechado = False
@@ -84,7 +86,17 @@ class BackendHid:
             driver = None
             # O mesmo receptor OEM pode vir com mouse ou teclado.
             receptor_generico = base == "25a7:fa70" and detectado.tipo in ("mouse", "controle", "headset")
-            if base in CATALOGO and not receptor_generico and not X68.fullmatch(detectado.nome):
+            if pid in logitech_g203.PIDS:
+                modelo = next((m for m in ("G203", "G102") if any(
+                    m in (d.get("product_string") or "").upper() for d in itens)), "G102/G203")
+                info = InfoDispositivo(uid, "Logitech", modelo + " " + logitech_g203.PIDS[pid],
+                                       "mouse", detectado.vid, detectado.pid, True)
+                driver = logitech_g203
+            elif pid == x68.PID:
+                nome = detectado.nome if X68.fullmatch(detectado.nome) else "X68 HE"
+                info = InfoDispositivo(uid, "Attack Shark", nome, "teclado",
+                                       detectado.vid, detectado.pid, True)
+            elif base in CATALOGO and not receptor_generico and not X68.fullmatch(detectado.nome):
                 marca, nome, tipo, driver = CATALOGO[base]
                 info = InfoDispositivo(uid, marca, nome, tipo, *[int(n,16) for n in pid.split(":")],
                                        driver is not None or (self.inventario_windows and base == "25a7:fa70"))
@@ -96,13 +108,16 @@ class BackendHid:
                 if driver is None:
                     universais[uid] = (info, itens)
             info.container_id = next((d["container_id"] for d in itens if d.get("container_id")), "")
-            info.conexao = conexoes.transporte(pid, itens)
+            info.conexao = Conexao.COM_FIO if pid in logitech_g203.PIDS or pid == x68.PID else conexoes.transporte(pid, itens)
             conhecidos.append(info)
         anterior=self._rotas.get(controle.M719)
         atual=rotas.get(controle.M719)
         if not anterior or not atual or anterior[0]!=atual[0] or caminhos(anterior[1])!=caminhos(atual[1]):
             self._retomar=0
         self._universais = universais
+        for uid in list(self._cores_g203):
+            if uid not in rotas or uid not in self._rotas or caminhos(rotas[uid][1]) != caminhos(self._rotas[uid][1]):
+                self._cores_g203.pop(uid, None)
         self._rotas = rotas
         rota=rotas.get(controle.M719)
         sessao=self._sessao
@@ -173,8 +188,40 @@ class BackendHid:
             self._retomar = monotonic()+8
             raise ErroDispositivo(str(exc) or "Coleção HID ausente.") from exc
 
+    def _g203(self, id, op=None, valor=None):
+        estado = EstadoDispositivo(id, conexao=Conexao.COM_FIO)
+        with self._lock_rgb:
+            rota = self._rotas.get(id)
+            if self._fechado or not rota or rota[0] not in logitech_g203.PIDS:
+                raise ErroDispositivo("G203 desconectado.")
+            try:
+                logitech_g203.consultar(self._hid, rota[1], estado, op, valor)
+            except (OSError, ValueError) as exc:
+                if op:
+                    raise ErroDispositivo(str(exc)) from exc
+                estado.avisos.append(str(exc))
+            if estado.cor:
+                self._cores_g203[id] = estado.cor
+            elif "iluminacao" in estado.capacidades:
+                estado.cor = self._cores_g203.get(id)
+        return estado
+
+    def cor_teclado(self, id, cor):
+        if not re.fullmatch("#[0-9a-fA-F]{6}", cor):
+            raise ErroDispositivo("Cor inválida.")
+        with self._lock_rgb:
+            rota = self._rotas.get(id)
+            if self._fechado or not rota or rota[0] != x68.PID:
+                raise ErroDispositivo("X68 HE USB não encontrado.")
+            try:
+                return x68.aplicar(self._hid, rota[1], cor)
+            except (OSError, ValueError) as exc:
+                raise ErroDispositivo(str(exc)) from exc
+
     def estado(self, id,rapido=False):
         base = id.split("-")[0]
+        if base in logitech_g203.PIDS:
+            return self._g203(id)
         rota = self._universais.get(id)
         if rota:
             info, itens = rota
@@ -254,6 +301,8 @@ class BackendHid:
         with self._travas[controle.M719]:
             self._encerrar()
         self._ouvintes.clear()
+        with self._lock_rgb:
+            self._cores_g203.clear()
         for trava in self._travas.values():
             with trava:
                 pass
@@ -263,6 +312,10 @@ class BackendHid:
         self.controle_ativo = True
 
     def _alterar(self, id, op, valor, estagio=None, confirmado=False):
+        if id.split("-")[0] in logitech_g203.PIDS:
+            if not self.permitir_escrita or op not in ("dpi", "color") or estagio not in (None, 1):
+                raise ErroDispositivo("Ajuste indisponível ou gravação desativada.")
+            return self._g203(id, op, valor)
         if id != controle.M719 or not self.controle_ativo or not (self.permitir_escrita or (op == "button" and confirmado)):
             raise ErroDispositivo("A gravação de ajustes está desativada.")
         i = estagio - 1 if estagio is not None else None
