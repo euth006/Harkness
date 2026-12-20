@@ -20,7 +20,7 @@ if ((git remote) -contains 'origin') {
 } else {
     Invoke-CheckedCommand git @('remote','add','origin',$url)
 }
-$arquivos = @('.gitignore','.github/workflows/publicar.yml','publicar.ps1','Publicar.cmd','instalador.iss','main.py','requirements.txt','README.md','LICENSE','interface')
+$arquivos = @('PublicarAuto.cmd','publicar_auto.py','DiagnosticarDongle.cmd','DiagnosticarTeclado.cmd','.gitignore','.github/workflows/publicar.yml','publicar.ps1','Publicar.cmd','instalador.iss','main.py','requirements.txt','README.md','LICENSE','interface')
 Invoke-CheckedCommand git (@('add','--') + $arquivos)
 git diff --cached --quiet
 if ($LASTEXITCODE -eq 1) {

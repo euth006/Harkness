@@ -19,7 +19,7 @@ def identificar(info,itens):
         info.tipo = "controle"
         info.nome = modelos[info.pid]
         info.marca = marca
-    elif any(d.get("usage_page")==1 and d.get("usage") in (4,5) for d in itens):
+    elif info.tipo == "outro" and any(d.get("usage_page")==1 and d.get("usage") in (4,5) for d in itens):
         info.tipo = "controle"
     elif marca and info.tipo=="mouse" and info.nome=="Mouse "+info.id.upper():
         candidatos = {x["model"] for x in REFERENCIA if x["brand"]==marca and info.pid in x.get("pids",[])}

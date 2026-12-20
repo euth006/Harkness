@@ -112,7 +112,11 @@ class Monitor:
                 self.registrar(id,"Falha de leitura",inicio)
                 return
             anterior = self.j.estados.get(id)
-            self.espera[id] = monotonic()+(10 if not e.capacidades else 1.2 if e.online else 2.8)
+            intervalo = 10 if not e.capacidades else 1.2 if e.online else 2.8
+            if any(i.id == id and i.tipo in ("teclado","mouse","headset")
+                   and i.id.split("-")[0] not in ("25a7:fa7e","373b:11cb") for i in self.j.infos):
+                intervalo = 30 if e.bateria_percent is None else 15
+            self.espera[id] = monotonic()+intervalo
             msg = f"Leitura HID · {e.dpi or '—'} DPI · bateria {e.bateria_percent if e.bateria_percent is not None else '—'} · {e.bateria_estado.value}"
             if e.avisos:
                 msg += " · "+" · ".join(e.avisos)

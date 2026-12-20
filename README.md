@@ -1,14 +1,21 @@
 # OpenPeriferic
 
+## Edições para Windows
+
+- **Preview** é a edição local iniciada pelo VS Code com `python main.py`.
+- **Beta** é a edição executável do [GitHub Releases](https://github.com/euth006/OpenPeriferic/releases). Abra a pré-versão mais recente e baixe OpenPeriferic-Setup.exe em Assets. Os arquivos Source code contêm o projeto Python.
+
+A instalação é por usuário. O assistente cria atalhos na área de trabalho e no menu Iniciar. A instalação não altera o projeto do VS Code.
+
 ## Atualizações para Windows
 
-Baixe o arquivo OpenPeriferic-Setup.exe na versão estável mais recente em Releases. O aplicativo instalado consulta o GitHub ao iniciar e também pelo botão **Atualizações**, acima de **Novidades**. O download só começa após confirmação. Execute o instalador baixado para concluir. As configurações do usuário ficam fora da pasta do programa.
+A Beta verifica novas versões ao abrir e a cada 30 minutos. “Mais tarde” silencia o aviso daquela versão até reabrir o programa. A Preview e o modo simulado mantêm a verificação manual. Para a primeira instalação, baixe OpenPeriferic-Setup.exe em Releases. Para atualizar, clique em **Atualizações** acima de **Novidades** e confirme **Atualizar agora**. O painel mostra o download, a verificação SHA-256 e a instalação. Ao concluir, escolha **Reiniciar agora** ou **Mais tarde**. O atalho do menu Iniciar aponta para a nova versão. As versões anteriores permanecem em pastas separadas. A execução pelo código-fonte instala o aplicativo separadamente e não substitui o projeto.
 
 ## Publicação pelo mantenedor
 
-Execute Publicar.cmd na raiz do projeto e autorize o Git para Windows caso solicitado. O script envia os arquivos do projeto para https://github.com/euth006/OpenPeriferic na branch main. Revise as alterações antes de executar. Para publicar novamente, execute o mesmo arquivo ou faça push na main. Salvar um arquivo localmente não dispara uma publicação.
+Execute Publicar.cmd na raiz do projeto e autorize o Git para Windows caso solicitado. O script envia os arquivos do projeto para https://github.com/euth006/OpenPeriferic na branch main. Revise as alterações antes de executar. Para publicar novamente, execute o mesmo arquivo ou faça push na main. Para automatizar os envios, abra **PublicarAuto.cmd** na cópia local de desenvolvimento e mantenha a janela aberta. O monitor inclui mudanças pendentes, espera 60 segundos sem alterações e roda os testes antes do envio público. Ctrl+C encerra o monitor. Evite executar os dois scripts ao mesmo tempo. Arquivos novos em interface só entram automaticamente se forem Python ou MJS. Para novos recursos gráficos, use o fluxo manual. Se os testes falharem, a próxima alteração dispara outra tentativa.
 
-O fluxo em .github/workflows/publicar.yml testa o projeto, gera o instalador Windows x64 e publica uma versão 1.0.N conforme o número da execução. A cópia de desenvolvimento usa versão 0.0.0 e consulta o repositório euth006/OpenPeriferic. Os instaladores recebem esses dados na compilação.
+O fluxo em .github/workflows/publicar.yml testa o projeto, gera o instalador Windows x64 e valida a instalação e publica uma pré-versão v1.0.N-beta conforme o número da execução. A cópia de desenvolvimento usa versão 0.0.0 e consulta o repositório euth006/OpenPeriferic. Os instaladores recebem esses dados na compilação.
 
 Consulte [recursos, testes e limitações](interface/RECURSOS.md) para as integrações mais recentes.
 
@@ -131,6 +138,13 @@ Em Configurações, Consultar Bridge faz apenas uma consulta local GET a 127.0.0
 Referências visuais do OpenMouse usadas nesta adaptação incluem DevicesHome.tsx, AppSidebar.tsx, home.css, shell.css e tokens.css. A consulta local segue src/features/bridge/bridge.ts.
 
 ## Diagnóstico
+
+Na pasta `interface`, execute `..\.venv\Scripts\python.exe -m periferic.cli teclados`
+para obter uma lista JSON de teclados. Cada consulta retorna uma amostra.
+O campo `bateria_percent` aceita 0 a 100 ou `null` quando a leitura está indisponível.
+Veja `fonte_bateria` e `avisos` para conferir a origem ou falhas de acesso.
+O receptor e o cabo podem aparecer separadamente quando não há identidade comum.
+O comando não grava perfis no teclado nem instala um driver do Windows.
 
 Feche o app pela bandeja e outros configuradores. Conecte os receptores, mova os mouses para acordá-los e execute na raiz.
 

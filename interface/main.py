@@ -25,7 +25,7 @@ def criar_backend(forcar_simulado):
 if __name__ == "__main__":
     if sys.platform == "win32":
         from ctypes import windll
-        windll.shell32.SetCurrentProcessExplicitAppUserModelID("OpenPeriferic.Desktop")
+        windll.shell32.SetCurrentProcessExplicitAppUserModelID("OpenPeriferic.Desktop" if getattr(sys, "frozen", False) else "OpenPeriferic.Preview")
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
     pasta = os.path.dirname(os.path.abspath(__file__))
@@ -52,4 +52,11 @@ if __name__ == "__main__":
     verificador.timeout.connect(verificar_saida)
     verificador.start(200)
     janela.show()
+    if "--testar-instalacao" in sys.argv and simulado:
+        def testar():
+            if not janela.isVisible() or not janela.edicao.startswith("Beta "):
+                app.exit(1)
+                return
+            janela.sair()
+        QTimer.singleShot(1500, testar)
     sys.exit(app.exec())

@@ -44,6 +44,8 @@ class InfoDispositivo:
     suportado: bool
     conexao: Conexao = Conexao.DESCONHECIDA
 
+    container_id: str = ""
+
     @property
     def vid_pid(self):
         return f"{self.vid:04x}:{self.pid:04x}" if self.vid else self.id
@@ -78,6 +80,7 @@ class EstadoDispositivo:
     acoes: list[str] = field(default_factory=list)
     fixos: list[str] = field(default_factory=list)
     tempo_carga: str = ""
+    fonte_bateria: str = ""
 
 
 @dataclass

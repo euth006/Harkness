@@ -37,6 +37,27 @@ def mouse(claro):
     </svg>"""
 
 
+def x68_he():
+    linhas = [
+        [1]*13 + [2, 1],
+        [1.5] + [1]*12 + [1.5, 1],
+        [1.75] + [1]*11 + [2.25, 1],
+        [2.25] + [1]*10 + [1.75, 1, 1],
+        [1.25]*3 + [6.25] + [1]*6,
+    ]
+    teclas = []
+    for y, linha in enumerate(linhas):
+        x = 0
+        for largura in linha:
+            cor = "#58dac3" if (x,y) in ((0,0),(14,3)) or y == 4 and x >= 13 else (
+                "#444c59" if largura > 1 or x == 15 else "#28303e")
+            teclas.append(f'<rect x="{6+x*20}" y="{6+y*20}" width="{largura*20-2}" height="18" rx="3" fill="{cor}" stroke="#8896aa" stroke-width=".6"/>')
+            x += largura
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 110">'
+            '<rect width="330" height="110" rx="8" fill="#111622" stroke="#58dac3"/>'
+            + "".join(teclas) + '</svg>')
+
+
 def teclado():
     teclas = []
     for y in range(6):
@@ -53,11 +74,15 @@ class Produto(QWidget):
     def __init__(self, id, mini=False, tipo="mouse", nome=""):
         super().__init__()
         self.mini = mini
-        self.id,self.nome = id,nome.strip()
+        self.id,self.nome,self.tipo = id,nome.strip(),tipo
         self._foto()
         fotos().mudou.connect(self._foto)
-        self.teclado = tipo == "teclado" or id == "25a7:fa70"
-        desenho = teclado() if self.teclado else mouse(False)
+        self.teclado = tipo == "teclado"
+        from periferic.inventario import X68
+        if self.teclado:
+            desenho = x68_he() if X68.search(self.nome) else teclado()
+        else:
+            desenho = mouse(False)
         if id and not self.teclado:
             from .icones import TRACOS
             forma = TRACOS.get(tipo,TRACOS["outro"])
@@ -81,7 +106,7 @@ class Produto(QWidget):
 
     def _foto(self,alterado=""):
         if not alterado or alterado==self.id:
-            self.foto,self.recorte = fotos().carregar(self.id,self.nome)
+            self.foto,self.recorte = fotos().carregar(self.id,self.nome,self.tipo)
             self.update()
 
     def iluminar(self, cor):

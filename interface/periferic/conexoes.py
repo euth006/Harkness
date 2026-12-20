@@ -14,12 +14,12 @@ def caminho(d):
     return (valor.decode(errors="replace") if isinstance(valor, bytes) else str(valor)).lower()
 
 
-def recipiente(path):
+def recipiente(path, barramento="HID"):
     # Todas as coleções do mesmo USB composto compartilham o ContainerID.
     partes = path.split("#")
     if sys.platform == "win32" and len(partes) >= 3:
         import winreg
-        chave = "SYSTEM\\CurrentControlSet\\Enum\\HID\\" + "\\".join(partes[1:3])
+        chave = "SYSTEM\\CurrentControlSet\\Enum\\" + barramento + "\\" + "\\".join(partes[1:3])
         try:
             with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, chave) as k:
                 valor = winreg.QueryValueEx(k, "ContainerID")[0].lower()
@@ -32,12 +32,12 @@ def recipiente(path):
 
 
 def transporte(pid, itens):
+    if any(d.get("bus_type") == 2 or "bth" in caminho(d) for d in itens):
+        return Conexao.BLUETOOTH
     if pid == CABO:
         return Conexao.COM_FIO
     if pid in (RADIO, "373b:11cb", "25a7:fa70"):
         return Conexao.SEM_FIO
-    if any(d.get("bus_type") == 2 or "bth" in caminho(d) for d in itens):
-        return Conexao.BLUETOOTH
     nomes = " ".join(d.get("product_string") or "" for d in itens).lower()
     if "2.4g" in nomes:
         return Conexao.SEM_FIO
@@ -54,6 +54,13 @@ def serie(d):
     return valor
 
 
+def normalizar_container(valor):
+    valor = str(valor or "").strip().lower().strip("{}")
+    if valor in ("", "00000000-0000-0000-0000-000000000000", "00000000-0000-0000-ffff-ffffffffffff"):
+        return ""
+    return "{" + valor + "}" if len(valor) == 36 else valor
+
+
 def separar(itens):
     grupos = defaultdict(list)
     # HIDAPI e Raw Input podem descrever o mesmo caminho com metadados
@@ -62,7 +69,7 @@ def separar(itens):
     for d in itens:
         path = caminho(d)
         if path and (path not in recipientes or d.get("container_id")):
-            recipientes[path] = d.get("container_id") or recipiente(path)
+            recipientes[path] = normalizar_container(d.get("container_id")) or recipiente(path)
     series = {caminho(d): serie(d) for d in itens if caminho(d) and serie(d)}
     por_serie = defaultdict(set)
     for path, serial in series.items():
@@ -72,7 +79,9 @@ def separar(itens):
         path = caminho(d)
         serial = series.get(path) or serie(d)
         candidatos = por_serie.get(serial, ())
-        chave = d.get("container_id") or recipientes.get(path)
+        chave = normalizar_container(d.get("container_id")) or recipientes.get(path)
+        if chave:
+            d["container_id"] = chave
         if not chave:
             chave = next(iter(candidatos)) if len(candidatos) == 1 else serial
         grupos[chave].append(d)

@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, 
                                QMenu, QPushButton, QStackedWidget, QSystemTrayIcon, QVBoxLayout, QWidget)
 
 from contrato import ErroDispositivo, EstadoBateria
-from periferic import controle
+from periferic import controle, audio
 
 from . import tema
 from .teclado import Teclado
@@ -117,7 +117,9 @@ class Janela(QMainWindow):
     def __init__(self, backend, modo_simulado=False):
         super().__init__()
         self.backend, self.modo_simulado = backend, modo_simulado
-        self.setWindowTitle("OpenPeriferic")
+        from periferic.atualizacao import edicao
+        self.edicao = edicao()
+        self.setWindowTitle(f"OpenPeriferic · {self.edicao}")
         self.resize(1280, 800)
         self.setMinimumSize(900,600)
         self.compacta = False
@@ -292,7 +294,7 @@ class Janela(QMainWindow):
         nome = QLabel("OpenPeriferic")
         nome.setObjectName("marca")
         txt.addWidget(nome)
-        modo = QLabel("Modo simulado" if self.modo_simulado else "Windows  ·  HID")
+        modo = QLabel(self.edicao + (" · Simulado" if self.modo_simulado else " · Windows"))
         modo.setObjectName("pequeno")
         txt.addWidget(modo)
         marca.addLayout(txt,1)
@@ -336,7 +338,7 @@ class Janela(QMainWindow):
         self.ajuda.setIcon(icone("livro"))
         self.ajuda.setToolTip("Ajuda")
         v.addWidget(self.ajuda)
-        self.atualizacoes = botao(" Atualizações", "nav", lambda: self.atualizador.consultar(True))
+        self.atualizacoes = botao(" Atualizações", "nav", lambda: self.atualizador.consultar())
         self.atualizacoes.setIcon(icone("atualizacoes"))
         self.atualizacoes.setToolTip("Atualizações")
         v.addWidget(self.atualizacoes)
@@ -512,14 +514,14 @@ class Janela(QMainWindow):
         elif id in self.estados:
             self.mostrar_dispositivo(id)
         elif info.tipo == "headset":
-            self.abrir_som(self.saida_headset(info))
+            self.abrir_som()
+            self.som.selecionar(self.saida_headset(info))
         else:
             QMessageBox.information(self, "Dispositivo HID",
                 f"{info.marca} {info.nome}\nVID / PID   {id.upper()}\n\nSem acesso aos ajustes deste dispositivo.")
 
     def saida_headset(self, info):
-        return next((s.id for s in self.som.saidas if s.headset and
-                     info.nome.casefold() in s.nome.casefold()), None)
+        return audio.associar(info, self.infos, self.som.saidas)
 
     def mostrar_dispositivo(self, id):
         info = next((i for i in self.infos if i.id == id), None)
@@ -666,7 +668,7 @@ class Janela(QMainWindow):
                 valor = json.dumps(dados)
                 if self._cfg.value(chave) != valor:
                     self._cfg.setValue(chave, valor)
-        assinatura = tuple((i.id, i.suportado, i.conexao, i.pid) + (
+        assinatura = tuple((i.id, i.suportado, i.conexao, i.pid, i.tipo, i.nome, i.marca, i.container_id) + (
             (e.online, e.conexao, e.tempo_carga, e.bateria_percent, e.bateria_estado, e.dpi, e.polling_hz) if (e := self.estados.get(i.id)) else ())
             for i in self.infos)
         if assinatura != self._assinatura:
@@ -680,7 +682,7 @@ class Janela(QMainWindow):
             else:
                 self.pagina_disp.info = next(i for i in self.infos if i.id == estado.id)
                 self.pagina_disp.atualizar(estado)
-        linhas = ["OpenPeriferic" + (" · Simulado" if self.modo_simulado else "")]
+        linhas = [self.windowTitle() + (" · Simulado" if self.modo_simulado else "")]
         for info in self.infos:
             e = self.estados.get(info.id)
             if e and e.online and e.bateria_percent is not None:
@@ -717,9 +719,11 @@ class Janela(QMainWindow):
             self.lista.addWidget(cab)
             cab.setVisible(self.categorizar)
             linhas = []
-            if tipo in ("headset","controle") and not total:
-                linha=QPushButton("" if self.compacta else ("Áudio do Windows" if tipo=="headset" else "Procurar controles"),objectName="nav")
-                linha.setIcon(icone(tipo))
+            if tipo == "headset" or (tipo == "controle" and not total):
+                linha=QPushButton("" if self.compacta else ("Todas as saídas" if tipo=="headset" else "Procurar controles"),objectName="nav")
+                linha.setIcon(icone("volume" if tipo == "headset" else tipo))
+                if tipo == "headset":
+                    linha.setToolTip("Volume de todas as saídas do Windows")
                 linha.clicked.connect(self.abrir_som if tipo=="headset" else self.abrir_controles)
                 linhas.append(linha)
             for info in itens:
@@ -746,7 +750,7 @@ class Janela(QMainWindow):
                 linha.setToolTip(s.nome)
                 from .imagens import fotos
                 from PySide6.QtGui import QIcon
-                foto,_ = fotos().carregar(s.id,s.nome)
+                foto,_ = fotos().carregar(s.id,s.nome,"headset")
                 linha.setIcon(icone("headset") if foto.isNull() else QIcon(foto))
                 linha.clicked.connect(lambda _, uid=s.id: self.abrir_som(uid))
                 linhas.append(linha)
@@ -812,7 +816,10 @@ class Janela(QMainWindow):
             self.sair()
 
     def sair(self):
-        self.atualizador.inicio.stop()
+        if self.atualizador.instalando:
+            self.atualizador.mostrar()
+            return
+        self.atualizador.parar()
         self.microfone.parar()
         self.controles.revisao.stop()
         self.controles.parar()

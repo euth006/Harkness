@@ -72,6 +72,8 @@ def propriedade(store, fmt, pid):
     try:
         if var.vt == 31 and var.value:
             return c.wstring_at(var.value)
+        if var.vt == 72 and var.value:
+            return str(UUID(bytes_le=c.string_at(var.value, 16)))
         if var.vt == 19:
             return var.value or 0
     finally:
@@ -84,6 +86,30 @@ class Saida:
     nome: str
     headset: bool
     padrao: bool
+    container_id: str = ""
+
+
+def associar(info, dispositivos, saidas):
+    import re
+    from .conexoes import normalizar_container
+
+    chave = normalizar_container(info.container_id)
+    if chave:
+        diretas = [s.id for s in saidas if normalizar_container(s.container_id) == chave]
+        if diretas:
+            return diretas[0] if len(diretas) == 1 else None
+
+    def palavras(nome):
+        return " ".join(re.findall(r"[\w]+", nome.casefold().replace("_", " ")))
+
+    modelo = palavras(info.nome)
+    if not modelo or modelo in {"headset", "headphones", "fone de ouvido", "usb headset", "bluetooth headset"}:
+        return None
+    if sum(d.tipo == "headset" and palavras(d.nome) == modelo for d in dispositivos) > 1:
+        return None
+    candidatas = [s.id for s in saidas if s.headset and not (chave and normalizar_container(s.container_id))
+                  and f" {modelo} " in f" {palavras(s.nome)} "]
+    return candidatas[0] if len(candidatas) == 1 else None
 
 
 def listar():
@@ -105,7 +131,12 @@ def listar():
                 tipo = propriedade(store, "1da5d803-d492-4edd-8c23-e0c0ffee7f0e", 0)
                 fone = tipo in (3,5) or any(x in nome.casefold() for x in ("headset","headphone","fone de ouvido","fones de ouvido","earbuds"))
                 virtual = any(x in nome.casefold() for x in ("virtual", "steelseries sonar", "voicemeeter"))
-                saidas.append(Saida(uid, nome, not virtual and (fone or "atk n9 pro" in nome.casefold()), uid == padrao))
+                try:
+                    container = propriedade(store, "8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c", 2)
+                except OSError:
+                    container = None
+                saidas.append(Saida(uid, nome, not virtual and (fone or "atk n9 pro" in nome.casefold()),
+                                    uid == padrao, container or ""))
             except OSError:
                 continue
         return sorted(saidas, key=lambda item: not item.padrao)

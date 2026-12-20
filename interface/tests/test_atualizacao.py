@@ -7,19 +7,19 @@ from periferic import atualizacao as a
 
 class Atualizacoes(unittest.TestCase):
     def consultar(self, **campos):
-        dados = dict(tag_name="v1.0.10", assets=[dict(state="uploaded",
-            browser_download_url="https://github.com/teste/OpenPeriferic/releases/download/v1.0.10/OpenPeriferic-Setup.exe")])
+        dados = dict(tag_name="v1.0.10-beta", prerelease=True, assets=[dict(state="uploaded",
+            browser_download_url="https://github.com/teste/OpenPeriferic/releases/download/v1.0.10-beta/OpenPeriferic-Setup.exe")])
         dados.update(campos)
-        with patch.object(a, "urlopen", return_value=BytesIO(json.dumps(dados).encode())):
+        with patch.object(a, "urlopen", return_value=BytesIO(json.dumps([dados]).encode())):
             return a.consultar("teste/OpenPeriferic", "1.0.9")
 
     def test_nova(self):
         self.assertEqual(self.consultar()[0],"1.0.10")
 
     def test_ignorar(self):
-        for tag in ("v1.0.9", "v1.0.1"):
+        for tag in ("v1.0.9-beta", "v1.0.1-beta", "v1.0.11"):
             self.assertIsNone(self.consultar(tag_name=tag))
-        self.assertIsNone(self.consultar(prerelease=True))
+        self.assertIsNone(self.consultar(prerelease=False))
         self.assertIsNone(self.consultar(draft=True))
 
     def test_origem(self):
@@ -29,3 +29,90 @@ class Atualizacoes(unittest.TestCase):
     def test_offline(self):
         with patch.object(a, "origem", return_value=("teste/OpenPeriferic","1.0.1")), patch.object(a, "urlopen",side_effect=TimeoutError):
             self.assertIsNone(a.verificar()[0])
+
+class Instalacao(unittest.TestCase):
+    def setUp(self):
+        import hashlib
+        self.arquivo = b"teste"
+        self.pacote = a.Pacote("1.0.2","https://github.com/teste",5,
+                               "sha256:"+hashlib.sha256(self.arquivo).hexdigest())
+
+    def test_rejeitar_adulterado(self):
+        for dados in (b"test", b"abcde", b"testes"):
+            with patch.object(a, "destino", return_value=a.Path("teste")), patch.object(
+                    a,"urlopen",return_value=BytesIO(dados)), patch.object(a.subprocess,"Popen") as executar:
+                with self.assertRaises(ValueError):
+                    a.instalar(self.pacote,lambda *_:None)
+                executar.assert_not_called()
+
+    def test_conclusao(self):
+        with a.tempfile.TemporaryDirectory() as raiz, patch.object(a,"destino",return_value=a.Path(raiz)), patch.object(
+                a,"urlopen",return_value=BytesIO(self.arquivo)), patch.object(a.subprocess,"Popen") as executar:
+            executar.return_value.__enter__.return_value.wait.return_value = 0
+            pasta = a.Path(raiz)/"versoes"/"1.0.2"
+            meta = pasta/"_internal"/"periferic"/"versao.json"
+            meta.parent.mkdir(parents=True)
+            meta.write_text(json.dumps(dict(versao="1.0.2",repositorio=a.origem()[0])))
+            exe = pasta/"OpenPeriferic.exe"
+            exe.touch()
+            fases = []
+            self.assertEqual(a.instalar(self.pacote,lambda *x:fases.append(x)),exe)
+            self.assertIn("/NORESTART",executar.call_args.args[0])
+            self.assertIn("/VERYSILENT",executar.call_args.args[0])
+            self.assertEqual(fases[0][1],100)
+
+    def test_painel_manual(self):
+        import os
+        os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
+        from PySide6.QtWidgets import QApplication, QWidget, QPushButton
+        from unittest.mock import Mock
+        from ui.atualizacao import Atualizacao
+        app = QApplication.instance() or QApplication([])
+        j = QWidget()
+        j.atualizacoes = QPushButton()
+        j.executar = Mock()
+        j.sair = Mock()
+        painel = Atualizacao(j)
+        app.processEvents()
+        j.executar.assert_not_called()
+        painel.consultar()
+        painel.resultado((self.pacote,"Disponível"))
+        painel.acao.click()
+        self.assertTrue(painel.instalando)
+        painel.concluida((a.Path("OpenPeriferic.exe"),""))
+        self.assertEqual(painel.barra.value(),100)
+        painel.fechar.click()
+        j.sair.assert_not_called()
+        painel.consultar()
+        with patch("ui.atualizacao.subprocess.Popen") as iniciar:
+            painel.acao.click()
+            iniciar.assert_called_once()
+            j.sair.assert_called_once()
+        j.deleteLater()
+
+    def test_beta_periodica(self):
+        import os
+        os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
+        from PySide6.QtWidgets import QApplication, QWidget
+        from unittest.mock import Mock
+        from ui.atualizacao import Atualizacao
+        app = QApplication.instance() or QApplication([])
+        j = QWidget()
+        j.executar = Mock()
+        with patch("ui.atualizacao.edicao",return_value="Beta 1.0.1"):
+            painel = Atualizacao(j)
+        self.assertTrue(painel.inicio.isActive())
+        self.assertEqual(painel.periodica.interval(),1800000)
+        painel.inicio.timeout.emit()
+        painel.periodica.timeout.emit()
+        j.executar.assert_called_once()
+        painel.resultado((None,"Sem conexão"))
+        self.assertFalse(painel.caixa.isVisible())
+        for versao, visivel in [("1.0.2", True), ("1.0.2", False), ("1.0.3", True)]:
+            painel.periodica.timeout.emit()
+            painel.resultado((self.pacote._replace(versao=versao),"Atualização disponível"))
+            self.assertEqual(painel.caixa.isVisible(),visivel)
+            painel.fechar.click()
+        painel.parar()
+        self.assertFalse(painel.periodica.isActive())
+        j.deleteLater()

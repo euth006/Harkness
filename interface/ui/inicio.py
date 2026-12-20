@@ -116,6 +116,9 @@ class BlocoDispositivo(QFrame):
             dados.extend([("Conexão",NOME_CONEXAO[e.conexao]),
                           ("Bateria",f"{e.bateria_percent}%" if e.bateria_percent is not None else "Sem leitura"),
                           ("Firmware",e.firmware or "Não informado")])
+        if e and i.tipo in ("teclado", "mouse", "headset"):
+            dados.append(("Fonte da bateria", e.fonte_bateria or "Sem leitura"))
+            dados.extend(("Detalhes", aviso) for aviso in e.avisos)
         caixa = QMessageBox(self)
         caixa.setWindowTitle("Identificação")
         caixa.setTextFormat(Qt.PlainText)

@@ -1,12 +1,15 @@
 [Setup]
 AppId=OpenPeriferic.Desktop
-AppName=OpenPeriferic
+AppName=OpenPeriferic Beta
+AppPublisher=euth006
+UninstallDisplayName=OpenPeriferic Beta {#Versao}
+SetupLogging=yes
 AppVersion={#Versao}
 DefaultDirName={localappdata}\Programs\OpenPeriferic
 PrivilegesRequired=lowest
 DisableProgramGroupPage=yes
 SetupIconFile=interface\ui\OpenPeriferic.ico
-UninstallDisplayIcon={app}\OpenPeriferic.exe
+UninstallDisplayIcon={app}\versoes\{#Versao}\OpenPeriferic.exe
 OutputDir=dist
 OutputBaseFilename=OpenPeriferic-Setup
 Compression=lzma2
@@ -16,9 +19,29 @@ ArchitecturesAllowed=x64compatible
 [Languages]
 Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 [Files]
-Source: "dist\OpenPeriferic\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+Source: "dist\OpenPeriferic\*"; DestDir: "{app}\versoes\{#Versao}"; Flags: recursesubdirs ignoreversion
 Source: "LICENSE"; DestDir: "{app}"
 [Icons]
-Name: "{autoprograms}\OpenPeriferic"; Filename: "{app}\OpenPeriferic.exe"
+Name: "{autoprograms}\OpenPeriferic"; Filename: "{app}\versoes\{#Versao}\OpenPeriferic.exe"; WorkingDir: "{app}\versoes\{#Versao}"
+Name: "{userdesktop}\OpenPeriferic Beta"; Filename: "{app}\versoes\{#Versao}\OpenPeriferic.exe"; WorkingDir: "{app}\versoes\{#Versao}"
 [Run]
-Filename: "{app}\OpenPeriferic.exe"; Description: "Abrir OpenPeriferic"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\versoes\{#Versao}\OpenPeriferic.exe"; Description: "Abrir OpenPeriferic"; Flags: nowait postinstall skipifsilent
+
+[Code]
+var
+  Ultimo: Integer;
+
+procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
+var
+  Nivel: Integer;
+begin
+  if (MaxProgress > 0) and (ExpandConstant('{param:OPINTERNO|0}') = '1') then
+  begin
+    Nivel := Round(100.0 * CurProgress / MaxProgress);
+    if Nivel > Ultimo then
+    begin
+      Ultimo := Nivel;
+      SaveStringToFile(ExpandConstant('{src}\progresso.txt'), IntToStr(Nivel), False);
+    end;
+  end;
+end;

@@ -24,7 +24,9 @@ class Som(QWidget):
         v.addWidget(rotulo("Ajuste uma saída de áudio sem mudar a saída padrão do Windows.", wrap=True))
         p = Painel("Saída de áudio")
         v.addWidget(p)
+        self.destino = None
         self.combo = QComboBox()
+        self.combo.setPlaceholderText("Selecione uma saída")
         self.combo.setAccessibleName("Saída de áudio")
         self.combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.combo.setStyleSheet("""
@@ -49,19 +51,22 @@ class Som(QWidget):
         self.recarregar.clicked.connect(self.atualizar)
         v.addWidget(self.recarregar,0,Qt.AlignRight)
         v.addStretch()
-        self.combo.currentIndexChanged.connect(self.ler)
+        self.combo.currentIndexChanged.connect(self._escolher)
         self.slider.valueChanged.connect(self.ajustar)
         self.timer = QTimer(self)
-        self.timer.setInterval(1400)
+        self.timer.setInterval(5000)
         self.timer.timeout.connect(self.atualizar)
+        self.timer.start()
         self.atualizar()
 
     def showEvent(self, event):
         self.atualizar()
+        self.timer.setInterval(1400)
         self.timer.start()
 
     def hideEvent(self, event):
-        self.timer.stop()
+        self.timer.setInterval(5000)
+        self.timer.start()
 
     def atualizar(self):
         if self.slider.isSliderDown() or self.combo.view().isVisible():
@@ -70,24 +75,31 @@ class Som(QWidget):
             itens = [audio.Saida("demo","ATK N9 PRO (simulado)",True,True)] if self.simulado else audio.listar()
         except OSError:
             itens = []
-        if itens != self.saidas:
-            anterior = self.combo.currentData()
+        mudou = itens != self.saidas
+        if mudou:
+            if self.destino is None and itens:
+                self.destino = itens[0].id
             self.saidas = list(itens)
             self.combo.blockSignals(True)
             self.combo.clear()
             for item in itens:
                 self.combo.addItem(item.nome + ("  ·  Padrão" if item.padrao else ""), item.id)
-            self.combo.setCurrentIndex(max(0,self.combo.findData(anterior)))
+            self.combo.setCurrentIndex(self.combo.findData(self.destino))
             self.combo.blockSignals(False)
             self.mudou.emit()
+        if mudou or self.isVisible() or not self.combo.currentData() or self.simulado:
+            self.ler()
+
+    def _escolher(self):
+        self.destino = self.combo.currentData()
         self.ler()
 
     def selecionar(self, uid):
-        i = self.combo.findData(uid)
-        if i >= 0:
-            self.combo.setCurrentIndex(i)
-        else:
-            self.status.setText("Esta saída não está mais disponível.")
+        self.destino = uid or ""
+        self.combo.blockSignals(True)
+        self.combo.setCurrentIndex(self.combo.findData(self.destino))
+        self.combo.blockSignals(False)
+        self.ler()
 
     def ler(self):
         self.aplicar()

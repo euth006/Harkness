@@ -18,6 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -43,7 +44,15 @@ jobs:
         run: python -m unittest discover -s tests
       - id: versao
         run: |
-          $v = "1.0.$env:GITHUB_RUN_NUMBER"
+          $patch = 5
+          $tags = git tag --list 'v1.0.*-beta'
+          if ($LASTEXITCODE) { throw "Falha ao consultar as tags." }
+          foreach ($tag in $tags) {
+            if ($tag -match '^v1\.0\.(\d+)-beta$') {
+              $patch = [Math]::Max($patch, [int]$Matches[1] + 1)
+            }
+          }
+          $v = "1.0.$patch"
           "numero=$v" >> $env:GITHUB_OUTPUT
           @{repositorio=$env:GITHUB_REPOSITORY; versao=$v} | ConvertTo-Json | Set-Content interface/periferic/versao.json -Encoding utf8
       - name: Gerar instalador
@@ -51,6 +60,20 @@ jobs:
           python -m PyInstaller --noconfirm --windowed --onedir --name OpenPeriferic --icon interface/ui/OpenPeriferic.ico --add-data "interface/fonts:fonts" --add-data "interface/ui/fotos:ui/fotos" --add-data "interface/ui/*.json:ui" --add-data "interface/ui/*.svg:ui" --add-data "interface/ui/*.ico:ui" --add-data "interface/periferic/*.json:periferic" --add-data "interface/periferic/*.mjs:periferic" --add-data "interface/periferic/runtime:periferic/runtime" --add-data "interface/periferic/node_modules:periferic/node_modules" interface/main.py
           if ($LASTEXITCODE) { exit 1 }
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersao=${{ steps.versao.outputs.numero }}" instalador.iss
+      - name: Testar instalação e abertura da Beta
+        run: |
+          $destino = Join-Path $env:RUNNER_TEMP 'OpenPeriferic Beta'
+          $setup = Start-Process -FilePath .\dist\OpenPeriferic-Setup.exe -ArgumentList "/SP- /VERYSILENT /NORESTART /SUPPRESSMSGBOXES /DIR=""$destino""" -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Instalação falhou ($($setup.ExitCode))" }
+          $exe = Join-Path $destino "versoes\${{ steps.versao.outputs.numero }}\OpenPeriferic.exe"
+          foreach ($pasta in @('DesktopDirectory','Programs')) {
+            $nome = if ($pasta -eq 'Programs') { 'OpenPeriferic.lnk' } else { 'OpenPeriferic Beta.lnk' }
+            $atalho = Join-Path ([Environment]::GetFolderPath($pasta)) $nome
+            if ((New-Object -ComObject WScript.Shell).CreateShortcut($atalho).TargetPath -ne $exe) { throw "Atalho inválido: $atalho" }
+          }
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          $app = Start-Process -FilePath $exe -ArgumentList '--simulado --testar-instalacao' -PassThru
+          if (-not $app.WaitForExit(60000) -or $app.ExitCode -ne 0) { throw "Falha na abertura da Beta" }
       - uses: actions/upload-artifact@v4
         with:
           name: instalador
@@ -65,10 +88,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: instalador
-      - name: Publicar versão estável
+      - name: Publicar versão Beta
         env:
           GH_TOKEN: ${{ github.token }}
           VERSAO: ${{ needs.windows.outputs.versao }}
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA" || exit 0
-          gh release create "v$VERSAO" OpenPeriferic-Setup.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "OpenPeriferic $VERSAO" --generate-notes
+          gh release create "v$VERSAO-beta" --prerelease OpenPeriferic-Setup.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "OpenPeriferic Beta $VERSAO" --generate-notes

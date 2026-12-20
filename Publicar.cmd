@@ -16,7 +16,7 @@ set "destino="
 for /f "delims=" %%U in ('git remote get-url --push origin') do set "destino=%%U"
 if /I not "%destino%"=="%repo%" goto falha
 set "etapa=preparar arquivos"
-git add -- .gitignore .github/workflows/publicar.yml publicar.ps1 Publicar.cmd instalador.iss main.py requirements.txt README.md LICENSE interface || goto falha
+git add -- PublicarAuto.cmd publicar_auto.py DiagnosticarDongle.cmd DiagnosticarTeclado.cmd .gitignore .github/workflows/publicar.yml publicar.ps1 Publicar.cmd instalador.iss main.py requirements.txt README.md LICENSE interface || goto falha
 set "etapa=criar commit"
 git diff --cached --quiet
 if errorlevel 2 goto falha

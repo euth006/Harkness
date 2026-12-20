@@ -62,19 +62,20 @@ class Fotos(QObject):
     def pessoal(self,id,nome):
         return self.personalizadas/(chave(id,nome)+".img")
 
-    def carregar(self,id,nome):
+    def carregar(self,id,nome,tipo=None):
         pessoal = self.pessoal(id,nome)
         if pessoal.is_file():
             foto = QPixmap()
             if foto.load(str(pessoal)):
                 return foto,False
-        if re.search(r"\batk\s+n9\s*pro\b",nome,re.I):
+        id = id.split("-")[0]
+        if tipo in (None, "headset") and re.search(r"\batk\s+n9\s*pro\b",nome,re.I):
             return QPixmap(str(PASTA/"n9.png")),False
-        if id in LOCAIS:
+        if id in LOCAIS and tipo in (None, "mouse" if id=="25a7:fa7e" else "headset"):
             local = QPixmap(str(PASTA/LOCAIS[id]))
             if not local.isNull():
                 return local,id=="25a7:fa7e"
-        if id and nome:
+        if id and nome and tipo in (None, "mouse"):
             for arquivo in candidatos(nome) or candidatos(self.modelos.get(id,"")):
                 caminho = self.cache/arquivo
                 if caminho.is_file():

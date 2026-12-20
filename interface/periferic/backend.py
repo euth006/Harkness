@@ -4,13 +4,14 @@ import re
 from time import monotonic
 from .sessao import Sessao,caminhos
 from .drivers import bateria
+from .drivers import universal
 from . import controle, catalogo, conexoes, bateria_windows
 
 from contrato import Conexao, ErroDispositivo, EstadoDispositivo, Evento, InfoDispositivo
-from .drivers import atk, redragon_m719
+from .drivers import atk, atk_serial, redragon_m719
 from .hid_io import Canal
 from .dispositivos import identificar
-from .inventario import generico, raw_input
+from .inventario import X68, completar_produto, generico, raw_input
 
 
 CATALOGO = {
@@ -33,6 +34,8 @@ class BackendHid:
         self._travas = {id: Lock() for id in CATALOGO}
         self.identidades = {}
         self._rotas = {}
+        self._universais = {}
+        self._leitura_universal = Lock()
         self._ouvintes = []
         self._ultimas = {}
         self._fechado = False
@@ -72,21 +75,34 @@ class BackendHid:
                 self.biblioteca = catalogo.biblioteca(grupos)
         rotas = conexoes.rotas(grupos, self._radio_ativo, self.identidades)
         conhecidos = []
+        universais = {}
         for uid, (pid, itens) in rotas.items():
             base = uid.split("-")[0]
-            if base in CATALOGO:
+            if self.inventario_windows:
+                completar_produto(itens)
+            detectado = generico(pid, itens)
+            driver = None
+            # O mesmo receptor OEM pode vir com mouse ou teclado.
+            receptor_generico = base == "25a7:fa70" and detectado.tipo in ("mouse", "controle", "headset")
+            if base in CATALOGO and not receptor_generico and not X68.fullmatch(detectado.nome):
                 marca, nome, tipo, driver = CATALOGO[base]
                 info = InfoDispositivo(uid, marca, nome, tipo, *[int(n,16) for n in pid.split(":")],
                                        driver is not None or (self.inventario_windows and base == "25a7:fa70"))
             else:
-                info = identificar(generico(pid, itens), itens)
+                info = identificar(detectado, itens)
                 info.id = uid
+            if self.inventario_windows and info.tipo in universal.TIPOS:
+                info.suportado = True
+                if driver is None:
+                    universais[uid] = (info, itens)
+            info.container_id = next((d["container_id"] for d in itens if d.get("container_id")), "")
             info.conexao = conexoes.transporte(pid, itens)
             conhecidos.append(info)
         anterior=self._rotas.get(controle.M719)
         atual=rotas.get(controle.M719)
         if not anterior or not atual or anterior[0]!=atual[0] or caminhos(anterior[1])!=caminhos(atual[1]):
             self._retomar=0
+        self._universais = universais
         self._rotas = rotas
         rota=rotas.get(controle.M719)
         sessao=self._sessao
@@ -159,11 +175,20 @@ class BackendHid:
 
     def estado(self, id,rapido=False):
         base = id.split("-")[0]
-        if base == "25a7:fa70" and self.inventario_windows and id in self._rotas:
-            pid, itens = self._rotas[id]
-            estado = EstadoDispositivo(id, conexao=conexoes.transporte(pid, itens))
-            with self._travas[base]:
-                bateria_windows.consultar(itens, estado)
+        rota = self._universais.get(id)
+        if rota:
+            info, itens = rota
+            estado = EstadoDispositivo(id, conexao=info.conexao)
+            with self._leitura_universal:
+                if self._fechado:
+                    raise ErroDispositivo("Backend encerrado.")
+                universal.consultar(self._hid, info, itens, estado)
+                atual = (estado.bateria_percent, estado.bateria_estado)
+                anterior = self._ultimas.get(id)
+                self._ultimas[id] = atual
+            if atual[0] is not None and atual != anterior:
+                for callback in tuple(self._ouvintes):
+                    callback(Evento("bateria", id, {"percentual": atual[0], "estado": atual[1]}))
             return estado
         if base not in CATALOGO or CATALOGO[base][3] is None:
             raise ErroDispositivo("Sem driver para este dispositivo.")
@@ -177,6 +202,14 @@ class BackendHid:
             colecoes = [dict(d, path=d["raw_path"].encode()) for d in itens
                         if d.get("raw_path") and d.get("usage_page")==0xff02 and d.get("usage")==2]
         with self._travas[base]:
+            if driver is atk and self.inventario_windows:
+                try:
+                    porta = atk_serial.localizar(itens)
+                    if porta:
+                        atk_serial.consultar(porta, estado)
+                        return estado
+                except (OSError,ValueError) as exc:
+                    estado.avisos.append(f"N9 Pro via USB serial: {exc}")
             if not colecoes:
                 estado.online = pid == conexoes.CABO
                 estado.avisos.append("Sem acesso ao canal HID de bateria.")

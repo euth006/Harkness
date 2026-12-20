@@ -2,8 +2,12 @@
 import ctypes as c
 import re
 import sys
+from uuid import UUID
 
 from contrato import InfoDispositivo
+
+# O Windows usa prefixos de dois ou quatro dígitos antes do VID Bluetooth.
+VID_PID_BT = re.compile(r"VID&(?:[0-9A-F]{2}){1,2}([0-9A-F]{4})_PID&([0-9A-F]{4})", re.I)
 
 
 def raw_input():
@@ -24,6 +28,8 @@ def raw_input():
         if api.GetRawInputDeviceInfoW(c.c_void_p(item.handle), 0x20000007, nome, c.byref(tamanho)) < 0:
             continue
         match = re.search(r"VID_([0-9A-F]{4})&PID_([0-9A-F]{4})", nome.value, re.I)
+        bt = VID_PID_BT.search(nome.value)
+        match = match or bt
         if not match and item.tipo==1 and re.search(r"ACPI#(?:PNP03|VEN_PNP&DEV_03)",nome.value,re.I):
             resultado.append({"acpi_teclado":True})
         if match:
@@ -39,31 +45,127 @@ def raw_input():
                 if api.GetRawInputDeviceInfoW(c.c_void_p(item.handle),0x2000000b,c.byref(info),c.byref(tamanho)) >= 0:
                     pagina, uso = info.page, info.usage
             resultado.append(dict(vendor_id=int(match[1],16), product_id=int(match[2],16),
-                                  usage_page=pagina, usage=uso, raw_path=nome.value))
+                                  usage_page=pagina, usage=uso, raw_path=nome.value, bus_type=2 if bt else 0))
     return resultado
 
 
-def generico(id, itens):
-    def texto(campo):
-        return next((d[campo].strip() for d in itens if d.get(campo)), "")
-    nome = texto("product_string")
-    marca = texto("manufacturer_string")
+def produto_windows(path, bluetooth=False):
+    """Consulta o nome do pai USB ou Bluetooth sem abrir o teclado."""
+    partes = path.split("#")
+    if sys.platform != "win32" or len(partes) < 3:
+        return ""
+    cm = c.windll.cfgmgr32
+    dev = c.c_uint()
+    instancia = "\\".join(["HID", *partes[1:3]])
+    if cm.CM_Locate_DevNodeW(c.byref(dev), instancia, 0):
+        return ""
+    guid, indice = ("a45c254e-df1c-4efd-8020-67d146a850e0", 14) if bluetooth else (
+        "540b947e-8b40-45bc-a8a2-6a0b894cbda2", 4)
+    chave = UUID(guid).bytes_le + indice.to_bytes(4, "little")
+    for _ in range(2):
+        pai = c.c_uint()
+        buf = c.create_unicode_buffer(512)
+        if cm.CM_Get_Parent(c.byref(pai), dev, 0) or cm.CM_Get_Device_IDW(pai, buf, len(buf), 0):
+            break
+        if bluetooth and buf.value.upper().startswith("BTHLEDEVICE\\"):
+            dev = pai
+            continue
+        prefixo = ("BTHLE\\DEV_", "BTHENUM\\DEV_") if bluetooth else "USB\\VID_"
+        if not buf.value.upper().startswith(prefixo):
+            break
+        tipo, tamanho = c.c_uint(), c.c_uint(c.sizeof(buf))
+        if not cm.CM_Get_DevNode_PropertyW(pai, chave, c.byref(tipo), buf, c.byref(tamanho), 0):
+            if tipo.value == 18 and buf.value.strip():
+                return buf.value.strip()
+        dev = pai
+    return ""
+
+
+X68 = re.compile(r"(?<![a-z0-9])x[\s_-]*68[\s_-]*he(?:[\s_-]*(pro|max|plus))?(?![a-z0-9])", re.I)
+GENERICO = re.compile(r"(?:(?:hid|usb|bluetooth|wireless|compatible|compliant|standard|generic)[ -]+)*(?:mouse|keyboard|teclado|device|receiver|dongle)(?: device)?", re.I)
+
+
+def completar_produto(itens):
+    produtos = [(d.get("product_string") or "").strip() for d in itens]
     usos = {d.get("usage") for d in itens if d.get("usage_page") == 1}
-    if re.search(r"headset|headphone|earbud|fone de ouvido",nome,re.I):
-        tipo = "headset"
-    elif re.search(r"keyboard|teclado|gb68",nome,re.I):
+    composto = {2, 6}.issubset(usos)
+    if any(X68.search(n) for n in produtos) or (
+            not composto and any(n and not GENERICO.fullmatch(n) for n in produtos)):
+        return
+    for d in itens:
+        if d.get("raw_path") and d.get("usage_page") in (1, 0x0b, 0x0c):
+            bt = d.get("bus_type") == 2
+            nome = produto_windows(d["raw_path"], bt)
+            if nome and not GENERICO.fullmatch(nome) and (X68.search(nome) or
+                    not d.get("product_string") or GENERICO.fullmatch(d["product_string"])):
+                d.update(product_string=nome, bus_type=2 if bt else 1)
+                return
+
+
+def uso_principal(itens):
+    """Diferencia teclado com mouse auxiliar de mouse com atalhos de teclado."""
+    principais = set()
+    for d in itens:
+        if d.get("usage_page") != 1 or d.get("usage") not in (2, 6):
+            continue
+        path = d.get("raw_path") or d.get("path") or ""
+        if isinstance(path, bytes):
+            path = path.decode(errors="replace")
+        if d.get("interface_number") == 0 or re.search(r"&mi_00(?:&|#|$)", path, re.I):
+            principais.add(d["usage"])
+    return next(iter(principais)) if len(principais) == 1 else None
+
+
+def generico(id, itens):
+    def nomes(campo):
+        return sorted({d[campo].strip() for d in itens if d.get(campo) and d[campo].strip()},
+                      key=lambda n: (bool(GENERICO.fullmatch(n)), -len(n), n.casefold(), n))
+
+    produtos = nomes("product_string")
+    marca = next(iter(nomes("manufacturer_string")), "")
+    nome = next(iter(produtos), "")
+    ids = [int(x, 16) for x in id.split(":")]
+    for produto in produtos:
+        modelo = X68.search(produto)
+        if modelo:
+            variante = (" " + modelo[1].upper()) if modelo[1] else ""
+            return InfoDispositivo(id, "Attack Shark", "X68 HE" + variante, "teclado", *ids, False)
+
+    usos = {d.get("usage") for d in itens if d.get("usage_page") == 1}
+    padroes = {
+        "headset": r"headset|headphones?|earbuds?|earphones?|fones? de ouvido",
+        "teclado": r"keyboard|teclado|gb68|tastatur|clavier|\bMX Keys\b",
+        "mouse": r"\bmouse\b|trackball",
+        "controle": r"gamepad|joystick|dualsense|dualshock",
+    }
+    pistas = {}
+    for produto in produtos:
+        if not GENERICO.fullmatch(produto):
+            for categoria, rx in padroes.items():
+                if re.search(rx, produto, re.I):
+                    pistas.setdefault(categoria, produto)
+    if not pistas and not usos.intersection({2, 4, 5, 6}):
+        for categoria, rx in padroes.items():
+            for produto in produtos:
+                if re.search(rx, produto, re.I):
+                    pistas.setdefault(categoria, produto)
+    if len(pistas) == 1:
+        tipo, nome = next(iter(pistas.items()))
+    elif 6 in usos and (2 not in usos or uso_principal(itens) != 2):
         tipo = "teclado"
-    elif "mouse" in nome.lower() or 2 in usos:
+    elif 2 in usos:
         tipo = "mouse"
-    elif 6 in usos:
-        tipo = "teclado"
+    elif usos & {4, 5}:
+        tipo = "controle"
     else:
         tipo = "outro"
+    if GENERICO.fullmatch(nome) and not re.search(padroes.get(tipo, r"(?!)"), nome, re.I):
+        nome = next((n for n in produtos if re.search(padroes.get(tipo, r"(?!)"), n, re.I)), "")
     if not nome:
-        nome = {"mouse":"Mouse", "teclado":"Teclado", "outro":"HID"}[tipo] + " " + id.upper()
+        nome = {"mouse":"Mouse", "teclado":"Teclado", "outro":"HID", "controle":"Controle"}[tipo] + " " + id.upper()
     if nome.casefold().startswith(marca.casefold()):
         marca = ""
-    return InfoDispositivo(id, marca, nome, tipo, *[int(x,16) for x in id.split(":")], False)
+    return InfoDispositivo(id, marca, nome, tipo, *ids, False)
 
 
 def teclado_acpi():

@@ -146,8 +146,7 @@ class PaginaDispositivo(QWidget):
         if info.tipo == "headset":
             janela.mover_audio(self.pilha)
             uid=janela.saida_headset(info)
-            if uid:
-                janela.som.selecionar(uid)
+            janela.som.selecionar(uid)
             from .diagnostico import Tecnico
             self.tecnico=Tecnico(self)
             v=self._coluna()
@@ -485,6 +484,7 @@ class PaginaConfig(QWidget):
         v.addWidget(ponte)
 
         s = Painel("Sobre")
+        s.add(rotulo(f"OpenPeriferic · {janela.edicao}", "valor"))
         s.add(rotulo(
             "OpenPeriferic é uma obra derivada do OpenMouse (visual e protocolos), "
             "licenciada sob a GNU AGPL-3.0. Se você distribuir este programa, mantenha a licença, "

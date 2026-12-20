@@ -11,7 +11,7 @@ NOMES = {v:k for k,v in CODIGOS.items()}
 
 def detectar(info):
     if info:
-        if info.id=="25a7:fa70" or re.search(r"\bgb[ -]?68\b",info.nome,re.I):
+        if info.id=="25a7:fa70" or re.search(r"\b(?:gb[ -]?68|x68 he)\b",info.nome,re.I):
             return "65%"
         if re.search(r"\btkl\b",info.nome,re.I):
             return FORMATOS[5]

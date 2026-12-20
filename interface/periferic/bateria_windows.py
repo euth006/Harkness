@@ -30,8 +30,71 @@ class Valor(c.Structure):
                 ("restante", c.c_ubyte * 24)]
 
 
-def padrao(path):
-    # Consultar exclusivamente o uso Battery Strength declarado pelo dispositivo.
+def ler_nivel(hid, h, dados, caps, diagnostico=None):
+    # Generic Device / Battery Strength e Battery System / Relative State of Charge.
+    ok = 0x110000
+    for tipo, indice, obter in [(2,4,hid.HidD_GetFeature),(0,2,hid.HidD_GetInputReport)]:
+        tamanho = caps[indice]
+        if not tamanho:
+            continue
+        for pagina, uso in ((6, 0x20), (0x85, 0x66)):
+            item, n = Valor(), c.c_ushort(1)
+            status = hid.HidP_GetSpecificValueCaps(tipo,pagina,0,uso,c.byref(item),c.byref(n),dados)
+            if status != ok or n.value != 1:
+                if diagnostico is not None and status:
+                    diagnostico["consultas"][f"{tipo}/{pagina:04x}:{uso:04x}"] = f"{status & 0xffffffff:08x}"
+                continue
+            campo = dict(tipo="feature" if tipo == 2 else "entrada", id=item.relatorio,
+                         uso=f"{pagina:04x}:{uso:04x}", limites=[item.minimo,item.maximo])
+            if diagnostico is not None:
+                diagnostico["campos_bateria"].append(campo)
+            if item.minimo != 0 or item.maximo <= 0:
+                campo["resultado"] = "intervalo invalido"
+                continue
+            buf = (c.c_ubyte * tamanho)()
+            buf[0] = item.relatorio
+            if not obter(h,buf,tamanho):
+                campo["resultado"] = "falha ao obter relatorio"
+                continue
+            valor = c.c_uint()
+            if hid.HidP_GetUsageValue(tipo,pagina,0,uso,c.byref(valor),dados,buf,tamanho) != ok:
+                campo["resultado"] = "falha ao interpretar valor"
+                continue
+            campo["resultado"] = "fora da faixa" if valor.value > item.maximo or (pagina == 0x85 and valor.value > 100) else "ok"
+            if valor.value > item.maximo:
+                continue
+            if pagina == 0x85:
+                if valor.value <= 100:
+                    return valor.value
+            else:
+                return round(100 * valor.value / item.maximo)
+
+
+def relatorio_curto(hid, h, dados, caps, pid):
+    """Diagnóstico do GD68. Só lê o ID declarado de uma coleção curta conhecida."""
+    assinatura = (pid, caps[1], caps[0], caps[4])
+    if assinatura not in {("25a7:fa70", 0xff02, 2, 8), ("258a:013b", 0xff00, 1, 6)}:
+        return
+    ids = set()
+    # HIDP_BUTTON_CAPS e HIDP_VALUE_CAPS têm 72 bytes e o mesmo prefixo.
+    for quantidade, listar in ((caps[29], hid.HidP_GetButtonCaps), (caps[30], hid.HidP_GetValueCaps)):
+        if not quantidade:
+            continue
+        campos = (Valor * quantidade)()
+        n = c.c_ushort(quantidade)
+        if listar(2, campos, c.byref(n), dados) != 0x110000:
+            return {"erro": "campos indisponiveis"}
+        ids.update(item.relatorio for item in campos[:n.value])
+    if len(ids) != 1:
+        return {"erro": "sem ID unico"}
+    buf = (c.c_ubyte * caps[4])()
+    rid = buf[0] = ids.pop()
+    if not hid.HidD_GetFeature(h, buf, len(buf)) or buf[0] != rid:
+        return {"id": rid, "erro": "sem resposta valida"}
+    return {"id": rid, "dados_hex": bytes(buf).hex()}
+
+
+def padrao(path, diagnostico=None, pid=None):
     if sys.platform != "win32":
         return
     hid = c.windll.hid
@@ -43,26 +106,22 @@ def padrao(path):
     dados = c.c_void_p()
     try:
         if not hid.HidD_GetPreparsedData(h,c.byref(dados)):
+            if diagnostico is not None:
+                diagnostico["erro"] = "descritor indisponivel"
             return
         caps = (c.c_ushort * 32)()
         ok = 0x110000
         if hid.HidP_GetCaps(dados,caps) != ok:
+            if diagnostico is not None:
+                diagnostico["erro"] = "falha ao consultar capacidades"
             return
-        for tipo, indice, obter in [(2,4,hid.HidD_GetFeature),(0,2,hid.HidD_GetInputReport)]:
-            tamanho = caps[indice]
-            if not tamanho:
-                continue
-            item, n = Valor(), c.c_ushort(1)
-            if hid.HidP_GetSpecificValueCaps(tipo,6,0,0x20,c.byref(item),c.byref(n),dados) != ok or n.value != 1:
-                continue
-            buf = (c.c_ubyte * tamanho)()
-            buf[0] = item.relatorio
-            if not obter(h,buf,tamanho):
-                continue
-            valor = c.c_uint()
-            if hid.HidP_GetUsageValue(tipo,6,0,0x20,c.byref(valor),dados,buf,tamanho) == ok:
-                if item.minimo == 0 and 0 < item.maximo and valor.value <= item.maximo:
-                    return round(100 * valor.value / item.maximo)
+        if diagnostico is not None:
+            diagnostico.update(uso=f"{caps[1]:04x}:{caps[0]:04x}", entrada=caps[2],
+                               saida=caps[3], feature=caps[4], campos_bateria=[], consultas={})
+            curto = relatorio_curto(hid, h, dados, caps, pid)
+            if curto is not None:
+                diagnostico["relatorio_curto"] = curto
+        return ler_nivel(hid, h, dados, caps, diagnostico)
     finally:
         if dados:
             hid.HidD_FreePreparsedData(dados)
@@ -79,13 +138,14 @@ def consultar(itens, estado):
             caminhos.add(path)
     erro = None
     for fn in (propriedade, padrao):
-        for path in caminhos:
+        for path in sorted(caminhos):
             try:
                 nivel = fn(path)
             except OSError as exc:
                 erro = exc
                 continue
-            if nivel is not None:
+            if type(nivel) is int and 0 <= nivel <= 100:
+                estado.fonte_bateria = "Windows" if fn is propriedade else "HID · Bateria"
                 estado.online = True
                 estado.bateria_percent = nivel
                 estado.capacidades.add("bateria")
