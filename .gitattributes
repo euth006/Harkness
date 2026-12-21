@@ -1,0 +1,2 @@
+# O catálogo verifica o SHA-256 dos SVGs antes de carregá-los.
+interface/ui/fotos/database/*.svg -text
