@@ -45,6 +45,15 @@ class InfoDispositivo:
     conexao: Conexao = Conexao.DESCONHECIDA
 
     container_id: str = ""
+    confianca: str = "baixa"
+    criterio: str = ""
+    conflitos: tuple[str, ...] = ()
+    driver: str = "universal"
+    perfil_id: str = ""
+
+    @property
+    def rota_atual(self):
+        return self.vid_pid, self.conexao, self.container_id, self.tipo
 
     @property
     def vid_pid(self):

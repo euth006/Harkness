@@ -1,10 +1,12 @@
-from PySide6.QtWidgets import QCheckBox,QComboBox,QSpinBox,QHBoxLayout
+from PySide6.QtWidgets import QPushButton,QCheckBox,QComboBox,QSpinBox,QHBoxLayout
 from .widgets import Painel,rotulo
 
 
 class Notificacoes(Painel):
     def __init__(self,j):
-        super().__init__("Notificações")
+        super().__init__("Notificações e sons")
+        from .avisos_sonoros import Sons
+        self.sons = Sons(self)
         self.j = j
         self.cfg = j._cfg
         self.anteriores = None
@@ -13,6 +15,9 @@ class Notificacoes(Painel):
                                    ("carga","Avisar ao iniciar e concluir o carregamento",True),
                                    ("conectar","Avisar ao conectar",False),
                                    ("desconectar","Avisar ao desconectar",False),
+                                   ("somEntrada","Ativar sons de conexão",True),
+                                   ("somSaida","Ativar sons de desconexão",True),
+                                   ("transmissao","Silenciar sons com OBS, Streamlabs ou TikTok LIVE Studio abertos",False),
                                    ("jogos","Silenciar no Modo Gamer ou em tela cheia",False)]:
             caixa = self.add(QCheckBox(texto))
             caixa.setChecked(self.cfg.value("avisosUI/"+chave,padrao,type=bool))
@@ -20,11 +25,28 @@ class Notificacoes(Painel):
             self.opcoes[chave] = caixa
         h = QHBoxLayout()
         self.lay.addLayout(h)
+        self.volume = QSpinBox()
+        self.volume.setRange(0,100)
+        self.volume.setSuffix("%")
+        self.volume.setPrefix("Volume dos efeitos  ")
+        self.volume.setToolTip("Ajusta os sons de conexão e desconexão sem alterar o volume do Windows.")
+        self.volume.setValue(self.cfg.value("avisosUI/volume",45,type=int))
+        self.volume.valueChanged.connect(lambda v:self.gravar("volume",v))
+        h.addWidget(self.volume)
+        for i,n in enumerate(("conexão","desconexão")):
+            b = QPushButton("Testar "+n,objectName="btn")
+            b.setToolTip("Reproduz o som de "+n+" com o volume escolhido.")
+            b.clicked.connect(lambda _,i=i:self.sons.tocar(i))
+            h.addWidget(b)
+        h = QHBoxLayout()
+        self.lay.addLayout(h)
         self.itens = QComboBox()
+        self.itens.setToolTip('Escolha o periférico para personalizar seus avisos.')
         self.itens.currentIndexChanged.connect(self.mostrar)
         self.ocultar = QCheckBox("Silenciar dispositivo")
         self.ocultar.toggled.connect(lambda v:self.configurar("mudo",v))
         self.percentual = QSpinBox()
+        self.percentual.setToolTip('Define o limite de bateria baixa deste dispositivo. Escolha Padrão para usar o limite geral.')
         self.percentual.setRange(0,100)
         self.percentual.setSuffix("%")
         self.percentual.setSpecialValueText("Padrão")
@@ -63,6 +85,9 @@ class Notificacoes(Painel):
     def permitido(self,id):
         if not self.opcoes["geral"].isChecked() or self.cfg.value(f"avisosUI/{id}/mudo",False,type=bool):
             return False
+        return self.permitido_global()
+
+    def permitido_global(self):
         if self.opcoes["jogos"].isChecked():
             if self.j.teclado.motor.gamer:
                 return False
@@ -75,6 +100,7 @@ class Notificacoes(Painel):
         return True
 
     def atualizar(self,infos):
+        self.sons.atualizar(infos)
         novos = {i.id:f"{i.marca} {i.nome}".strip() for i in infos}
         if novos==self.anteriores:
             return
@@ -88,7 +114,6 @@ class Notificacoes(Painel):
                 entrou = id in novos
                 chave = "conectar" if entrou else "desconectar"
                 if self.opcoes[chave].isChecked() and self.permitido(id):
-                    self.j.preferencias.tocar(0 if entrou else 1)
                     self.j.bandeja.showMessage("Conectado" if entrou else "Desconectado",
                                                (novos if entrou else self.anteriores)[id])
         self.anteriores = novos

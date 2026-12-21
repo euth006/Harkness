@@ -24,8 +24,9 @@ def opcoes(resposta):
 
 
 class Hidpp:
-    def __init__(self, dev):
+    def __init__(self, dev, *, bluetooth=False):
         self.dev = dev
+        self.bluetooth = bluetooth
         self.seq = 9
 
     def pedir(self, indice, funcao, dados=b""):
@@ -38,10 +39,12 @@ class Hidpp:
             r = bytes(self.dev.read(20, max(1, int((limite-monotonic())*1000))))
             if not r:
                 break
+            if self.bluetooth and len(r) == 20 and r[:2] == b"\x11\x00":
+                r = b"\x11\xff" + r[2:]
             if len(r) == 20 and r[:4] == cab:
                 return r[4:]
             if len(r) >= 6 and r[:3] == b"\x11\xff\xff" and r[3:5] == cab[2:]:
-                raise OSError(f"Mouse recusou o comando HID++ ({r[5]:02X}).")
+                raise OSError(f"Dispositivo recusou o comando HID++ ({r[5]:02X}).")
         raise OSError("Sem resposta HID++.")
 
     def indice(self, recurso):
@@ -66,7 +69,8 @@ class Hidpp:
 
 @contextmanager
 def conectar(hid, itens):
-    caminhos = {d["path"] for d in itens if d.get("path") and d.get("usage_page") == 0xff00}
+    caminhos = {d["path"] for d in itens if d.get("path") and d.get("usage_page") == 0xff00
+                and d.get("usage", 2) == 2 and d.get("bus_type") != 2}
     for path in sorted(caminhos, key=str):
         dev = hid.device()
         try:

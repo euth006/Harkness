@@ -133,6 +133,7 @@ def generico(id, itens):
 
     usos = {d.get("usage") for d in itens if d.get("usage_page") == 1}
     padroes = {
+        "microfone": r"\b(?:microphone|microfone|usb mic|fifine am8)\b",
         "headset": r"headset|headphones?|earbuds?|earphones?|fones? de ouvido",
         "teclado": r"keyboard|teclado|gb68|tastatur|clavier|\bMX Keys\b",
         "mouse": r"\bmouse\b|trackball",
@@ -149,6 +150,8 @@ def generico(id, itens):
             for produto in produtos:
                 if re.search(rx, produto, re.I):
                     pistas.setdefault(categoria, produto)
+    if "headset" in pistas:
+        pistas.pop("microfone", None)
     if len(pistas) == 1:
         tipo, nome = next(iter(pistas.items()))
     elif 6 in usos and (2 not in usos or uso_principal(itens) != 2):
@@ -162,7 +165,7 @@ def generico(id, itens):
     if GENERICO.fullmatch(nome) and not re.search(padroes.get(tipo, r"(?!)"), nome, re.I):
         nome = next((n for n in produtos if re.search(padroes.get(tipo, r"(?!)"), n, re.I)), "")
     if not nome:
-        nome = {"mouse":"Mouse", "teclado":"Teclado", "outro":"HID", "controle":"Controle"}[tipo] + " " + id.upper()
+        nome = {"mouse":"Mouse", "teclado":"Teclado", "outro":"HID", "controle":"Controle","microfone":"Microfone","headset":"Headset"}[tipo] + " " + id.upper()
     if nome.casefold().startswith(marca.casefold()):
         marca = ""
     return InfoDispositivo(id, marca, nome, tipo, *ids, False)

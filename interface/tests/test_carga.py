@@ -21,7 +21,7 @@ class Conexoes(unittest.TestCase):
     def test_troca_com_receptor_presente(self):
         self.assertEqual(self.b.listar()[0].id, RADIO)
         self.itens.extend(self.cabo)
-        self.hid.respostas = [resposta(3,0), INICIO[1], resposta(4,6,0)]
+        self.hid.respostas = [resposta(3,0), INICIO[1], resposta(4,6,1)]
         info, = self.b.listar()
         self.assertEqual((info.id, info.vid_pid), (RADIO, CABO))
         e = self.b.estado(info.id)
@@ -32,6 +32,13 @@ class Conexoes(unittest.TestCase):
         self.hid.respostas = INICIO + [BATERIA]
         e = self.b.estado(RADIO)
         self.assertEqual((e.conexao, e.bateria_estado), (Conexao.SEM_FIO, B.CARREGANDO))
+
+    def test_cabo_sem_indicacao_de_carga(self):
+        self.itens = self.cabo
+        self.hid.respostas = [INICIO[1], resposta(4,6,0)]
+        info, = self.b.listar()
+        e = self.b.estado(info.id)
+        self.assertEqual((e.bateria_percent,e.bateria_estado),(60,B.DESCONHECIDO))
 
     def test_dois_ativos(self):
         self.itens.extend(self.cabo)

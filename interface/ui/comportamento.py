@@ -30,6 +30,7 @@ class Compartilhar(Painel):
         self.copiar=self.add(QPushButton("Copiar chave",objectName="btn"))
         self.copiar.clicked.connect(lambda:QApplication.clipboard().setText(self.chave.toPlainText()))
         self.entrada=self.add(QPlainTextEdit())
+        self.entrada.setToolTip('Cole a chave OP1 de um mouse do mesmo modelo para comparar os ajustes.')
         self.entrada.setPlaceholderText("Cole uma chave OP1 do mesmo modelo")
         self.entrada.setFixedHeight(65)
         self.importar=self.add(QPushButton("Visualizar alterações",objectName="btn"))
@@ -69,31 +70,43 @@ EN=dict(zip("Dispositivos|Mapeamentos|Teste de hardware|Jogos|Configurações|Se
 "Devices|Mappings|Hardware test|Games|Settings|Your devices|Keyboard|Controllers|Other devices|Overview|Performance|Buttons|Lighting|Advanced|Battery|Configure|Refresh|Instant write|Animations|Language|Sound|Advanced editors|Experimental controls|Behavior|Appearance|Profile key|Copy key|Preview changes|Discard|Apply changes|Notifications|About|Microphone|Audio|Equalizer|Diagnostics|Sensitivity|Stages|Single|Remap|Color|Brightness|Effect|Connected|Disconnected".split("|")))
 
 
+EN["Recursos de desenvolvimento (Beta)"]="Development features (Beta)"
+
+
 class Comportamento(Painel):
     def __init__(self,j):
         super().__init__("Comportamento")
         self.j=j
         self.add(rotulo("Idioma","valor"))
         idioma=self.add(QComboBox())
+        idioma.setToolTip('Altera o idioma dos menus e títulos do aplicativo.')
         idioma.addItems(["Português (Brasil)","English · menus e títulos"])
         idioma.setCurrentIndex(int(j._cfg.value("interface/ingles",False,type=bool)))
         self.idioma=idioma
         idioma.currentIndexChanged.connect(lambda i:self.traduzir(True))
+        from .dicas import PREFERENCIAS
         for k,n,padrao in [("categorizar","Agrupar periféricos por categoria na barra lateral",True),
                              ("animacoes","Animações",True),("instantaneo","Gravação instantânea",False),
-                             ("sons","Som",False),("avancados","Editores avançados",False),
-                             ("experimentais","Controles experimentais",True)]:
+                             ("sons","Sons de carga, bateria e erros",False),("avancados","Editores avançados",False),
+                             ("experimentais","Controles experimentais",True),
+                             ("desenvolvimento","Recursos de desenvolvimento (Beta)",False)]:
             v=j._cfg.value("interface/"+k,padrao,type=bool)
             setattr(j,k,v)
             h=QHBoxLayout()
-            h.addWidget(rotulo(n,"valor"),1)
+            titulo=rotulo(n,"valor")
+            titulo.setToolTip(PREFERENCIAS[k])
+            h.addWidget(titulo,1)
             c=Chave(v)
+            c.setAccessibleName(n)
+            c.setToolTip(PREFERENCIAS[k])
             c.mudou.connect(lambda x,key=k:self.salvar(key,x))
             h.addWidget(c)
             self.lay.addLayout(h)
+        self.add(rotulo("Libera a visualização 3D do mouse e a importação de modelos GLB/glTF. Desative para usar apenas a vista 2D.", "meta", True))
         self.add(rotulo("Sons locais · selecione o evento e escolha um arquivo WAV. Sem arquivo, será usado o som do Windows.",wrap=True))
         h=QHBoxLayout()
         self.evento=QComboBox()
+        self.evento.setToolTip('Escolha o evento cujo som deseja personalizar ou ouvir.')
         self.evento.addItems(["Conexão","Desconexão","Início da carga","Carga completa","Bateria baixa","Erro de comunicação"])
         h.addWidget(self.evento)
         for texto,fn in [("Escolher WAV",self.escolher),("Padrão",lambda:self.som("")),("Ouvir",lambda:self.tocar(self.evento.currentIndex(),True))]:
@@ -108,6 +121,10 @@ class Comportamento(Painel):
         setattr(self.j,k,v)
         if k == "categorizar":
             self.j._refazer_lateral()
+        if k == "desenvolvimento":
+            from .mouse3d import Mouse3D
+            for painel in self.j.findChildren(Mouse3D):
+                painel.configurar_beta(v)
         if not self.j.modo_simulado:
             self.j._cfg.setValue("interface/"+k,v)
 
@@ -150,6 +167,8 @@ class Comportamento(Painel):
             self.j._cfg.setValue(f"sons/{i}",nome)
 
     def tocar(self,i,teste=False):
+        if i in (0,1) and hasattr(self.j,"notificacoes"):
+            return self.j.notificacoes.sons.tocar(i)
         if not teste and (not self.j.sons or self.j.modo_simulado):
             return
         try:

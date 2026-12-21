@@ -28,20 +28,28 @@ def diagnosticar_usb(pid, itens):
 
 
 def teclados(backend, detalhar=False):
-    """Uma amostra por teclado, sem expor caminhos HID ou números de série."""
+    return baterias(backend, somente_teclados=True, detalhar=detalhar)
+
+
+def baterias(backend, somente_teclados=False, detalhar=False):
+    """Uma amostra por periférico, sem caminhos HID ou números de série."""
     resultado = []
     for info in backend.listar(rapido=True):
-        if info.tipo != "teclado":
+        if info.tipo not in ("teclado", "mouse", "headset") or (somente_teclados and info.tipo != "teclado"):
             continue
         item = dict(id=info.id, nome=info.nome, conexao=info.conexao,
                     bateria_percent=None, fonte_bateria=None)
+        if not somente_teclados:
+            item.update(tipo=info.tipo, marca=info.marca, bateria_estado="desconhecido")
         if info.suportado:
             try:
                 estado = backend.estado(info.id)
+                if not somente_teclados:
+                    item.update(bateria_estado=estado.bateria_estado, online=estado.online)
                 item.update(bateria_percent=estado.bateria_percent,
                             fonte_bateria=estado.fonte_bateria or None,
                             avisos=estado.avisos)
-                if detalhar and estado.conexao != Conexao.BLUETOOTH and estado.bateria_percent is None:
+                if detalhar and info.tipo == "teclado" and estado.conexao != Conexao.BLUETOOTH and estado.bateria_percent is None:
                     item["interfaces"] = diagnosticar_usb(*backend._rotas[info.id])
             except ErroDispositivo as exc:
                 item["avisos"] = [str(exc)]
@@ -53,6 +61,8 @@ def main():
     parser = argparse.ArgumentParser()
     comandos = parser.add_subparsers(dest="comando", required=True)
     comandos.add_parser("listar")
+    comandos.add_parser("diagnostico")
+    comandos.add_parser("baterias")
     comandos.add_parser("teclados").add_argument("--diagnostico", action="store_true")
     comandos.add_parser("estado").add_argument("id", type=str.lower)
     args = parser.parse_args()
@@ -61,6 +71,12 @@ def main():
     try:
         if args.comando == "listar":
             resultado = [asdict(i) for i in backend.listar()]
+        elif args.comando == "diagnostico":
+            from .diagnostico import analisar
+            resultado = [analisar(i, itens=backend._rotas.get(i.id,(None,()))[1])
+                         for i in backend.listar(rapido=True)]
+        elif args.comando == "baterias":
+            resultado = baterias(backend)
         elif args.comando == "teclados":
             resultado = teclados(backend, args.diagnostico)
             if args.diagnostico:

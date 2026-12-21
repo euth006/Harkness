@@ -2,7 +2,7 @@
 import json
 from html import escape
 
-from periferic.dispositivos import REFERENCIA, suporte
+from periferic.dispositivos import suporte
 from periferic.drivers import x68, rgb
 from contrato import EstadoDispositivo
 from PySide6.QtCore import Qt
@@ -43,11 +43,9 @@ class Mouse(QWidget):
         v = QVBoxLayout(self)
         v.setContentsMargins(0,0,0,0)
         v.setSpacing(14)
-        self.guia = Painel("Posição dos botões · Invader Pro")
-        grade = QGridLayout()
-        self.guia.lay.addLayout(grade)
-        for n, nome in enumerate(("Esquerdo", "Direito", "Clique da roda", "Avançar", "Voltar", "Fire", "DPI +", "DPI −"),1):
-            grade.addWidget(rotulo(f"{n:02}   {nome}", "valor"), (n-1)%4, (n-1)//4)
+        from .mouse3d import Mouse3D
+        self.guia = Mouse3D()
+        self.guia.escolhido.connect(self.escolher_visual)
         self.guia.hide()
         v.addWidget(self.guia)
         self.nativo = Painel("Botões na memória do mouse")
@@ -99,7 +97,8 @@ class Mouse(QWidget):
 
     def selecionar(self, id):
         invader = bool(id and id.startswith("25a7:fa7e"))
-        self.guia.setVisible(invader)
+        self.guia.setVisible(bool(id))
+        self.guia.definir(id)
         for nome, label in self.numeros.items():
             numero = {"Avançar":4,"Voltar":5}.get(nome,MOUSE[nome]) if invader else MOUSE[nome]
             label.setText(f"{numero:02}   {nome}")
@@ -109,7 +108,8 @@ class Mouse(QWidget):
                 return
             self.id = id
             self.retorno.clear()
-            self.chave = f"mouses/{id}/regras"
+            perfil = next((i.perfil_id or i.id for i in self.janela.infos if i.id == id), id)
+            self.chave = f"mouses/{perfil}/regras"
             self.regras = {}
             if not self.janela.modo_simulado and id:
                 try:
@@ -147,7 +147,26 @@ class Mouse(QWidget):
             self.carregar_acao()
         self.habilitar()
 
+    def escolher_visual(self,n):
+        import re
+        from .mouse3d import mapa
+        if self.estado and self.id and self.id.startswith(("25a7:fa7e","25a7:fab0")):
+            for i in range(self.botao.count()):
+                if re.search(r"\("+str(n)+r"\)$",self.botao.itemText(i)):
+                    self.botao.setCurrentIndex(i)
+                    return
+        nome=mapa(self.id).get(n)
+        if nome in self.campos:
+            self.campos[nome].setFocus()
+            self.guia.nota.setText(f"Botão {n:02} · {nome} · perfil Windows (prévia)")
+        else:
+            self.guia.nota.setText(f"Botão {n:02} · {nome} · sem ação configurável confirmada")
+
     def carregar_acao(self):
+        import re
+        m=re.search(r"\((\d+)\)$",self.botao.currentText())
+        if m and self.id and self.id.startswith(("25a7:fa7e","25a7:fab0")):
+            self.guia.selecionar(int(m[1]))
         self.acao.clear()
         if self.estado and self.botao.currentText():
             atual = self.estado.botoes[self.botao.currentText()]
@@ -155,6 +174,7 @@ class Mouse(QWidget):
                 self.acao.addItem(TRADUCAO.get(a,a),a)
             self.acao.setCurrentIndex(self.acao.findData(atual))
             self.acao.setPlaceholderText(str(atual))
+            self.guia.nota.setText("Memória interna · função atual: "+TRADUCAO.get(atual,atual)+" · selecione a nova função antes de aplicar.")
         self.habilitar()
 
     def aplicar(self):
@@ -194,6 +214,9 @@ class Mouse(QWidget):
 
     def habilitar(self):
         ativo = bool(self.motor.hook)
+        if self.estado and self.acao.currentData() and self.botao.currentText() in self.estado.botoes:
+            atual=self.estado.botoes[self.botao.currentText()]
+            self.guia.nota.setText("Memória interna · "+TRADUCAO.get(atual,atual)+" → "+self.acao.currentText()+" · prévia")
         self.pausa.setEnabled(ativo)
         self.nativo.setEnabled(not ativo and not self.ocupado)
         self.gravar.setEnabled(bool(self.estado and self.acao.currentData() and
@@ -254,30 +277,19 @@ class Mapeamentos(QWidget):
         self.gravando = set()
         v.addWidget(self.editor_luz)
         self.mouse = Mouse(janela,pausa)
-        self.biblioteca = Painel("Compatibilidade local")
-        self.dispositivos = self.biblioteca.add(rotulo("", "valor", True))
+        from .biblioteca import Biblioteca
+        self.biblioteca = QWidget()
+        layout = QVBoxLayout(self.biblioteca)
+        layout.setContentsMargins(0,0,0,0)
+        self.catalogo = Biblioteca(janela)
+        layout.addWidget(self.catalogo)
+        local = Painel("Dispositivos detectados")
+        layout.addWidget(local)
+        self.dispositivos = local.add(rotulo("", "valor", True))
         self.dispositivos.setTextFormat(Qt.RichText)
-        self.biblioteca.add(rotulo("O catálogo indica famílias de protocolos. Uma marca listada não garante "
-                                    "acesso à memória, à bateria ou ao RGB de todos os modelos.",wrap=True))
-        self.filtro = QLineEdit()
-        self.filtro.setStyleSheet(ESTILO)
-        self.filtro.setPlaceholderText("Pesquisar marca ou modelo do OpenMouse")
-        self.filtro.textChanged.connect(self.filtrar)
-        self.biblioteca.add(self.filtro)
-        self.total = self.biblioteca.add(rotulo("", "h2"))
-        from PySide6.QtWidgets import QListWidget
-        self.biblioteca.add(rotulo("Referência do OpenMouse · o status abaixo pertence ao projeto original.",wrap=True))
-        self.modelos = self.biblioteca.add(QListWidget())
-        self.modelos.setStyleSheet("background:#141618;color:#eef0f2;border:none;padding:6px;")
-        self.modelos.setFixedHeight(192)
-        self.busca_anterior = None
-        self.grade = QGridLayout()
-        self.grade.setSpacing(6)
-        self.biblioteca.lay.addLayout(self.grade)
-        self.ultima_grade = None
         self.atualizar = QPushButton("Atualizar dispositivos",objectName="btn")
         self.atualizar.clicked.connect(janela.buscar)
-        self.biblioteca.lay.addWidget(self.atualizar,0,Qt.AlignLeft)
+        local.lay.addWidget(self.atualizar,0,Qt.AlignLeft)
         self.paginas = {"mouse":self.mouse,"teclado":janela.teclado,"livro":self.biblioteca}
         for pagina in self.paginas.values():
             v.addWidget(pagina)
@@ -345,7 +357,7 @@ class Mapeamentos(QWidget):
             recurso = {"mouse":"Botões pelo Windows", "teclado":"Teclas pelo Windows",
                        "headset":"Volume pelo Windows"}.get(info.tipo,"Somente identificação")
             e = self.janela.estados.get(info.id)
-            if info.vid_pid == x68.PID:
+            if info.vid_pid == x68.PID and not info.conflitos:
                 recurso += "  ·  Iluminação RGB por USB (experimental)"
                 self.luzes.setdefault(info.id, EstadoDispositivo(info.id, luz=rgb.painel(x68.NIVEIS)))
             if e and "dpi" in e.capacidades:
@@ -359,12 +371,12 @@ class Mapeamentos(QWidget):
             candidatos = catalogo.get("encontrados",{}).get(info.id,[])
             if candidatos and info.tipo != "headset":
                 recurso += "  ·  Possível driver: " + ", ".join(candidatos)
-            nivel = suporte(info).split(" ",1)[-1]
-            cor = {"Parcial":"#ffbb45","Experimental":"#67baff","Completo":"#5dde89"}.get(nivel,"#ff7676")
+            nivel = suporte(info,e).split(" ",1)[-1]
+            cor = {"Parcial":"#67baff","Experimental":"#ffa858","Completa":"#5dde89","Genérica":"#ffdf65","Desconhecida":"#dddddd"}.get(nivel,"#ff7676")
             linhas.append(f'<b style="color:{cor}">{nivel}</b>   ·   {escape(info.marca)} '
                           f'{escape(info.nome)}   ·   {escape(info.id.upper())}<br>{escape(recurso)}')
         self.dispositivos.setText("<br><br>".join(linhas) or "Nenhum dispositivo HID detectado.")
-        self.filtrar()
+        self.catalogo.sincronizar()
         for tipo,caixa in self.caixas.items():
             itens = [(f"{i.marca} {i.nome}   ·   {i.id.upper()}",i.id) for i in self.janela.infos if i.tipo==tipo]
             if itens != [(caixa.itemText(i),caixa.itemData(i)) for i in range(caixa.count())]:
@@ -384,29 +396,3 @@ class Mapeamentos(QWidget):
             caixa.setEnabled(bool(itens))
         self.mouse.atualizar()
         self.escolher()
-
-    def filtrar(self):
-        dados = getattr(self.janela.backend,"biblioteca",{})
-        marcas = dados.get("marcas",{})
-        self.total.setText(dados.get("erro") or (f"{sum(marcas.values())} entradas  ·  {len(marcas)} marcas"
-                           if marcas else "Drivers em simulação · referência disponível" if self.janela.modo_simulado else "Consultando catálogo…"))
-        filtro = self.filtro.text().casefold().strip()
-        if self.busca_anterior!=filtro:
-            self.busca_anterior = filtro
-            self.modelos.clear()
-            self.modelos.addItems([f"{x['brand']}   {x['model']}     ·     OpenMouse {x['status']}"
-                                   for x in REFERENCIA if filtro in (x['brand']+" "+x['model']).casefold()])
-        visiveis = [(m,marcas[m]) for m in sorted(marcas,key=str.casefold) if filtro in m.casefold()]
-        if self.ultima_grade == (visiveis,bool(marcas)):
-            return
-        self.ultima_grade = visiveis,bool(marcas)
-        while self.grade.count():
-            item = self.grade.takeAt(0).widget()
-            item.hide()
-            item.deleteLater()
-        if marcas and not visiveis:
-            self.grade.addWidget(rotulo("Nenhuma marca encontrada."),0,0)
-        for i,(marca,n) in enumerate(visiveis):
-            item = rotulo(f"{marca}  ·  {n}", "valor")
-            item.setStyleSheet("background:#101214; border:1px solid #26292b; border-radius:6px; padding:8px;")
-            self.grade.addWidget(item,i//4,i%4)

@@ -159,6 +159,7 @@ class Fichas(QWidget):
             self.botoes = []
             for i, v in enumerate(valores):
                 b = QPushButton(str(v))
+                b.setToolTip(f"Ativa o estágio {i+1} com sensibilidade de {v} DPI.")
                 b.setObjectName("ficha")
                 b.setCheckable(True)
                 b.setCursor(Qt.PointingHandCursor)

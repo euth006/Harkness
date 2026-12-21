@@ -5,6 +5,7 @@ from . import bateria
 from ..conexoes import recipiente, caminho
 
 CONSULTA = bytes([2, 0, 3]).ljust(64, b"\0")
+STATUS = bytes([2,0,4]).ljust(64,b"\0")
 
 
 def localizar(itens):
@@ -61,11 +62,25 @@ def consultar(porta, estado):
         exigir(api.SetCommState(h, dcb))
         exigir(api.SetCommTimeouts(h, (c.c_uint32*5)(100,0,1500,0,500)))
         n = c.c_uint32()
-        exigir(api.WriteFile(h, CONSULTA, len(CONSULTA), c.byref(n), None))
-        if n.value != len(CONSULTA):
-            raise OSError("Consulta serial incompleta.")
-        buf = c.create_string_buffer(64)
-        exigir(api.ReadFile(h, buf, 64, c.byref(n), None))
-        bateria(estado, *decodificar(buf.raw[:n.value]))
+        def comando(p):
+            exigir(api.WriteFile(h,p,len(p),c.byref(n),None))
+            if n.value!=len(p):
+                raise OSError("Consulta serial incompleta.")
+            buf=c.create_string_buffer(64)
+            exigir(api.ReadFile(h,buf,64,c.byref(n),None))
+            r=buf.raw[:n.value]
+            if len(r)<5 or not 4<=r[0]<=63 or len(r)<=r[0] or r[1:3]!=p[1:3]:
+                raise ValueError("Resposta serial não corresponde à consulta.")
+            return r
+        status=comando(STATUS)
+        if status[4]!=1:
+            estado.online=False
+            estado.bateria_percent=None
+            estado.capacidades.discard("bateria")
+            estado.avisos.append("N9 Pro sem enlace com o receptor.")
+            return
+        bateria(estado,*decodificar(comando(CONSULTA)))
+        estado.fonte_bateria="ATK N9 Pro · SoundMai serial"
+        estado.capacidades.add("bateria")
     finally:
         api.CloseHandle(h)

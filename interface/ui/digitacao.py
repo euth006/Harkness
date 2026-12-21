@@ -80,6 +80,7 @@ class Digitacao(QWidget):
         v.setContentsMargins(0,0,0,0)
         linha = QHBoxLayout()
         self.formato = QComboBox()
+        self.formato.setToolTip('Muda o tamanho e a disposição do teclado virtual para o teste.')
         self.formato.addItems(["Automático",*FORMATOS])
         self.formato.currentIndexChanged.connect(self.escolher)
         self.idioma = rotulo("")
@@ -88,6 +89,7 @@ class Digitacao(QWidget):
         v.addLayout(linha)
         h = QHBoxLayout()
         self.campo = Campo()
+        self.campo.setToolTip('Digite aqui para conferir as teclas e as combinações reconhecidas pelo Windows.')
         self.campo.teste = self
         self.campo.setPlaceholderText("Clique aqui e digite para testar as teclas e os atalhos")
         self.campo.setMaxLength(2048)
@@ -106,7 +108,7 @@ class Digitacao(QWidget):
         self.verificar()
 
     def selecionar(self,info):
-        id = info.id if info else None
+        id = (info.perfil_id or info.id) if info else None
         if self.id==id:
             return
         self.id = id

@@ -67,7 +67,7 @@ if __name__ == "__main__":
     janela.show()
     if "--testar-instalacao" in sys.argv and simulado:
         def testar():
-            if not janela.isVisible() or not janela.edicao.startswith("Beta "):
+            if not janela.isVisible() or not janela.edicao.startswith(("Beta ","Estável ")):
                 app.exit(1)
                 return
             janela.sair()

@@ -31,8 +31,9 @@ class Perifericos(unittest.TestCase):
         raw = dict(vendor_id=0x373b,product_id=0x11cb,usage_page=0xff02,usage=2,raw_path="atk")
         with patch("periferic.backend.raw_input",return_value=[raw]):
             info, = b.listar(rapido=True)
-            self.assertEqual(b.estado(info.id).bateria_percent,55)
-            self.assertEqual(hid.envios[0][1],b"atk")
+            with patch("periferic.drivers.atk_serial.localizar",return_value=None), patch("periferic.bateria_windows.propriedade",return_value=None), patch("periferic.bateria_windows.padrao",return_value=None):
+                self.assertIsNone(b.estado(info.id).bateria_percent)
+            self.assertFalse(hid.envios)
 
     def test_teclado(self):
         b = BackendHid(HidFalso())

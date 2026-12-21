@@ -97,10 +97,14 @@ class BlocoDispositivo(QFrame):
 
     def _menu(self):
         menu = QMenu(self)
+        menu.setToolTipsVisible(True)
         if self.disponivel:
             menu.addAction("Visão geral",self._acionar)
         menu.addAction("Identificação",self.identificacao)
         menu.addAction("Atualizar dispositivos",self.buscar.emit)
+        from .dicas import DICAS
+        for acao in menu.actions():
+            acao.setToolTip(DICAS[acao.text()])
         menu.exec(self.menu.mapToGlobal(self.menu.rect().bottomRight()))
         menu.deleteLater()
 
@@ -110,8 +114,10 @@ class BlocoDispositivo(QFrame):
         i,e = self.info,self.estado
         dados = [("Marca",i.marca or MARCAS.get(i.vid,"Não informada")),
                  ("Modelo",i.nome),("Categoria",i.tipo.capitalize()),("Identificador",i.vid_pid.upper()),
-                 ("Suporte",suporte(i).split(" ",1)[-1]),
+                 ("Suporte",suporte(i,e)), ("Confiança",i.confianca),
+                 ("Identificação",i.criterio or "Sistema"), ("Driver",i.driver),
                  ("Estado",("Conectado" if e.online else "Sem resposta") if e else "Detectado")]
+        dados.extend(("Conflito", motivo) for motivo in i.conflitos)
         if e:
             dados.extend([("Conexão",NOME_CONEXAO[e.conexao]),
                           ("Bateria",f"{e.bateria_percent}%" if e.bateria_percent is not None else "Sem leitura"),

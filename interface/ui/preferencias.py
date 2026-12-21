@@ -14,7 +14,7 @@ class Amostra(QPushButton):
         self.nome = {"oled":"OLED","nier-automata":"NieR Automata",
                      "catppuccin-frappe":"Catppuccin Frappé"}.get(chave,chave.replace("-"," ").title())
         self.setAccessibleName(self.nome)
-        self.setToolTip(self.nome)
+        self.setToolTip(f"Aplica o tema {self.nome} às telas do aplicativo.")
         self.setCursor(Qt.PointingHandCursor)
         self.setMinimumWidth(90)
         self.setFixedHeight(102)

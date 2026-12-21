@@ -34,12 +34,25 @@ def recipiente(path, barramento="HID"):
 def transporte(pid, itens):
     if any(d.get("bus_type") == 2 or "bth" in caminho(d) for d in itens):
         return Conexao.BLUETOOTH
+    from .drivers import familias
+    if pid in familias.BIT:
+        return Conexao.COM_FIO if familias.BIT[pid][2] else Conexao.SEM_FIO
+    if pid in familias.COMPX:
+        return Conexao.COM_FIO if familias.COMPX[pid] else Conexao.SEM_FIO
+    if pid in familias.AJAZZ:
+        return Conexao.SEM_FIO
+    if pid in familias.CB:
+        return Conexao.COM_FIO if familias.CB[pid] else Conexao.SEM_FIO
+    if pid in familias.TELINK:
+        return Conexao.SEM_FIO
+    if pid == "373b:11ca":
+        return Conexao.COM_FIO
     if pid == CABO:
         return Conexao.COM_FIO
-    if pid in (RADIO, "373b:11cb", "25a7:fa70"):
+    if pid in (RADIO, "373b:11cb", "25a7:fa70", "1038:1260", "1038:12ad", "03f0:0696", "03f0:018b", "3142:00c3"):
         return Conexao.SEM_FIO
     nomes = " ".join(d.get("product_string") or "" for d in itens).lower()
-    if "2.4g" in nomes:
+    if any(t in nomes.replace(" ","").replace(",",".") for t in ("2.4g","lightspeedreceiver")):
         return Conexao.SEM_FIO
     if any(d.get("bus_type") == 1 for d in itens) and not any(
             s in nomes for s in ("wireless", "receiver", "dongle", "receptor")):
@@ -85,12 +98,36 @@ def separar(itens):
         if not chave:
             chave = next(iter(candidatos)) if len(candidatos) == 1 else serial
         grupos[chave].append(d)
-    if len(grupos) == 2 and "" in grupos:
+    if len(grupos) == 2 and "" in grupos and all("raw_path" in d for d in grupos[""]):
         extras = grupos.pop("")
         next(iter(grupos.values())).extend(extras)
     elif len(grupos) > 1 and "" in grupos and all("raw_path" in x for x in grupos[""]):
         del grupos[""]
     return grupos
+
+
+def perfis(infos, rotas, memoria):
+    """Compartilha regras locais sem reutilizar o endereço de comunicação."""
+    por_chave = defaultdict(list)
+    for info in infos:
+        info.perfil_id = info.id
+        if info.tipo not in ("mouse","teclado") or info.id not in rotas:
+            continue
+        series = {serie(d) for d in rotas[info.id][1] if serie(d)}
+        if len(series) != 1 or info.conflitos:
+            continue
+        serial = series.pop()
+        if len(serial)<6 or serial in ("unknown","default","abcdef","serialnumber"):
+            continue
+        nome = info.nome.casefold().strip()
+        if info.vid_pid in nome or "receiver" in nome or "receptor" in nome:
+            continue
+        chave = "perfil/" + sha256(f"{info.vid}/{info.tipo}/{nome}/{serial}".encode()).hexdigest()
+        por_chave[chave].append(info)
+    for chave, grupo in por_chave.items():
+        if len(grupo)==1:
+            info = grupo[0]
+            info.perfil_id = memoria.setdefault(chave,info.id)
 
 
 def rotas(grupos, radio_ativo, memoria):

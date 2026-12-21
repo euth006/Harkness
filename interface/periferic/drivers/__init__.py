@@ -1,5 +1,5 @@
 """OpenPeriferic, AGPL-3.0."""
-from contrato import EstadoBateria
+from contrato import Conexao, EstadoBateria
 
 
 def bateria(estado, percentual, carregando):
@@ -8,4 +8,5 @@ def bateria(estado, percentual, carregando):
     estado.bateria_percent = percentual
     estado.bateria_estado = (EstadoBateria.CARREGANDO if carregando and percentual < 100 else
                              EstadoBateria.CHEIA if percentual == 100 else
+                             EstadoBateria.DESCONHECIDO if estado.conexao == Conexao.COM_FIO else
                              EstadoBateria.DESCARREGANDO)

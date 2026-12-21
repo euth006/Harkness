@@ -145,19 +145,42 @@ class PaginaDispositivo(QWidget):
             v.addWidget(self.perfis)
             v.addStretch()
         if info.tipo == "headset":
-            janela.mover_audio(self.pilha)
+            for k in ("audio","mic","eq","avancado"):
+                abas.botoes[k].hide()
             uid=janela.saida_headset(info)
             janela.som.selecionar(uid)
+            coluna=self.pilha.widget(0).widget().layout()
+            coluna.insertWidget(1,janela.som)
+            janela.som.show()
+            mic=janela.microfone_headset(uid)
+            if mic:
+                janela.microfone.parar()
+                janela.microfone.vinculo=mic
+                janela.microfone.preencher()
+                janela.pag_microfone.setMinimumHeight(415)
+                coluna.insertWidget(2,janela.pag_microfone)
+                janela.pag_microfone.show()
+                eq=QPushButton("Equalizador de voz",checkable=True,objectName="btn")
+                eq.setToolTip("Expande os ajustes de voz do microfone associado a este headset.")
+                coluna.insertWidget(3,eq)
+                coluna.insertWidget(4,janela.pag_eq)
+                janela.pag_eq.setMinimumHeight(345)
+                janela.pag_eq.hide()
+                eq.toggled.connect(janela.pag_eq.setVisible)
             from .diagnostico import Tecnico
             self.tecnico=Tecnico(self)
-            v=self._coluna()
-            v.addWidget(self.tecnico)
-            v.addStretch()
-            from .widgets import icone
-            som = QPushButton(" Ajustar volume",objectName="primario")
-            som.setIcon(icone("volume"))
-            som.clicked.connect(lambda: janela.abrir_som(janela.saida_headset(info)))
-            r.addWidget(som)
+            detalhes=QPushButton("Diagnóstico do headset",checkable=True,objectName="btn")
+            detalhes.setToolTip("Mostra os dados técnicos do headset.")
+            coluna.insertWidget(coluna.count()-1,detalhes)
+            coluna.insertWidget(coluna.count()-1,self.tecnico)
+            self.tecnico.hide()
+            detalhes.toggled.connect(self.tecnico.setVisible)
+            # Mantém a navegação interna de versões anteriores.
+            def abrir_secao(k):
+                if k in ("audio","mic","eq"):
+                    janela.mover_audio(self.pilha)
+                    self.pilha.setCurrentWidget(janela.paineis_audio[("audio","mic","eq").index(k)])
+            abas.mudou.connect(abrir_secao)
         self.atualizar(estado)
 
     # ---------- abas ----------
@@ -203,12 +226,28 @@ class PaginaDispositivo(QWidget):
 
     def _aba_desempenho(self):
         v = self._coluna()
+        v.parentWidget().setObjectName("desempenhoMouse")
+        v.setSizeConstraint(QVBoxLayout.SetMinAndMaxSize)
+        v.setSpacing(12)
+        self.metricas = {}
+        if self.info.tipo=="mouse":
+            faixa = QHBoxLayout()
+            faixa.setSpacing(10)
+            for chave,titulo in (("dpi","Sensibilidade"),("hz","Frequência"),("estagio","Estágio ativo")):
+                bloco = Painel()
+                bloco.lay.setContentsMargins(14,10,14,10)
+                bloco.lay.setSpacing(2)
+                bloco.add(rotulo(titulo,"meta"))
+                self.metricas[chave] = bloco.add(rotulo("—","h2"))
+                faixa.addWidget(bloco,1)
+            v.addLayout(faixa)
+            from .mouse3d import Mouse3D
+            v.addWidget(Mouse3D(self.info.id))
         self.p_dpi = Estagios(self)
         v.addWidget(self.p_dpi)
 
         self.p_hz = Painel("Frequência de reporte")
         self.hz_atual = self.p_hz.add(rotulo("","valor"))
-        self.p_hz.setMaximumWidth(424)
         self.p_hz.add(rotulo("Taxas maiores atualizam o cursor com mais frequência e podem consumir mais bateria.",wrap=True))
         self.seg_hz = None
         self.v_hz = self.p_hz.lay
@@ -223,6 +262,7 @@ class PaginaDispositivo(QWidget):
     def _aba_luz(self):
         v = self._coluna()
         self.zonas = Segmentado([("principal","Mouse"),("indicador","Indicador de DPI")],"principal")
+        self.zonas.botoes["principal"].setToolTip("Abre os ajustes de iluminação do corpo do mouse.")
         self.zonas.mudou.connect(lambda _:self.atualizar(self.janela.estados[self.info.id]))
         v.addWidget(self.zonas)
         self.indicador = Painel("Iluminação do indicador de DPI")
@@ -330,6 +370,13 @@ class PaginaDispositivo(QWidget):
                                     and (self.info.id == M719 or self.info.vid_pid in logitech_g203.PIDS)
                                     and bool(caps - {"bateria"}))
         self.p_hz.setEnabled(editar)
+        if self.metricas:
+            valores = {"dpi":f"{estado.dpi} DPI" if estado.dpi else "—",
+                       "hz":f"{estado.polling_hz} Hz" if estado.polling_hz else "—",
+                       "estagio":f"{estado.estagio_ativo} / {len(estado.dpi_estagios)}" if estado.estagio_ativo and estado.dpi_estagios else "—"}
+            for chave, campo in self.metricas.items():
+                campo.setText(valores[chave])
+                campo.parentWidget().setVisible(valores[chave]!="—")
         self.p_dpi.atualizar(estado,editar)
         luz = estado.luz
         efeitos = bool(luz.get("modes") and luz.get("levels"))
@@ -453,10 +500,13 @@ class PaginaConfig(QWidget):
         linha = QHBoxLayout()
         txt = QVBoxLayout()
         txt.setSpacing(2)
-        txt.addWidget(rotulo("Notificar quando a bateria estiver baixa", "valor"))
+        titulo_aviso = rotulo("Notificar quando a bateria estiver baixa", "valor")
+        titulo_aviso.setToolTip("Ativa ou desativa o aviso de bateria baixa para os dispositivos monitorados.")
+        txt.addWidget(titulo_aviso)
         txt.addWidget(rotulo("Mostra uma notificação do Windows uma vez por descarga."))
         linha.addLayout(txt, 1)
         self.chave = Chave(janela.avisos_ligados)
+        self.chave.setToolTip('Mostra uma notificação de bateria baixa uma vez por descarga.')
         self.chave.mudou.connect(self._ligar)
         linha.addWidget(self.chave)
         p.lay.addLayout(linha)
@@ -466,6 +516,7 @@ class PaginaConfig(QWidget):
         self.l_lim = rotulo("", "valor")
         p.add(self.l_lim)
         self.slider = QSlider(Qt.Horizontal)
+        self.slider.setToolTip('Escolha a porcentagem de carga que dispara o aviso padrão de bateria baixa.')
         self.slider.setRange(5, 50)
         self.slider.setValue(janela.limite)
         self.slider.valueChanged.connect(self._limite)
@@ -492,14 +543,36 @@ class PaginaConfig(QWidget):
         v.addWidget(ponte)
 
         s = Painel("Sobre")
-        s.add(rotulo(f"OpenPeriferic · {janela.edicao}", "valor"))
+        s.add(rotulo(janela.windowTitle(), "valor"))
         s.add(rotulo(
             "OpenPeriferic é uma obra derivada do OpenMouse (visual e protocolos), "
             "licenciada sob a GNU AGPL-3.0. Se você distribuir este programa, mantenha a licença, "
             "os créditos ao OpenMouse e o código-fonte disponível. A fonte DM Sans usa a licença SIL OFL 1.1.",
             "meta", wrap=True))
+        creditos=QPushButton("Créditos e licenças de terceiros",objectName="btn")
+        creditos.setToolTip("Exibe autoria, avisos de licença e componentes de captura.")
+        creditos.clicked.connect(self.creditos)
+        s.add(creditos)
         v.addWidget(s)
         v.addStretch(1)
+
+    def creditos(self):
+        from PySide6.QtWidgets import QDialog,QPlainTextEdit
+        from .creditos import RESET
+        caixa=QDialog(self)
+        caixa.setWindowTitle("Créditos e licenças de terceiros")
+        caixa.resize(680,480)
+        v=QVBoxLayout(caixa)
+        texto=QPlainTextEdit(readOnly=True)
+        v.addWidget(texto)
+        licenca=Path(__file__).resolve().parents[1]/"runtime/scrcpy/LICENSE.txt"
+        texto.setPlainText("ResetExplode · referência de diagnóstico\n"+RESET+
+            "\niPhoneMirror · RayrenSX · GPLv3 · integração local opcional via API 18\n"+
+            "https://github.com/RayrenSX/iPhoneMirror/tree/v1.8.3\n"+
+            "OpenMouse · AGPL-3.0 · referência sonora\nscrcpy · Genymobile · Apache-2.0\n"+
+            (licenca.read_text("utf8",errors="replace") if licenca.is_file() else "Pacote não instalado."))
+        caixa.exec()
+        caixa.deleteLater()
 
     def _consultar(self):
         self.copiar.hide()

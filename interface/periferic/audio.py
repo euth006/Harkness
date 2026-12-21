@@ -112,13 +112,13 @@ def associar(info, dispositivos, saidas):
     return candidatas[0] if len(candidatas) == 1 else None
 
 
-def listar():
+def listar(fluxo=0):
     with enumerador() as enum, ExitStack() as stack:
-        lista = obter(stack, enum, 3, (U,U), 0, 1)
+        lista = obter(stack, enum, 3, (U,U), fluxo, 1)
         total = U()
         call(lista, 3, (Ptr,), c.byref(total))
         try:
-            padrao = identificador(obter(stack, enum, 4, (U,U), 0, 1))
+            padrao = identificador(obter(stack, enum, 4, (U,U), fluxo, 1))
         except OSError:
             padrao = None
         saidas = []
@@ -140,6 +140,40 @@ def listar():
             except OSError:
                 continue
         return sorted(saidas, key=lambda item: not item.padrao)
+
+
+def integrada(saida, entradas):
+    from .conexoes import normalizar_container
+    grupo = normalizar_container(saida.container_id) if saida else ""
+    if not grupo or not saida.headset:
+        return None
+    itens = [m.id for m in entradas if normalizar_container(m.container_id)==grupo]
+    return itens[0] if len(itens)==1 else None
+
+
+def balanco(uid,valor=None):
+    with enumerador() as enum, ExitStack() as stack:
+        dev = obter(stack, enum, 5, (c.c_wchar_p,), uid)
+        endpoint = obter(stack, dev, 3, (Ptr,U,Ptr),
+                         guid("5cdf2c82-841e-4546-9722-0cf74078229a"), 23, None)
+        total=U()
+        call(endpoint,5,(Ptr,),c.byref(total))
+        if total.value!=2:
+            raise OSError("Saída sem dois canais")
+        niveis=[]
+        for canal in range(2):
+            v=c.c_float()
+            call(endpoint,13,(U,Ptr),canal,c.byref(v))
+            niveis.append(v.value)
+        pico=max(niveis)
+        if not pico:
+            raise OSError("Volume zerado")
+        if valor is None:
+            return round(100*(niveis[1]-niveis[0])/pico)
+        if not -100<=valor<=100:
+            raise ValueError("Balanço inválido")
+        for canal,ganho in enumerate((1-max(0,valor)/100,1+min(0,valor)/100)):
+            call(endpoint,11,(U,c.c_float,Ptr),canal,pico*ganho,None)
 
 
 def volume(uid, nivel=None, mudo=None):

@@ -35,6 +35,10 @@ TRACOS["controle"] = TRACOS["jogos"]
 TRACOS["atualizacoes"] = "M12 3v12m-5-5 5 5 5-5 M4 15v5h16v-5"
 
 
+TRACOS["fone"] = TRACOS["headset"]
+TRACOS["receptor"] = "M7 10h10v11H7zM9 10V3h6v7m-4-4v1m2-1v1M10 17h4"
+
+
 def icone(nome, tam=17):
     if nome == "marca":
         return QIcon(str(Path(__file__).with_name("marca.svg")))

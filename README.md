@@ -1,5 +1,33 @@
 # OpenPeriferic
 
+Aplicativo para Windows que identifica periféricos e permite consultar bateria, remapear botões e ajustar sensibilidade e iluminação em modelos compatíveis. Para desinstalar a Beta, procure OpenPeriferic em Configurações → Aplicativos → Aplicativos instalados.
+
+## Compatibilidade multimarcas no Windows
+
+O OpenPeriferic usa os drivers HID do Windows. Teclados, mouses e headsets com interface HID podem informar a bateria por Bluetooth LE, pela propriedade de bateria do Windows ou pelos campos HID de carga. As consultas funcionam sem o OpenMouse Bridge. Na tela Dispositivos, abra o menu do cartão e escolha **Identificação** para conferir a fonte da leitura.
+
+O reconhecimento combina o identificador do fabricante com o nome da família para distinguir, por exemplo, um teclado Razer BlackWidow de um mouse Razer Basilisk e um headset SteelSeries Arctis de um mouse SteelSeries Aerox. O nome reconhecido não habilita gravações. DPI, iluminação e gravação na memória interna dependem de integração específica. O remapeamento por software atua na sessão do Windows.
+
+Em Logitech conectados diretamente, sem porcentagem disponível pelas consultas padrão, o app também tenta HID++ 2.0 em uma interface longa compatível. Os recursos de bateria 0x1004 e 0x1000 são experimentais. A consulta não percorre os dispositivos emparelhados em receptores compartilhados.
+
+Para obter uma amostra JSON dos periféricos a partir da raiz do projeto, execute no PowerShell
+
+```powershell
+Set-Location interface
+..\.venv\Scripts\python.exe -m periferic.cli baterias
+Set-Location ..
+```
+
+O valor `null` em `bateria_percent` indica leitura indisponível. A presença do receptor não confirma que o periférico está ligado.
+
+## Code signing policy
+
+A Beta 1.0.7 foi distribuída sem assinatura. A integração com a SignPath Foundation está em preparação. Quando ativada, cada publicação exigirá aprovação humana no SignPath para o aplicativo e para o instalador. O fluxo verificará a assinatura Authenticode, o titular e o carimbo de tempo de ambos. [Configuração para mantenedores](interface/ASSINATURA.md).
+
+### Privacidade
+
+A Beta consulta o GitHub para verificar versões e baixar atualizações confirmadas pelo usuário. O aplicativo pode solicitar imagens de dispositivos a img.openmouse.app pelo nome do arquivo. A preparação das dependências pode baixar o protocolo do registro npm. Esses serviços recebem o endereço IP e os dados da requisição. Consulte as políticas do [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) e do [npm](https://docs.npmjs.com/policies/privacy).
+
 ## Edições para Windows
 
 - **Preview** é a edição local iniciada pelo VS Code com `python main.py`.
@@ -9,7 +37,7 @@ A instalação é por usuário. O assistente cria atalhos na área de trabalho e
 
 ## Atualizações para Windows
 
-A Beta verifica novas versões ao abrir e a cada 30 minutos. “Mais tarde” silencia o aviso daquela versão até reabrir o programa. A Preview e o modo simulado mantêm a verificação manual. Para a primeira instalação, baixe OpenPeriferic-Setup.exe em Releases. Para atualizar, clique em **Atualizações** acima de **Novidades** e confirme **Atualizar agora**. O painel mostra o download, a verificação SHA-256 e a instalação. Ao concluir, escolha **Reiniciar agora** ou **Mais tarde**. O atalho do menu Iniciar aponta para a nova versão. As versões anteriores permanecem em pastas separadas. A execução pelo código-fonte instala o aplicativo separadamente e não substitui o projeto.
+As versões Estável e Beta verificam atualizações ao abrir e a cada 30 minutos. O aviso fica salvo por canal e versão. Consulte manualmente para recuperar uma oferta adiada. O programa Beta de distribuição é independente dos recursos em desenvolvimento nas configurações. A Preview e o modo simulado mantêm a verificação manual. Para a primeira instalação, baixe OpenPeriferic-Setup.exe em Releases. Para atualizar, clique em **Atualizações** acima de **Novidades** e confirme **Instalar atualização**. O painel mostra o download, a verificação SHA-256 e a instalação. Ao concluir, escolha **Reiniciar agora** ou **Mais tarde**. O atalho do menu Iniciar aponta para a nova versão. As versões anteriores permanecem em pastas separadas. A execução pelo código-fonte instala o aplicativo separadamente e não substitui o projeto.
 
 ## Publicação pelo mantenedor
 
@@ -45,10 +73,24 @@ No M719, se o driver ler os botões, **Aplicar no mouse** pede confirmação ant
 uma ação na memória. O aplicativo relê o botão e confere a resposta. Restaurar o perfil
 do Windows não desfaz alterações físicas. Para desfazer uma gravação, reaplique a ação original.
 
-**Biblioteca de drivers** consulta o registro local de @openmouse/protocol. Filtre por
-marca para ver a quantidade de entradas. A consulta compara descritores HID sem enviar
-comandos aos dispositivos. Um resultado é apenas uma indicação de compatibilidade.
-O pacote é voltado para mouses. O áudio usa o Windows Core Audio. Para integrar um novo
+Em **Mapeamentos → Biblioteca de drivers**, escolha Modelos, Fabricantes, Base local de
+identificadores ou Referências OpenMouse. A busca funciona offline por modelo, marca,
+categoria, VID/PID, protocolo, conexão e driver. Selecione um cartão para abrir os
+detalhes. Quando há vários IDs, use o seletor para conferir os dados da variante.
+
+O total de compatíveis considera os modelos com pelo menos uma definição completa
+ou parcial. Modelos genéricos e experimentais ficam fora dessa soma. O total de drivers
+conta os módulos distintos citados na base, incluindo o universal. A data representa
+a definição mais recente. As referências OpenMouse têm status próprio e não entram
+nas estatísticas. O estado atual depende da identificação pelo Windows.
+
+O catálogo conta imagens únicas pelo SHA-256. As ilustrações Piper e os esquemas
+do layout padrão VIA têm origem e licença indicadas na ficha. Os esquemas em cores
+neutras representam a disposição das teclas. Os ícones de categoria e as iniciais das
+marcas são alternativas visuais quando não há arte redistribuível. O gerador
+`tools/gerar_base.py` usa `tools/layout_via.py` e ignora geometrias não suportadas.
+
+O áudio usa o Windows Core Audio. Para integrar um novo
 modelo com ajustes próprios, use o protocolo documentado pelo fabricante, associe VID/PID
 e coleções em interface/periferic/backend.py e valide leituras e gravações com testes.
 
@@ -175,3 +217,47 @@ OpenPeriferic é uma adaptação independente em Python de [OpenMouse](https://g
 e [mouse-protocol](https://github.com/OpenMouse-Project/mouse-protocol), sob GNU AGPL-3.0.
 Créditos originais de OpenMouse-Project preservados em LICENSE. O link de código ao final da licença identifica o projeto original.
 O código desta adaptação está neste diretório. A fonte DM Sans mantém sua licença SIL OFL em interface/fonts.
+
+## Visualização de mouse e bandeja de bateria (21/12/2026)
+
+Em **Configurações → Comportamento**, ative **Recursos de desenvolvimento (Beta)**.
+Por padrão, somente a vista 2D está disponível. Em Mapeamentos → Mouse ou na página de desempenho/iluminação, escolha
+**Visualização 3D (Beta)**. O Qt Quick 3D abre a prévia ao exibir o painel. Para o M719, a forma e a disposição
+dos botões foram aproximadas a partir da foto da versão branca e do mapa de botões
+do projeto. As medidas e as zonas de luz são ilustrativas. Use **Voltar ao 2D**
+para selecionar o esquema plano.
+
+![Prévia do M719](docs/previa-m719.png)
+
+![Seleção do botão lateral 04](docs/previa-lateral-m719.png)
+
+A vista começa de cima. Clique em um número para revelar o botão correspondente.
+Arrastar ou rolar a roda não altera a câmera. O seletor GLB/glTF abre arquivos locais e não atribui âncoras
+ou regiões RGB a geometrias importadas. O diagrama 2D permanece disponível.
+Os números do Invader Pro seguem o mapa do driver. Outros modelos usam uma
+disposição genérica das teclas entregues pelo Windows. Efeitos virtuais não
+são comandos de gravação. Os controles de hardware existentes continuam
+limitados aos modos confirmados pelo driver.
+
+Clique no ícone da bandeja para ver os periféricos e suas baterias. O menu de
+contexto permite escolher o dispositivo principal, menor percentual, alternância,
+ícones individuais ou ícone tradicional. A janela flutuante usa o mesmo inventário
+da interface e não consulta HID novamente. Ausência de nível aparece como traço.
+
+As novas leituras em periferic/drivers/familias.py são experimentais. Usam
+VID/PID, uso HID, comprimento de relatório e validação de resposta. As fontes
+foram consultadas em [BatteryHub](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/tree/2c90c5c0b35dce82df7c3b0258453d1f63767e13)
+(GPL-3.0, licença em ui/fotos/database/BatteryHub.txt). Incluem BitMouse (ATK/VXE),
+Telink (Darmoshark), CBMouse (AULA SC580), Compx/Kysona (VXE, Attack Shark e Redragon)
+e AJAZZ AJ200P. No N9 Pro, a consulta serial verifica o enlace antes da bateria;
+nenhum comando BitMouse/Compx é enviado ao headset na implementação Windows.
+A consulta local de N9 Pro retornou acesso negado. Os leitores novos dependem
+de validação física, e os modos de suspensão/desligamento nem sempre são
+distinguíveis pelo receptor.
+
+A base passou para 39 fabricantes, 950 pares marca/modelo e 1.094 identificadores.
+Os protocolos de terceiros e os resultados simulados não garantem compatibilidade
+em todas as versões de hardware. Não foram adicionadas malhas exatas licenciadas
+nem suporte nativo novo de gravação de efeitos. O carregamento QML foi testado,
+mas renderização em diferentes GPUs e instalador Windows empacotado não foram
+homologados.

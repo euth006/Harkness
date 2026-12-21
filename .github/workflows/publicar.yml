@@ -3,6 +3,14 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      canal:
+        description: Canal de distribuição
+        type: choice
+        options: [beta, estavel]
+        default: beta
+env:
+  CANAL: ${{ inputs.canal || 'beta' }}
 permissions:
   contents: read
 concurrency:
@@ -12,10 +20,23 @@ jobs:
   windows:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 155
+    permissions:
+      contents: read
+      actions: read
+    env:
+      SIGNPATH_PUBLISHER: ${{ vars.SIGNPATH_PUBLISHER }}
+      SIGNPATH_ENABLED: ${{ vars.SIGNPATH_ENABLED }}
     outputs:
       versao: ${{ steps.versao.outputs.numero }}
     steps:
+      - name: Conferir configuração de assinatura
+        run: |
+          if ($env:SIGNPATH_ENABLED -eq 'true') {
+            if ([string]::IsNullOrWhiteSpace($env:SIGNPATH_PUBLISHER)) { throw 'Falta SIGNPATH_PUBLISHER.' }
+          } elseif ($env:SIGNPATH_PUBLISHER -or $env:SIGNPATH_ENABLED -notin @('', 'false', $null)) {
+            throw 'Configuração de assinatura incompleta. Publicação interrompida.'
+          }
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -45,29 +66,93 @@ jobs:
       - id: versao
         run: |
           $patch = 5
-          $tags = git tag --list 'v1.0.*-beta'
+          $tags = git tag --list 'v1.0.*'
           if ($LASTEXITCODE) { throw "Falha ao consultar as tags." }
           foreach ($tag in $tags) {
-            if ($tag -match '^v1\.0\.(\d+)-beta$') {
+            if ($tag -match '^v1\.0\.(\d+)(?:-beta)?$') {
               $patch = [Math]::Max($patch, [int]$Matches[1] + 1)
             }
           }
           $v = "1.0.$patch"
           "numero=$v" >> $env:GITHUB_OUTPUT
-          @{repositorio=$env:GITHUB_REPOSITORY; versao=$v} | ConvertTo-Json | Set-Content interface/periferic/versao.json -Encoding utf8
+          @{repositorio=$env:GITHUB_REPOSITORY; versao=$v; canal=$env:CANAL} | ConvertTo-Json | Set-Content interface/periferic/versao.json -Encoding utf8
+      - name: Gerar aplicativo
+        run: |
+          python tools/preparar_mobile.py
+          if ($LASTEXITCODE) { throw "Falha ao verificar scrcpy" }
+          python -m PyInstaller --add-data "interface/periferic/AppleCapture.cs:periferic" --add-data "interface/runtime/scrcpy:runtime/scrcpy" --noconfirm --windowed --onedir --name OpenPeriferic --icon interface/ui/OpenPeriferic.ico --add-data "interface/fonts:fonts" --add-data "interface/ui/fotos:ui/fotos" --add-data "interface/ui/*.json:ui" --add-data "interface/ui/*.svg:ui" --add-data "interface/ui/*.qml:ui" --hidden-import PySide6.QtQuickWidgets --hidden-import PySide6.QtQuick3D --hidden-import PySide6.QtQml --add-data "interface/ui/*.ico:ui" --add-data "interface/periferic/*.json:periferic" --add-data "interface/periferic/*.mjs:periferic" --add-data "interface/periferic/runtime:periferic/runtime" --add-data "interface/periferic/node_modules:periferic/node_modules" interface/main.py
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Enviar OpenPeriferic.exe para assinatura
+        if: vars.SIGNPATH_ENABLED == 'true'
+        id: app
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ github.run_attempt }}
+          path: dist/OpenPeriferic/OpenPeriferic.exe
+          if-no-files-found: error
+          retention-days: 1
+      - name: Assinar OpenPeriferic.exe
+        if: vars.SIGNPATH_ENABLED == 'true'
+        uses: SignPath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627 # v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_APP_CONFIG }}
+          github-artifact-id: ${{ steps.app.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: assinado/app
+      - name: Validar assinatura de OpenPeriferic.exe
+        if: vars.SIGNPATH_ENABLED == 'true'
+        run: |
+          ./interface/validar-assinatura.ps1 'assinado/app/OpenPeriferic.exe'
+          Copy-Item -LiteralPath 'assinado/app/OpenPeriferic.exe' -Destination 'dist/OpenPeriferic/OpenPeriferic.exe' -Force
       - name: Gerar instalador
         run: |
-          python -m PyInstaller --noconfirm --windowed --onedir --name OpenPeriferic --icon interface/ui/OpenPeriferic.ico --add-data "interface/fonts:fonts" --add-data "interface/ui/fotos:ui/fotos" --add-data "interface/ui/*.json:ui" --add-data "interface/ui/*.svg:ui" --add-data "interface/ui/*.ico:ui" --add-data "interface/periferic/*.json:periferic" --add-data "interface/periferic/*.mjs:periferic" --add-data "interface/periferic/runtime:periferic/runtime" --add-data "interface/periferic/node_modules:periferic/node_modules" interface/main.py
-          if ($LASTEXITCODE) { exit 1 }
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersao=${{ steps.versao.outputs.numero }}" instalador.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DCanal=$env:CANAL" "/DVersao=${{ steps.versao.outputs.numero }}" instalador.iss
+      - name: Enviar OpenPeriferic-Setup.exe para assinatura
+        if: vars.SIGNPATH_ENABLED == 'true'
+        id: setup
+        uses: actions/upload-artifact@v4
+        with:
+          name: setup-${{ github.run_attempt }}
+          path: dist/OpenPeriferic-Setup.exe
+          if-no-files-found: error
+          retention-days: 1
+      - name: Assinar OpenPeriferic-Setup.exe
+        if: vars.SIGNPATH_ENABLED == 'true'
+        uses: SignPath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627 # v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_SETUP_CONFIG }}
+          github-artifact-id: ${{ steps.setup.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: assinado/setup
+      - name: Validar assinatura de OpenPeriferic-Setup.exe
+        if: vars.SIGNPATH_ENABLED == 'true'
+        run: |
+          ./interface/validar-assinatura.ps1 'assinado/setup/OpenPeriferic-Setup.exe'
+          Copy-Item -LiteralPath 'assinado/setup/OpenPeriferic-Setup.exe' -Destination 'dist/OpenPeriferic-Setup.exe' -Force
       - name: Testar instalação e abertura da Beta
         run: |
           $destino = Join-Path $env:RUNNER_TEMP 'OpenPeriferic Beta'
           $setup = Start-Process -FilePath .\dist\OpenPeriferic-Setup.exe -ArgumentList "/SP- /VERYSILENT /NORESTART /SUPPRESSMSGBOXES /DIR=""$destino""" -Wait -PassThru
           if ($setup.ExitCode -ne 0) { throw "Instalação falhou ($($setup.ExitCode))" }
           $exe = Join-Path $destino "versoes\${{ steps.versao.outputs.numero }}\OpenPeriferic.exe"
+          if ($env:SIGNPATH_ENABLED -eq 'true') {
+            ./interface/validar-assinatura.ps1 $exe
+            if ((Get-FileHash -LiteralPath $exe).Hash -ne (Get-FileHash dist/OpenPeriferic/OpenPeriferic.exe).Hash) {
+              throw "O aplicativo instalado difere do executável assinado."
+            }
+          }
           foreach ($pasta in @('DesktopDirectory','Programs')) {
-            $nome = if ($pasta -eq 'Programs') { 'OpenPeriferic.lnk' } else { 'OpenPeriferic Beta.lnk' }
+            $nome = if ($env:CANAL -eq 'estavel') { 'OpenPeriferic.lnk' } else { 'OpenPeriferic Beta.lnk' }
             $atalho = Join-Path ([Environment]::GetFolderPath($pasta)) $nome
             if ((New-Object -ComObject WScript.Shell).CreateShortcut($atalho).TargetPath -ne $exe) { throw "Atalho inválido: $atalho" }
           }
@@ -88,10 +173,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: instalador
-      - name: Publicar versão Beta
+      - name: Publicar versão no canal selecionado
         env:
           GH_TOKEN: ${{ github.token }}
           VERSAO: ${{ needs.windows.outputs.versao }}
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA" || exit 0
-          gh release create "v$VERSAO-beta" --prerelease OpenPeriferic-Setup.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "OpenPeriferic Beta $VERSAO" --generate-notes
+          tag="v$VERSAO"
+          nome="OpenPeriferic"
+          flags=()
+          if [[ "$CANAL" == beta ]]; then tag+="-beta"; nome+=" Beta"; flags+=(--prerelease); fi
+          gh release create "$tag" "${flags[@]}" OpenPeriferic-Setup.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$nome $VERSAO" --notes "Gerenciador de periféricos para Windows. [Política de assinatura e privacidade](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md#code-signing-policy)" --generate-notes

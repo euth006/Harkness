@@ -140,18 +140,7 @@ class Produto(QWidget):
             p.translate(-origem.left(),-origem.top())
             if self.recorte:
                 # Máscara de exibição da foto original 800 x 800 do M719 branco.
-                contorno = QPainterPath()
-                contorno.moveTo(410,56)
-                contorno.cubicTo(325,54,237,109,237,145)
-                contorno.lineTo(230,213)
-                for x,y in [(226,218),(224,282),(230,290),(228,323),(219,324),
-                            (218,412),(225,414),(224,427),(219,430),(223,511),(231,514)]:
-                    contorno.lineTo(x,y)
-                contorno.cubicTo(245,635,270,754,409,754)
-                contorno.cubicTo(578,753,598,541,596,410)
-                contorno.cubicTo(595,310,587,217,581,146)
-                contorno.cubicTo(577,100,480,54,410,56)
-                p.setClipPath(contorno)
+                p.setClipPath(contorno_m719())
             p.drawPixmap(QRectF(self.foto.rect()),self.foto,QRectF(self.foto.rect()))
             p.end()
             return
@@ -169,3 +158,18 @@ class Produto(QWidget):
             p.restore()
         self.svg.render(p,QRectF((w-largura)/2,(h-altura)/2-4*self.zoom,largura,altura))
         p.end()
+
+
+def contorno_m719():
+    contorno = QPainterPath()
+    contorno.moveTo(410,56)
+    contorno.cubicTo(325,54,237,109,237,145)
+    contorno.lineTo(230,213)
+    for x,y in [(226,218),(224,282),(230,290),(228,323),(219,324),
+                (218,412),(225,414),(224,427),(219,430),(223,511),(231,514)]:
+        contorno.lineTo(x,y)
+    contorno.cubicTo(245,635,270,754,409,754)
+    contorno.cubicTo(578,753,598,541,596,410)
+    contorno.cubicTo(595,310,587,217,581,146)
+    contorno.cubicTo(577,100,480,54,410,56)
+    return contorno

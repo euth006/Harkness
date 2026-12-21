@@ -16,7 +16,8 @@ def nome_local():
         if ctypes.windll.kernel32.ProcessIdToSessionId(os.getpid(), ctypes.byref(numero)):
             sessao = numero.value
     usuario = sha256(QDir.homePath().casefold().encode()).hexdigest()[:16]
-    return f"OpenPeriferic-{usuario}-{sessao}"
+    canal = "Desktop" if getattr(sys,"frozen",False) else "Preview"
+    return f"OpenPeriferic-{canal}-{usuario}-{sessao}"
 
 
 class Instancia(QObject):

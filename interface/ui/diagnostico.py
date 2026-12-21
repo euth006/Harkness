@@ -38,7 +38,10 @@ class Tecnico(Painel):
     def dados(self):
         i=self.pg.info
         e=self.pg.janela.estados.get(i.id)
+        from periferic.diagnostico import analisar
+        itens = getattr(self.pg.janela.backend,"_rotas",{}).get(i.id,(None,()))[1]
         dados={"modelo":f"{i.marca} {i.nome}","vid_pid":i.vid_pid,"simulado":self.pg.janela.modo_simulado,
+                "diagnostico":analisar(i,e,itens,self.pg.janela.modo_simulado),
                 "leitura":asdict(e) if e else None,"registros":self.linhas()}
         if not self.pg.janela.modo_simulado:
             backend=self.pg.janela.backend
@@ -72,6 +75,6 @@ class Tecnico(Painel):
             self.log.setPlainText("\n".join(self.linhas()))
             self.log.verticalScrollBar().setValue(self.log.verticalScrollBar().maximum())
         if not self.bruto.isHidden():
-            texto=json.dumps(self.dados()["leitura"],ensure_ascii=False,indent=2,default=sorted)
+            texto=json.dumps(self.dados(),ensure_ascii=False,indent=2,default=sorted)
             if texto!=self.bruto.toPlainText():
                 self.bruto.setPlainText(texto)

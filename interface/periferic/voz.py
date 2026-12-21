@@ -2,7 +2,7 @@
 from array import array
 from math import exp,pi,sqrt
 
-PRESETS = {"Comunicação":(-46,-17,3,-2,2,True),"Jogos":(-39,-16,4,-3,3,True),
+PRESETS = {"Discord":(-48,-16,3,-2,2,True),"Streaming":(-52,-15,3,1,2,False),"Comunicação":(-46,-17,3,-2,2,True),"Jogos":(-39,-16,4,-3,3,True),
            "Gravação":(-60,-12,2,0,0,False)}
 
 

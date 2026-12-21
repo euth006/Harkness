@@ -72,6 +72,13 @@ QPushButton#ficha { background: $poco; border: 1px solid $l1; border-radius: 3px
 QPushButton#ficha:hover { color: $t1; border-color: $l3; }
 QPushButton#ficha:checked { background: $accsoft; border: 1px solid $accline; color: $accent; font-weight: 600; }
 
+QWidget#desempenhoMouse QFrame#painel { background: $painel; border:1px solid $l2; border-radius:17px; }
+QWidget#desempenhoMouse QWidget#estagioAtivo { background:$accsoft; border:1px solid $accline; border-radius:12px; }
+QWidget#desempenhoMouse QWidget#estagioNormal { background:$poco; border:1px solid $l1; border-radius:12px; }
+QWidget#desempenhoMouse QSpinBox { background:$solid2; color:$t1; border:1px solid $l2; border-radius:8px; padding:6px; }
+QWidget#desempenhoMouse QPushButton#ficha { border-radius:8px; }
+QWidget#desempenhoMouse QSlider::groove:horizontal {height:6px; border-radius:3px; background:$solid2;}
+QWidget#desempenhoMouse QSlider::sub-page:horizontal {background:$accent; border-radius:3px;}
 QSlider::groove:horizontal { height: 4px; background: $poco; border-radius: 2px; }
 QSlider::sub-page:horizontal { background: $accent; border-radius: 2px; }
 QSlider::handle:horizontal { background: $t1; width: 14px; height: 14px; margin: -5px 0; border-radius: 7px; }
@@ -145,6 +152,22 @@ def selecionar(nome):
                       "#17191c":SOLID2,"#1d2023":SOLID2,"#292c30":SUP3,"#25282c":SUP3})
         extra = re.sub(r"#[0-9a-f]{6}",lambda m:cores.get(m[0],LINHA3),EXTRA)
     ESTILO += extra
+    ESTILO += f"""
+    QWidget[central="true"] QComboBox, QWidget[central="true"] QSpinBox,
+    QWidget[central="true"] QLineEdit, QWidget[central="true"] QPlainTextEdit,
+    QDialog QPlainTextEdit {{
+        background: {SOLID2}; color: {TEXT1}; border: 1px solid {LINHA2};
+        border-radius: 8px; padding: 7px; selection-background-color: {ACCENT};
+        selection-color: {ON_ACCENT};
+    }}
+    QWidget[central="true"] QComboBox QAbstractItemView {{
+        background: {SOLID1}; color: {TEXT1}; selection-background-color: {ACCENT};
+        selection-color: {ON_ACCENT};
+    }}
+    QWidget[central="true"] QComboBox:hover, QWidget[central="true"] QLineEdit:focus {{
+        border-color: {ACCENT};
+    }}
+    """
     ESTILO += "QDialog,QMessageBox,QToolTip {background:"+SOLID1+";color:"+TEXT1+";}"
 
 selecionar("emerald")

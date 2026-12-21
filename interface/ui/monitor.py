@@ -78,12 +78,12 @@ class Monitor:
         self.espera.pop(id,None)
 
     def rotas(self,infos):
-        antes = {i.id:i.vid_pid for i in self.j.infos}
-        agora = {i.id:i.vid_pid for i in infos}
+        antes = {i.id:i.rota_atual for i in self.j.infos}
+        agora = {i.id:i.rota_atual for i in infos}
         for id in antes.keys()|agora.keys():
             if antes.get(id)!=agora.get(id):
                 self.invalidar(id)
-                self.registrar(id,"Conectado · "+agora[id] if id in agora else "Desconectado")
+                self.registrar(id,"Conectado · "+agora[id][0] if id in agora else "Desconectado")
                 if id==self.id:
                     self.obsoleto=bool(self.ocupado)
                     self.fila.clear()
@@ -121,7 +121,7 @@ class Monitor:
             if e.avisos:
                 msg += " · "+" · ".join(e.avisos)
             self.registrar(id,msg,inicio)
-            if anterior:
+            if anterior and e.conexao == anterior.conexao and e.bateria_estado == anterior.bateria_estado:
                 e.tempo_carga=anterior.tempo_carga
             if e!=anterior or monotonic()-self.j.amostra.get(id,0)>60:
                 self.j.amostra[id] = monotonic()

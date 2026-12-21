@@ -117,9 +117,10 @@ class Janela(QMainWindow):
     def __init__(self, backend, modo_simulado=False):
         super().__init__()
         self.backend, self.modo_simulado = backend, modo_simulado
-        from periferic.atualizacao import edicao
+        from periferic.atualizacao import edicao, nome_app
+        self.nome_app = nome_app()
         self.edicao = edicao()
-        self.setWindowTitle(f"OpenPeriferic · {self.edicao}")
+        self.setWindowTitle(self.nome_app + (" · "+self.edicao.split()[-1] if self.edicao!="Preview" else ""))
         self.resize(1280, 800)
         self.setMinimumSize(900,600)
         self.compacta = False
@@ -127,6 +128,8 @@ class Janela(QMainWindow):
         self.infos, self.estados, self.historico = [], {}, {}
         self._avisados, self._tarefas, self._coletando, self._assinatura = set(), set(), False, None
         self.slots_xinput = []
+        from .dicas import instalar
+        instalar()
         self._cfg = QSettings("OpenPeriferic", "OpenPeriferic")
         self.popups_carga = []
         def dados(chave):
@@ -158,7 +161,19 @@ class Janela(QMainWindow):
         h.setContentsMargins(0, 0, 0, 0)
         h.setSpacing(0)
         self.icone_app = QIcon(str(Path(__file__).with_name("OpenPeriferic.ico")))
+        if self.icone_app.isNull():
+            self.icone_app = QIcon(str(Path(__file__).with_name("marca.svg")))
         QApplication.setWindowIcon(self.icone_app)
+        self.setWindowIcon(self.icone_app)
+        # O primeiro QQuickWidget criado após show() recria o HWND no Windows.
+        # Reserve a superfície antes de exibir a janela. A cena continua sob demanda.
+        if QApplication.platformName() == "windows":
+            try:
+                from PySide6.QtQuickWidgets import QQuickWidget
+                self._superficie = QQuickWidget(self)
+                self._superficie.hide()
+            except ImportError:
+                pass
         h.addWidget(self._lateral())
 
         self.principal = Principal()
@@ -264,6 +279,7 @@ class Janela(QMainWindow):
             pagina._tema = self.tema_atual
 
     def aplicar_tema(self):
+        self.mapeamentos.catalogo.aplicar_tema()
         # O Qt recalcula recursivamente o estilo. Adiar as páginas invisíveis.
         self.setUpdatesEnabled(False)
         try:
@@ -291,7 +307,8 @@ class Janela(QMainWindow):
         marca.addWidget(simbolo)
         txt = QVBoxLayout()
         txt.setSpacing(0)
-        nome = QLabel("OpenPeriferic")
+        nome = QLabel(self.nome_app)
+        nome.setWordWrap(True)
         nome.setObjectName("marca")
         txt.addWidget(nome)
         modo = QLabel(self.edicao + (" · Simulado" if self.modo_simulado else " · Windows"))
@@ -334,6 +351,9 @@ class Janela(QMainWindow):
         v.addWidget(self.rolagem,1)
         v.addWidget(QFrame(objectName="linha"))
         self.rodape = self._pequeno("Modo simulado" if self.modo_simulado else "USB direto  ·  HID")
+        self.extras = {}
+        v.addWidget(self._nav("Espelhamento","grade",lambda:self.abrir_extra("Espelhamento")))
+        v.addWidget(self._nav("ResetExplode","pulso",lambda:self.abrir_extra("ResetExplode")))
         self.ajuda = botao(" Ajuda", "nav", self._ajuda)
         self.ajuda.setIcon(icone("livro"))
         self.ajuda.setToolTip("Ajuda")
@@ -440,12 +460,32 @@ class Janela(QMainWindow):
         atualizar = QAction("Atualizar bateria",self)
         atualizar.triggered.connect(self.coletar)
         self.menu.addActions([abrir, atualizar, self.pausa, self.pausa_mouse, sair])
+        self.menu.setToolTipsVisible(True)
+        abrir.setToolTip("Exibe a janela principal.")
+        atualizar.setToolTip("Consulta novamente a carga dos dispositivos conectados.")
+        self.pausa.setToolTip("Interrompe os atalhos e remapeamentos do teclado sem apagar as regras.")
+        self.pausa_mouse.setToolTip("Interrompe o perfil do mouse no Windows sem apagar as regras.")
+        sair.setToolTip("Encerra o aplicativo, o monitoramento e os remapeamentos do Windows.")
         self.bandeja.setContextMenu(self.menu)
-        self.bandeja.activated.connect(lambda r: self.restaurar() if r == QSystemTrayIcon.Trigger else None)
+        from .bandeja import Bandeja
+        self.monitor_bandeja = Bandeja(self,self.menu)
         if QSystemTrayIcon.isSystemTrayAvailable():
             self.bandeja.show()
 
     # ---------- navegação ----------
+    def abrir_extra(self,nome):
+        if nome not in self.extras:
+            if nome=="Espelhamento":
+                from .espelhamento import Espelhamento as Tela
+            else:
+                from .resetexplode import ResetExplode as Tela
+            tela = Tela(self)
+            tela.setProperty("central", True)
+            area = pagina_rolavel(tela)
+            self.extras[nome] = tela,area
+            self.pilha.addWidget(area)
+        self.pilha.setCurrentWidget(self.extras[nome][1])
+
     def mostrar_home(self):
         self.b_disp.setChecked(True)
         self.pilha.setCurrentWidget(self.home)
@@ -456,9 +496,16 @@ class Janela(QMainWindow):
         self.pilha.setCurrentWidget(self.config)
 
     def mover_audio(self,destino):
+        if destino is self.pa_audio:
+            if self.microfone.vinculo:
+                self.microfone.parar()
+                self.microfone.vinculo=None
+                self.microfone.preencher()
         for painel in self.paineis_audio:
             if destino.indexOf(painel)<0:
                 destino.addWidget(painel)
+                if destino is self.pa_audio:
+                    painel.setVisible(painel is destino.currentWidget())
 
     def abrir_microfone(self, uid):
         self.mover_audio(self.pa_audio)
@@ -476,7 +523,7 @@ class Janela(QMainWindow):
     def abrir_som(self, uid=None):
         pg=self.pagina_disp
         if pg and pg.info.tipo=="headset" and self.pilha.currentWidget() is pg:
-            pg.abas.botoes["audio"].click()
+            pg.abas.botoes["geral"].click()
             if uid:
                 self.som.selecionar(uid)
             return
@@ -515,6 +562,8 @@ class Janela(QMainWindow):
                     if self.controles.lista.itemData(i)[1]==info.pid:
                         self.controles.lista.setCurrentIndex(i)
                         break
+        elif info.tipo == "microfone":
+            self.abrir_microfone(self.entrada_microfone(info))
         elif info.tipo == "teclado":
             self.abrir_mapa("teclado",id)
         elif info.tipo == "mouse" and id not in self.estados:
@@ -527,6 +576,25 @@ class Janela(QMainWindow):
         else:
             QMessageBox.information(self, "Dispositivo HID",
                 f"{info.marca} {info.nome}\nVID / PID   {id.upper()}\n\nSem acesso aos ajustes deste dispositivo.")
+
+    def microfone_headset(self,uid):
+        saida=next((s for s in self.som.saidas if s.id==uid),None)
+        ligado=audio.integrada(saida,self.microfone.fisicas)
+        return ligado.encode() if ligado else None
+
+    def entrada_microfone(self, info):
+        from periferic.conexoes import normalizar_container
+        grupo=normalizar_container(info.container_id)
+        if grupo:
+            ids=[m.id for m in self.microfone.fisicas if normalizar_container(m.container_id)==grupo]
+            if ids:
+                return ids[0].encode() if len(ids)==1 else None
+        from periferic.dispositivos import normalizar
+        nome = normalizar(info.nome)
+        if len(nome)<5 or sum(i.tipo=="microfone" and normalizar(i.nome)==nome for i in self.infos)!=1:
+            return None
+        entradas = [bytes(m.id()) for m in self.microfone.entradas if nome in normalizar(m.description())]
+        return entradas[0] if len(entradas)==1 else None
 
     def saida_headset(self, info):
         return audio.associar(info, self.infos, self.som.saidas)
@@ -619,8 +687,8 @@ class Janela(QMainWindow):
         self.monitor.rotas(infos)
         if estados is None:
             from contrato import EstadoDispositivo
-            antes = {i.id:i.vid_pid for i in self.infos}
-            estados = {i.id:self.estados[i.id] if i.id in self.estados and antes.get(i.id)==i.vid_pid
+            antes = {i.id:i.rota_atual for i in self.infos}
+            estados = {i.id:self.estados[i.id] if i.id in self.estados and antes.get(i.id)==i.rota_atual
                        else EstadoDispositivo(i.id,online=False,conexao=i.conexao,avisos=["Consultando dispositivo…"])
                        for i in infos if i.suportado}
         self.infos,self.estados = infos,estados
@@ -690,13 +758,8 @@ class Janela(QMainWindow):
             else:
                 self.pagina_disp.info = next(i for i in self.infos if i.id == estado.id)
                 self.pagina_disp.atualizar(estado)
-        linhas = [self.windowTitle() + (" · Simulado" if self.modo_simulado else "")]
-        for info in self.infos:
-            e = self.estados.get(info.id)
-            if e and e.online and e.bateria_percent is not None:
-                carga = " · Carregando" if e.bateria_estado == EstadoBateria.CARREGANDO else ""
-                linhas.append(f"{info.marca} {info.nome} · {e.bateria_percent}%{carga}")
-        self.bandeja.setToolTip("\n".join(linhas))
+        self.monitor_bandeja.atualizar()
+
         if not self.modo_simulado:
             self._alertas()
 
@@ -708,14 +771,21 @@ class Janela(QMainWindow):
                 w.deleteLater()
         self.grupos = {}
         for tipo, titulo in [("mouse","Mouse"), ("teclado","Teclado"),
-                             ("headset","Headsets"), ("microfone","Microfones"), ("controle","Controles"), ("outro","Outros periféricos")]:
+                             ("headset","Headsets"), ("microfone","Microfones"), ("controle","Controles"), ("outro","Desconhecidos")]:
             itens = [i for i in self.infos if i.tipo == tipo]
             extras = []
             if tipo == "headset":
                 usados = {self.saida_headset(i) for i in itens}
                 extras = [s for s in self.som.saidas if s.headset and s.id not in usados]
             slots = self.slots_xinput if tipo=="controle" and not any(i.vid==0x045e for i in itens) else []
-            entradas = self.microfone.entradas if tipo == "microfone" else []
+            entradas = []
+            if tipo == "microfone":
+                usados = {self.entrada_microfone(i) for i in itens}
+                integrados = {self.microfone_headset(self.saida_headset(i)) for i in self.infos
+                              if i.tipo=="headset" and i.id in self.estados} - {None}
+                itens = [i for i in itens if self.entrada_microfone(i) not in integrados]
+                usados.update(integrados)
+                entradas = [m for m in self.microfone.entradas if bytes(m.id()) not in usados]
             total = len(itens) + len(extras)+len(slots)+len(entradas)
             self.grupos[tipo] = total
             cab = QPushButton("" if self.compacta else f"  {titulo}   ·   {total}",objectName="categoria")
@@ -783,7 +853,7 @@ class Janela(QMainWindow):
         nomes = {i.id: f"{i.marca} {i.nome}" for i in self.infos}
         for id, e in self.estados.items():
             p = e.bateria_percent
-            if not e.online or p is None or e.bateria_estado == EstadoBateria.DESCONHECIDO:
+            if not e.online or p is None or (e.bateria_estado == EstadoBateria.DESCONHECIDO and not e.fonte_bateria):
                 continue
             opcoes = getattr(self,"notificacoes",None)
             limite = opcoes.limite(id) if opcoes else self.limite
@@ -827,6 +897,18 @@ class Janela(QMainWindow):
         if self.atualizador.instalando:
             self.atualizador.mostrar()
             return
+        espelho=self.extras.get("Espelhamento")
+        if espelho and not espelho[0].encerrar():
+            if not getattr(self,"_aguardando_captura",False):
+                self._aguardando_captura=True
+                def tentar_sair():
+                    self._aguardando_captura=False
+                    self.sair()
+                QTimer.singleShot(300,tentar_sair)
+            return
+        if "ResetExplode" in self.extras:
+            self.extras["ResetExplode"][0].parar()
+        self.monitor_bandeja.parar()
         self.bandeja.hide()
         self.atualizador.parar()
         self.microfone.parar()

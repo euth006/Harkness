@@ -14,7 +14,7 @@ class Canal:
 
     def _abrir(self, pagina):
         caminhos = {d["path"] for d in self.colecoes if "path" in d and d["usage_page"] == pagina
-                    and (not self.atk or d["usage"] == 2)}
+                    and (not self.atk or d.get("usage") == 2)}
         if len(caminhos) != 1:
             raise OSError(f"Coleção HID {pagina:#06x} ausente ou ambígua.")
         dispositivo = self.hid.device()

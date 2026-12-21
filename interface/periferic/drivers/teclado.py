@@ -120,7 +120,7 @@ def colecoes_usb(pid, itens):
     return [*itens, *({"raw_path": p} for p in novos if conexoes.recipiente(p) in ids)]
 
 
-def consultar(pid, itens, estado):
+def consultar_padrao(pid, itens, estado):
     if estado.conexao == Conexao.BLUETOOTH:
         try:
             nivel = bluetooth(itens)
@@ -134,6 +134,14 @@ def consultar(pid, itens, estado):
     else:
         itens = colecoes_usb(pid, itens)
     bateria_windows.consultar(itens, estado)
+
+
+def avisar_receptor(pid, estado):
     if pid == "25a7:fa70" and estado.bateria_percent is None:
         estado.avisos.append("Compx 2.4 GHz · O receptor foi detectado sem leitura de bateria. "
                              "Se disponível, tente o Bluetooth do teclado.")
+
+
+def consultar(pid, itens, estado):
+    consultar_padrao(pid, itens, estado)
+    avisar_receptor(pid, estado)

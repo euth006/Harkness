@@ -4,6 +4,9 @@ from pathlib import Path
 import json
 import re
 from hashlib import sha256
+import base64
+from periferic import base
+from periferic.dispositivos import corresponde, normalizar
 
 from PySide6.QtCore import QObject, QStandardPaths, QUrl, Signal, QSaveFile, QIODevice
 from PySide6.QtGui import QPixmap
@@ -14,6 +17,26 @@ PASTA = Path(__file__).with_name("fotos")
 REGRAS = [(re.compile(rx, re.I), nome) for rx,nome in json.loads(
     (PASTA/"openmouse.json").read_text(encoding="utf8"))]
 LOCAIS = {"25a7:fa7e":"m719.webp", "373b:11cb":"n9.png"}
+
+
+@lru_cache(maxsize=64)
+def ilustracao(id, versao):
+    registro = base.registro(id)
+    imagem = registro and registro["imagem"]
+    if not imagem:
+        return QPixmap()
+    try:
+        bruto = (base64.b64decode(imagem["dados"], validate=True) if "dados" in imagem
+                 else (PASTA/"database"/imagem["arquivo"]).read_bytes())
+    except (OSError, ValueError):
+        return QPixmap()
+    if sha256(bruto).hexdigest() != imagem["sha256"]:
+        return QPixmap()
+    from PySide6.QtCore import Qt
+    foto = QPixmap()
+    if not foto.loadFromData(bruto, "PNG" if "dados" in imagem else "SVG"):
+        return QPixmap()
+    return foto.scaled(512,512,Qt.KeepAspectRatio,Qt.SmoothTransformation)
 
 
 def candidatos(nome):
@@ -69,6 +92,11 @@ class Fotos(QObject):
             if foto.load(str(pessoal)):
                 return foto,False
         id = id.split("-")[0]
+        cadastro = base.registro(id)
+        if cadastro and cadastro.get("imagem"):
+            if tipo not in (None,cadastro["tipo"]) or not corresponde(cadastro,nome):
+                return QPixmap(),False
+            return ilustracao(id,base.obter()["versao"]),False
         if tipo in (None, "headset") and re.search(r"\batk\s+n9\s*pro\b",nome,re.I):
             return QPixmap(str(PASTA/"n9.png")),False
         if id in LOCAIS and tipo in (None, "mouse" if id=="25a7:fa7e" else "headset"):
@@ -76,7 +104,13 @@ class Fotos(QObject):
             if not local.isNull():
                 return local,id=="25a7:fa7e"
         if id and nome and tipo in (None, "mouse"):
-            for arquivo in candidatos(nome) or candidatos(self.modelos.get(id,"")):
+            modelo = nome.strip()
+            if modelo.casefold() in ("mouse","usb mouse","hid mouse",""):
+                modelo = self.modelos.get(id,"")
+            for arquivo in candidatos(modelo):
+                stem = normalizar(Path(arquivo).stem)
+                if normalizar(modelo) not in (stem,normalizar(Path(arquivo).stem.partition("-")[2])):
+                    continue
                 caminho = self.cache/arquivo
                 if caminho.is_file():
                     foto = QPixmap(str(caminho))
@@ -94,6 +128,8 @@ class Fotos(QObject):
         pedido = QNetworkRequest(QUrl("https://img.openmouse.app/"+arquivo))
         pedido.setTransferTimeout(6000)
         resposta = self.rede.get(pedido)
+        resposta.downloadProgress.connect(lambda tamanho,total: resposta.abort()
+                                          if max(tamanho,total)>8_000_000 else None)
         def concluir():
             self.pendentes.discard(arquivo)
             dados = resposta.readAll()

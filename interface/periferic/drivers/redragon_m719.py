@@ -38,7 +38,7 @@ def consultar(canal, estado, eventos):
     p = canal.trocar(4, evento=receber)
     if not (p[4] or p[5] or p[6]):
         raise ValueError("O receptor não informou a bateria.")
-    bateria(estado, (p[5] & 127) * 10, cabo or bool(p[6] or p[5] & 128))
+    bateria(estado, (p[5] & 127) * 10, bool(p[6] or p[5] & 128))
     for ev in eventos:
         if ev.tipo == "estagio_dpi":
             estado.estagio_ativo = ev.dados["estagio"]

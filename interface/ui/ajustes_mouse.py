@@ -66,12 +66,19 @@ class Luz(Painel):
         self.previa = False
         self.pg = pagina
         self.assinatura = None
+        self.modelo = None
+        if not teclado and getattr(getattr(pagina,"info",None),"tipo",None)=="mouse":
+            from .mouse3d import Mouse3D
+            self.modelo = Mouse3D(pagina.info.id,iluminacao=True)
+            self.lay.addWidget(self.modelo)
         self.efeitos = QVBoxLayout()
         self.lay.addLayout(self.efeitos)
         self.aviso = self.add(rotulo("Somente prévia. O driver deste dispositivo ainda não oferece controle RGB.", "meta", True))
         self.aviso.hide()
         self.paleta = self.add(Paleta())
+        self.paleta.setToolTip('Clique ou arraste para ajustar a saturação e a luminosidade da cor.')
         self.matiz = self.add(QSlider(Qt.Horizontal))
+        self.matiz.setToolTip('Escolha o tom da iluminação antes de ajustar a cor na paleta.')
         self.matiz.setFixedWidth(320)
         self.matiz.setRange(0,359)
         self.matiz.setStyleSheet("QSlider::groove:horizontal{height:12px;border-radius:4px;background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 red,stop:.167 yellow,stop:.333 lime,stop:.5 cyan,stop:.667 blue,stop:.833 magenta,stop:1 red);} QSlider::sub-page:horizontal{background:transparent;} QSlider::handle:horizontal{width:6px;border:2px solid white;background:transparent;margin:-3px 0;}")
@@ -81,6 +88,7 @@ class Luz(Painel):
         self.amostra = QLabel()
         self.amostra.setFixedSize(32,32)
         self.hex = QLineEdit()
+        self.hex.setToolTip('Digite a cor em formato hexadecimal, por exemplo #00FF80.')
         self.hex.setMaxLength(7)
         self.hex.setFixedWidth(112)
         self.hex.setStyleSheet("background:#101114;color:white;border-radius:5px;padding:7px;")
@@ -105,6 +113,11 @@ class Luz(Painel):
         self.hex.setText(cor)
         self.amostra.setStyleSheet(f"background:{cor};border-radius:6px;")
         self.cor = cor
+        self.prever()
+
+    def prever(self):
+        if self.modelo and hasattr(self,"cor") and hasattr(self,"modo"):
+            self.modelo.iluminar(self.cor,self.modo,getattr(self,"brilho",100))
 
     def digitar(self):
         cor = self.hex.text().strip()
@@ -123,6 +136,7 @@ class Luz(Painel):
 
     def efeito(self,modo):
         self.modo = modo
+        self.prever()
         self.br.setEnabled(modo!="Off")
         for w in (self.paleta,self.matiz,self.hex,self.amostra):
             w.setVisible(modo in self.coloridos)
@@ -134,6 +148,7 @@ class Luz(Painel):
         ok = bool(e.luz.get("modes") and e.luz.get("levels"))
         self.setVisible(ok)
         self.setEnabled(editar)
+        self.setToolTip("O modelo não confirmou controle de iluminação." if previa else "")
         assinatura = (e.id,str(e.luz),e.cor,previa)
         if not ok or assinatura == self.assinatura:
             return
@@ -149,6 +164,7 @@ class Luz(Painel):
         efeitos.mudou.connect(self.efeito)
         self.br = Segmentado([(n,f"{n}%") for n in e.luz["levels"]],self.brilho)
         self.br.mudou.connect(lambda valor:setattr(self,"brilho",valor))
+        self.br.mudou.connect(lambda _:self.prever())
         self.br.mudou.connect(self.automatico)
         efeitos.mudou.connect(self.automatico)
         for grupo in (efeitos,self.br):
@@ -225,6 +241,8 @@ class Estagios(Painel):
             self.quantidade.addWidget(rotulo(f"Estágios em uso   {atual} / {e.max_estagios}"),1)
             self.seletor = Segmentado([(1,"Único")]+[(n,str(n)) for n in range(2,e.max_estagios+1)],atual)
             self.quantidade.addWidget(self.seletor)
+            for quantidade, item in self.seletor.botoes.items():
+                item.setToolTip(f"Define a quantidade de estágios no ciclo de DPI para {quantidade}.")
             self.seletor.mudou.connect(self.alterar_quantidade)
         while self.linhas.count():
             w = self.linhas.takeAt(0).widget()
@@ -246,13 +264,16 @@ class Estagios(Painel):
 
     def realcar(self,w,b,ativo):
         b.setChecked(ativo)
-        w.setObjectName("estagioAtivo")
-        w.setStyleSheet("QWidget#estagioAtivo{background:"+tema.ACCENT_SOFT+";border-radius:6px;}" if ativo else "")
+        w.setObjectName("estagioAtivo" if ativo else "estagioNormal")
+        w.setAttribute(Qt.WA_StyledBackground)
+        w.style().unpolish(w)
+        w.style().polish(w)
+        w.update()
 
     def linha(self,e,n,dpi):
         w = QWidget()
         h = QHBoxLayout(w)
-        h.setContentsMargins(0,3,0,3)
+        h.setContentsMargins(10,7,10,7)
         self.linhas.addWidget(w)
         if e.max_estagios:
             incluir = QCheckBox()
@@ -264,7 +285,7 @@ class Estagios(Painel):
         cor = e.cores_dpi[n-1] if n<=len(e.cores_dpi) else None
         amostra = QPushButton()
         amostra.setFixedSize(16,16)
-        amostra.setToolTip("Cor do estágio")
+        amostra.setToolTip(f"Escolha a cor que identifica o estágio {n} de DPI.")
         amostra.setStyleSheet(f"border-radius:8px;background:{cor or '#676b70'};")
         amostra.setEnabled(bool(cor and "cor_estagio" in e.capacidades))
         def escolher():
@@ -274,6 +295,7 @@ class Estagios(Painel):
         amostra.clicked.connect(escolher)
         h.addWidget(amostra)
         numero = QPushButton(str(n),objectName="ficha")
+        numero.setToolTip(f"Ativa o estágio {n} de sensibilidade do mouse.")
         numero.setCheckable(True)
         self.controle_estagios.append((w,numero))
         self.realcar(w,numero,n==e.estagio_ativo)
@@ -287,11 +309,13 @@ class Estagios(Painel):
         h.addWidget(numero)
         opcoes = e.dpi_opcoes or [dpi]
         campo = CampoDpi(opcoes)
-        campo.setStyleSheet("background:#101114;color:white;border-radius:4px;padding:6px;")
+        campo.setToolTip(f"Digite o DPI do estágio {n} ou use as setas para percorrer os valores suportados.")
+        campo.setAlignment(Qt.AlignCenter)
         campo.setValue(dpi)
         campo.setFixedWidth(92)
         h.addWidget(campo)
         barra = QSlider(Qt.Horizontal)
+        barra.setToolTip(f"Ajusta a sensibilidade do estágio {n}. Um DPI maior move o cursor mais longe para o mesmo movimento.")
         barra.setRange(0,len(opcoes)-1)
         barra.setValue(min(range(len(opcoes)),key=lambda i:abs(opcoes[i]-dpi)))
         h.addWidget(barra,1)
@@ -315,7 +339,7 @@ class Estagios(Painel):
             barra.blockSignals(True)
             barra.setValue(min(range(len(opcoes)),key=lambda i:abs(opcoes[i]-valor)))
             barra.blockSignals(False)
-            campo.setToolTip("Valor não suportado" if valor not in opcoes else "")
+            campo.setToolTip("Valor não suportado" if valor not in opcoes else f"Ajusta o DPI do estágio {n}.")
         campo.valueChanged.connect(ajustar)
         barra.valueChanged.connect(lambda i:campo.setValue(opcoes[i]))
         campo.setKeyboardTracking(False)
@@ -382,7 +406,7 @@ class Frequencias(Segmentado):
         super().__init__(opcoes,atual,altura=76)
         for i,(hz,b) in enumerate(self.botoes.items()):
             b.setText(f"{hz//1000}K" if hz%1000==0 else str(hz))
-            b.setToolTip(f"{hz} Hz")
+            b.setToolTip(f"Define até {hz} envios de posição por segundo. Frequências mais altas podem consumir mais bateria.")
             b.setFixedSize(76,66)
             b.setStyleSheet("QPushButton#chave{padding:30px 2px 0;}")
             faixa = QLabel(b)
