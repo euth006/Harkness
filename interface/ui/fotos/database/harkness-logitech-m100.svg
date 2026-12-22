@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="310" viewBox="0 0 200 310" stroke-linejoin="round" stroke-linecap="round">
+<rect x="97.5" y="0" width="5" height="34" rx="2" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="95" y="16" width="10" height="18" rx="3" fill="#babdb6" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M100 30C84.1 30 64.1 29 52.4 38C40.7 47 32.8 65.3 30 84C27.2 102.7 36.5 129 35.6 150C34.7 171 23.5 190.3 24.4 210C25.3 229.7 28.6 255 41.2 268C53.8 281 80.4 288 100 288C119.6 288 146.2 281 158.8 268C171.4 255 174.7 229.7 175.6 210C176.5 190.3 165.3 171 164.4 150C163.5 129 172.8 102.7 170 84C167.2 65.3 159.3 47 147.6 38C135.9 29 115.9 30 100 30Z" fill="#eeeeec" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M100 31C100 34.8 100 44.2 100 48" fill="none" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M100 98C100 107.3 100 130.7 100 140" fill="none" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M34.2 146C48.8 144.7 78.1 140 100 140C121.9 140 151.2 144.7 165.8 146" fill="none" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="89" y="49" width="22" height="46" rx="11" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="93" y="53" width="14" height="38" rx="5.8" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="95" y="58.8" width="10" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="95" y="65.2" width="10" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="95" y="71.5" width="10" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="95" y="77.8" width="10" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="95" y="84.2" width="10" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<path d="M30 156C33.3 151 42.6 166.3 44 176C45.9 189.3 43.5 226 41.2 236C40.2 240.4 32.2 239.9 30 236C27.2 231 24.4 218.2 24.4 206C24.4 192.7 26.7 161 30 156Z" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M170 156C166.7 151 157.4 166.3 156 176C154.1 189.3 156.5 226 158.8 236C159.8 240.4 167.8 239.9 170 236C172.8 231 175.6 218.2 175.6 206C175.6 192.7 173.3 161 170 156Z" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M52.4 270C63 271.8 84.1 278 100 278C115.9 278 137 271.8 147.6 270" fill="none" stroke="#babdb6" stroke-width="1.2"/>
+</svg>

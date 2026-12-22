@@ -11,17 +11,20 @@ from . import bateria
 # As assinaturas de protocolo são fixas no aplicativo e não vêm do pacote de dados.
 ARCTIS = (0xff43,0x202,5,r"\barctis\s+7(?:\s+2019)?(?:\s+edition)?\s*$")
 CLOUD = (0xff90,0x303,0,r"\bcloud\s+(?:ii|2)\s+wireless\b")
-MODELOS = {
-    "1038:1260": ARCTIS, "1038:12ad": ARCTIS,
-    "03f0:0696": CLOUD, "03f0:018b": CLOUD,
-    "3142:00c3": (0xff90,1,None,r"\bHT6\b"),
-}
+ASSINATURAS = {"arctis7": ARCTIS, "cloud2": CLOUD, "ht6": (0xff90,1,None,r"\bHT6\b")}
+FAMILIA = {"1038:1260": "arctis7", "1038:12ad": "arctis7",
+           "03f0:0696": "cloud2", "03f0:018b": "cloud2", "3142:00c3": "ht6"}
+MODELOS = {pid: ASSINATURAS[f] for pid, f in FAMILIA.items()}
 
 
-def canal(pid, itens):
-    if pid not in MODELOS:
+def assinatura(pid, familia=None):
+    return ASSINATURAS.get(FAMILIA.get(pid) or familia)
+
+
+def canal(pid, itens, familia=None):
+    if not assinatura(pid, familia):
         return
-    pagina,uso,numero,nome = MODELOS[pid]
+    pagina,uso,numero,nome = assinatura(pid, familia)
     portas = {i["path"] for i in itens if i.get("path") and
               (i.get("usage_page"),i.get("usage")) == (pagina,uso)
               and (numero is None or i.get("interface_number")==numero)
@@ -64,18 +67,18 @@ def ht6(dev, estado):
     raise OSError("HT6 sem resposta de bateria.")
 
 
-def consultar(hid, pid, caminho, estado):
+def consultar(hid, pid, caminho, estado, familia=None):
     dev = hid.device()
     try:
         dev.open_path(caminho)
-        if MODELOS[pid] == ARCTIS:
+        if assinatura(pid, familia) == ARCTIS:
             enviar(dev,b"\x06\x18")
             resposta = bytes(dev.read(8,350))
             if len(resposta)!=8 or resposta[2]>100:
                 raise OSError("Resposta de bateria ausente ou inválida.")
             estado.bateria_percent = resposta[2]
             estado.fonte_bateria = "SteelSeries Arctis 7 · HID"
-        elif MODELOS[pid] == CLOUD:
+        elif assinatura(pid, familia) == CLOUD:
             nivel = cloud(dev,2)
             carga = cloud(dev,3)
             if carga[4] not in (0,1):

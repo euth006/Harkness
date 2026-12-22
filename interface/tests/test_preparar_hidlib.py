@@ -1,0 +1,94 @@
+import importlib.util
+import json
+import os
+from pathlib import Path
+import unittest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+ARQUIVO = Path(__file__).resolve().parents[2] / "tools/preparar_hidlib.py"
+spec = importlib.util.spec_from_file_location("preparar_hidlib", ARQUIVO)
+p = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(p)
+
+
+class Pastas(unittest.TestCase):
+    def test_nome_legivel_do_modelo(self):
+        for marca, modelo, pasta in (
+                ("Redragon", "M719RGB-PRO", "Redragon M719RGB-PRO"),
+                ("Logitech", "M585/M590", "Logitech M585-M590"),
+                ("AULA", "SC580 / SC580X", "AULA SC580 - SC580X")):
+            self.assertEqual(p.nome_pasta(marca, modelo), pasta)
+
+
+class AparelhosReais(unittest.TestCase):
+    """Descritores lidos dos aparelhos em 22/12/2026."""
+    COMPX = "2.4g wireless receiver"
+    TECLADO = frozenset([(1, 2), (1, 6), (1, 128), (12, 1), (0xff01, 0), (0xff02, 2)])
+    M719 = TECLADO | {(0xff03, 0), (0xff04, 2)}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = p.QApplication.instance() or p.QApplication([])
+        db = json.loads(p.base.EMBUTIDA.read_bytes())
+        pids = ("25a7:fa7e", "25a7:fab0", "373b:11ca", "373b:11cb")
+        db["dispositivos"] = {k: db["dispositivos"][k] for k in pids}
+        todos = p.gerar(db)
+        cls.arquivos = {k: v for k, v in todos.items() if k.endswith(".json")}
+        cls.imagens = {k for k in todos if k.endswith(".png")}
+        cls.tabela = p.c.indice(cls.arquivos["index.json"])[1]
+
+    def pasta(self, pid, tipo, conexao, interfaces, nome):
+        par = p.c.escolher(self.tabela, p.c.Alvo(pid, tipo, conexao, frozenset(interfaces), frozenset([nome]), ""))
+        return par and par[0]["pasta"]
+
+    def test_m719_pelo_receptor(self):
+        self.assertEqual(self.pasta("25a7:fa7e", "mouse", "sem_fio", self.M719, self.COMPX),
+                         "Redragon M719RGB-PRO")
+
+    def test_so_o_receptor_do_m719_tem_leitura_confirmada(self):
+        for caminho, dados in self.arquivos.items():
+            for v in json.loads(dados).get("variantes", ()):
+                confirmada = v["identificacao"]["pid"] == "25a7:fa7e"
+                self.assertEqual("leituras" in v, confirmada, caminho)
+                self.assertEqual(v["recursos"]["bateria"], "suportada" if confirmada else "desconhecida")
+
+    def test_m719_e_n9_pro_tem_desenho_proprio(self):
+        fichas = [q for q in map(json.loads, self.arquivos.values()) if "imagem" in q]
+        self.assertEqual({q["modelo"]: q["imagem"]["origem"].rsplit("/", 1)[1] for q in fichas},
+                         {"M719RGB-PRO": "harkness-redragon-m719rgb-pro.svg", "N9 PRO": "harkness-atk-n9-pro.svg"})
+        self.assertEqual({f"images/{q['imagem']['sha256']}.png" for q in fichas}, self.imagens)
+
+    def test_ficha_informa_as_conexoes(self):
+        conexoes = {q["modelo"]: q["conexoes"] for q in map(json.loads, self.arquivos.values()) if "conexoes" in q}
+        self.assertEqual(conexoes, {"M719RGB-PRO": ["usb", "sem_fio"], "N9 PRO": ["p2", "sem_fio", "bluetooth"]})
+
+    def test_receptor_do_teclado_nao_vira_m719(self):
+        self.assertIsNone(self.pasta("25a7:fa70", "teclado", "sem_fio", self.TECLADO, self.COMPX))
+        self.assertIsNone(self.pasta("25a7:fa7e", "mouse", "sem_fio", self.TECLADO, self.COMPX))
+
+    def test_n9_pro_com_e_sem_fio(self):
+        self.assertEqual(self.pasta("373b:11ca", "headset", "com_fio", [(12, 1)], "atk n9 pro"), "ATK N9 PRO")
+        self.assertEqual(self.pasta("373b:11cb", "headset", "sem_fio", [(12, 1), (0xff02, 2)], "atk n9 pro dongle"),
+                         "ATK N9 PRO")
+
+
+class Paginas(unittest.TestCase):
+    def test_pagina_do_modelo_mostra_foto_conexao_e_credito(self):
+        db = json.loads(p.base.EMBUTIDA.read_bytes())
+        db["dispositivos"] = {k: db["dispositivos"][k] for k in ("046d:4082", "046d:b023", "373b:1154", "373b:1155")}
+        app = p.QApplication.instance() or p.QApplication([])
+        antes, p.base.ATIVA = p.base.ATIVA, db
+        self.addCleanup(setattr, p.base, "ATIVA", antes)
+        p.ilustracao.cache_clear()
+        arquivos = p.gerar(db)
+        paginas = {k: v.decode() for k, v in p.paginas(arquivos).items()}
+        mouse = paginas["profiles/Logitech MX Master 3/README.md"]
+        imagem = next(k for k in arquivos if k.startswith("images/"))
+        self.assertIn(f"../../{imagem}", mouse)
+        self.assertIn("**Conexão:** Híbrido: sem fio e Bluetooth", mouse)
+        self.assertIn("GPL-2.0", mouse)
+        self.assertIn("046D:4082", mouse)
+        sem = paginas["profiles/ATK Zero/README.md"]
+        self.assertNotIn("<img", sem)
+        self.assertIn("ainda não tem imagem", sem)
+        self.assertTrue(all(p.PERMITIDO.fullmatch(k) for k in paginas))

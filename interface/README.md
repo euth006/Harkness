@@ -1,6 +1,6 @@
-# OpenPeriferic (interface)
+# Harkness (interface)
 
-Interface em PySide6, no visual do OpenMouse (tema Emerald). Obra derivada do OpenMouse,
+Interface em PySide6, com tema próprio em grafite e laranja. Obra derivada do OpenMouse,
 licenciada sob a GNU AGPL-3.0; a fonte DM Sans usa a SIL OFL 1.1 (veja fonts/).
 
 ## Rodar
@@ -13,7 +13,7 @@ licenciada sob a GNU AGPL-3.0; a fonte DM Sans usa a SIL OFL 1.1 (veja fonts/).
 ## Estrutura
     main.py            entrada: fonte, tema, escolhe o backend
     contrato.py        dados e interface Backend
-    ui/tema.py         tokens do OpenMouse convertidos para Qt
+    ui/tema.py         cores e estilos do tema único
     ui/widgets.py      painel, figura, bateria, segmentado, fichas, campo ASCII, gráfico
     ui/paginas.py      início, página do dispositivo, configurações
     ui/janela.py       barra lateral, bandeja, atualização em segundo plano, alertas

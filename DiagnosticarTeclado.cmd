@@ -3,13 +3,13 @@ setlocal
 cd /d "%~dp0interface" || exit /b 1
 set "python=..\.venv\Scripts\python.exe"
 if not exist "%python%" (
-    echo Ambiente Python do OpenPeriferic nao encontrado.
+    echo Ambiente Python do Harkness nao encontrado.
     pause
     exit /b 1
 )
 :consultar
 echo.
-echo Bateria dos teclados conectados - OpenPeriferic
+echo Bateria dos teclados conectados - Harkness
 echo null indica que nao houve leitura. Nao equivale a 0%%.
 echo Diagnostico local v2 - inclui relatorios curtos de 6 e 8 bytes, sem gravar no aparelho.
 "%python%" -m periferic.cli teclados --diagnostico

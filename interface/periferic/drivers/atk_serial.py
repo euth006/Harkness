@@ -62,7 +62,8 @@ def consultar(porta, estado):
         exigir(api.SetCommState(h, dcb))
         exigir(api.SetCommTimeouts(h, (c.c_uint32*5)(100,0,1500,0,500)))
         n = c.c_uint32()
-        def comando(p):
+        def comando(p, repetir=True):
+            api.PurgeComm(h,0x0C)
             exigir(api.WriteFile(h,p,len(p),c.byref(n),None))
             if n.value!=len(p):
                 raise OSError("Consulta serial incompleta.")
@@ -70,6 +71,8 @@ def consultar(porta, estado):
             exigir(api.ReadFile(h,buf,64,c.byref(n),None))
             r=buf.raw[:n.value]
             if len(r)<5 or not 4<=r[0]<=63 or len(r)<=r[0] or r[1:3]!=p[1:3]:
+                if repetir:  # Depois de uma pausa, a primeira resposta pode ser de outra consulta.
+                    return comando(p, False)
                 raise ValueError("Resposta serial não corresponde à consulta.")
             return r
         status=comando(STATUS)

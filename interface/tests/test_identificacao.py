@@ -11,6 +11,7 @@ from periferic.backend import BackendHid
 from periferic.inventario import generico
 from ui.som import Som
 from ui.produto import Produto
+from ui.silhuetas import quadro, silhueta
 
 
 class Identificacao(unittest.TestCase):
@@ -66,6 +67,25 @@ class Identificacao(unittest.TestCase):
         outro = Produto("0001:0002", tipo="teclado", nome="Modelo desconhecido")
         self.assertTrue(outro.svg.isValid())
         self.assertNotEqual(produto.svg.defaultSize(), outro.svg.defaultSize())
+        self.assertFalse(produto.silhueta)
+        self.assertFalse(Produto("").silhueta)
+
+    def test_silhueta_por_tipo(self):
+        """Sem foto do modelo, cada tipo lido do Windows ganha a própria silhueta com "?"."""
+        desenhos = set()
+        for tipo in ("mouse","teclado","microfone","headset","controle","outro"):
+            for mini in (False,True):
+                p = Produto("0001:0002", mini, tipo, "Modelo desconhecido")
+                self.assertTrue(p.silhueta and p.foto.isNull() and p.svg.isValid(), tipo)
+            desenhos.add(silhueta(tipo))
+            self.assertFalse(quadro(tipo,120).isNull())
+            self.assertEqual(max(quadro(tipo,120).size().toTuple()),120)
+        self.assertEqual(len(desenhos),6)
+        self.assertEqual(silhueta("fone"),silhueta("headset"))
+        self.assertEqual(silhueta("tipo novo"),silhueta("outro"))
+        info = generico("0001:0002",[dict(product_string="",usage_page=1,usage=2)])
+        self.assertEqual(Produto(info.id,tipo=info.tipo).svg.defaultSize(),
+                         Produto("0001:0003",tipo="mouse").svg.defaultSize())
 
     def test_associacao(self):
         info = generico("0001:0002",[dict(product_string="Headset Z")])

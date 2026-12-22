@@ -26,6 +26,15 @@ class Atualizacoes(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.consultar(assets=[dict(state="uploaded",browser_download_url="https://example.org/x.exe")])
 
+    def test_nome_antigo_do_repositorio(self):
+        # O repositório mudou de nome, e o GitHub passa a informar os arquivos no endereço novo.
+        with a.tempfile.TemporaryDirectory() as pasta, patch.object(a, "__file__", str(a.Path(pasta)/"atualizacao.py")):
+            for gravado in "euth006/OpenPeriferic", "euth006/Harkness":
+                (a.Path(pasta)/"versao.json").write_text(json.dumps(dict(versao="1.0.9", repositorio=gravado)))
+                self.assertEqual(a.origem(), ("euth006/Harkness", "1.0.9"))
+            (a.Path(pasta)/"versao.json").unlink()
+            self.assertEqual(a.origem()[0], "euth006/Harkness")
+
     def test_offline(self):
         with patch.object(a, "origem", return_value=("teste/OpenPeriferic","1.0.1")), patch.object(a, "urlopen",side_effect=TimeoutError):
             self.assertIsNone(a.verificar()[0])
@@ -52,7 +61,7 @@ class Instalacao(unittest.TestCase):
             pasta = a.Path(raiz)/"versoes"/"1.0.2"
             meta = pasta/"_internal"/"periferic"/"versao.json"
             meta.parent.mkdir(parents=True)
-            meta.write_text(json.dumps(dict(versao="1.0.2",repositorio=a.origem()[0])))
+            meta.write_text(json.dumps(dict(versao="1.0.2",repositorio="euth006/OpenPeriferic")))
             exe = pasta/"OpenPeriferic.exe"
             exe.touch()
             fases = []

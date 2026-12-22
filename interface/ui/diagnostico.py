@@ -1,6 +1,7 @@
 from dataclasses import asdict
 import json
 from PySide6.QtWidgets import QApplication,QPushButton,QPlainTextEdit,QHBoxLayout
+from .icones import icone
 from .widgets import Painel,rotulo
 
 
@@ -11,7 +12,7 @@ class Tecnico(Painel):
         self.m=pg.janela.monitor
         self.ultimo=self.add(rotulo("",wrap=True))
         self.log=self.bloco("Leituras e comandos")
-        self.bruto=self.bloco("Snapshot bruto")
+        self.bruto=self.bloco("Dados completos da leitura")
         h=QHBoxLayout()
         self.lay.addLayout(h)
         for t,fn in [("Copiar",self.copiar),("Limpar leituras",self.limpar),
@@ -19,10 +20,13 @@ class Tecnico(Painel):
             b=QPushButton(t,objectName="btn")
             b.clicked.connect(fn)
             h.addWidget(b)
+        h.addStretch()
         self.registros()
 
     def bloco(self,nome):
-        b=self.add(QPushButton(nome,objectName="btn",checkable=True))
+        b=self.add(QPushButton(nome,objectName="ligacao",checkable=True))
+        b.setIcon(icone("expandir",16))
+        b.toggled.connect(lambda v:b.setIcon(icone("baixo" if v else "expandir",16)))
         campo=self.add(QPlainTextEdit())
         campo.setReadOnly(True)
         campo.setFixedHeight(190)
@@ -51,7 +55,7 @@ class Tecnico(Painel):
             if i.id=="25a7:fa7e" and getattr(backend,"_sessao",None):
                 from periferic.controle import MODULO
                 try:
-                    dados["protocolo"]="@openmouse/protocol "+json.loads((MODULO/"package.json").read_text("utf8"))["version"]
+                    dados["protocolo"]="Protocolo HID "+json.loads((MODULO/"package.json").read_text("utf8"))["version"]
                 except (OSError,KeyError,ValueError):
                     pass
         return dados

@@ -7,7 +7,9 @@ from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QComboBox,QPushBu
                                QInputDialog,QColorDialog,QCheckBox)
 from periferic.controles import Leitor,listar,zona,PS,BOTOES,DIRECOES
 from periferic.remapeamento import CODIGOS
-from .widgets import Painel,rotulo
+from .icones import BotaoIcone
+from .inicio import topo
+from .widgets import Painel,Vazio,rotulo
 from . import tema
 
 
@@ -24,10 +26,10 @@ class Analogicos(QWidget):
         for n,(x,y) in enumerate(self.pontos):
             a,b = self.width()*(1+2*n)//4,69
             p.setPen(QPen(QColor(tema.TEXT3),1))
-            p.setBrush(QColor(tema.POCO))
+            p.setBrush(QColor(0,0,0,72))
             p.drawEllipse(a-60,b-60,120,120)
             z = int(60*self.zona)
-            p.setBrush(QColor(tema.SOLID2))
+            p.setBrush(QColor(255,255,255,26))
             p.drawEllipse(a-z,b-z,2*z,2*z)
             p.setBrush(QColor(tema.ACCENT))
             p.drawEllipse(a+round(x*55)-6,b-round(y*55)-6,12,12)
@@ -51,7 +53,10 @@ class Controles(QWidget):
         self.motor = QTimer(self,singleShot=True)
         self.motor.timeout.connect(lambda:self.vibrar(0))
         v = QVBoxLayout(self)
-        v.addWidget(rotulo("Controles","titulo"))
+        v.setContentsMargins(0,0,0,0)
+        v.setSpacing(16)
+        v.addLayout(topo("Controles","Teste botões, analógicos e vibração, e crie atalhos de teclado.",
+                         BotaoIcone("Atualizar","girar","btn","volta",self.buscar))[0])
         h = QHBoxLayout()
         v.addLayout(h)
         self.lista = QComboBox()
@@ -63,9 +68,11 @@ class Controles(QWidget):
             b.clicked.connect(fn)
             h.addWidget(b)
             return b
-        botao(h,"Atualizar",self.buscar)
         self.status = rotulo("",wrap=True)
         v.addWidget(self.status)
+        self.vazio = Painel()
+        self.vazio.add(Vazio("controle","Nenhum controle encontrado","Conecte um controle Xbox ou PlayStation por cabo ou sem fio. Ele aparece aqui em alguns segundos."))
+        v.addWidget(self.vazio)
         self.p = p = Painel("Teste de botões e analógicos")
         v.addWidget(p)
         self.dados = p.add(rotulo("Aguardando leitura","valor",True))
@@ -112,8 +119,6 @@ class Controles(QWidget):
         self.b.activated.connect(self.mapear)
         h.addWidget(self.a,1)
         h.addWidget(self.b,1)
-        for caixa in (self.a,self.b,self.perfil,self.lista,self.gatilho):
-            caixa.setStyleSheet("background:#1b1e21;color:#eef0f2;padding:6px;border-radius:5px;")
         self.ativar = QCheckBox("Enviar teclas ao Windows")
         self.ativar.toggled.connect(self.soltar)
         h.addWidget(self.ativar)
@@ -155,8 +160,11 @@ class Controles(QWidget):
     def abrir(self):
         self.parar()
         self.p.hide()
-        self.status.setText("Nenhum controle acessível por XInput ou HID Sony. Conecte e clique em Atualizar.")
         item = self.lista.currentData()
+        self.vazio.setHidden(bool(item))
+        self.lista.setVisible(bool(item))
+        self.status.setVisible(bool(item))
+        self.status.setText("" if item else "Nenhum controle acessível por XInput ou HID Sony. Conecte e clique em Atualizar.")
         if not item:
             return
         try:

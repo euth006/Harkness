@@ -10,6 +10,11 @@ MARCAS = {0x046d:"Logitech",0x1532:"Razer",0x1038:"SteelSeries",0x1b1c:"Corsair"
           0x0300:"Ajazz",0x1377:"Sennheiser",0x24ae:"Rapoo",0x2dc8:"8BitDo",0x1462:"MSI",
           0x3434:"Keychron",0x1e7d:"ROCCAT",0x31e3:"Glorious"}
 
+# Fabricantes que usam o próprio VID: o VID/PID já define o produto. Os demais VIDs são de
+# chips vendidos a várias marcas ou não têm registro, então dependem do nome ou do canal.
+PROPRIAS = frozenset({0x046d,0x1532,0x1038,0x1b1c,0x054c,0x045e,0x0b05,0x03f0,0x413c,0x17ef,0x05ac,
+                      0x0951,0x2516,0x1395,0x24ae,0x2dc8,0x3434,0x1e7d})
+
 # Famílias com interfaces auxiliares de mouse ou teclado. A marca e o nome
 # precisam concordar. Esta classificação nunca habilita escrita no dispositivo.
 FAMILIAS = {
@@ -61,6 +66,21 @@ def corresponde(d, nome):
     return bool(chave) and chave == normalizar(d["modelo"]).removeprefix(marca)
 
 
+# Critérios que confirmam o registro mesmo com outro nome no Windows.
+POR_MARCA, POR_VIA = CONFIRMADOS = ("VID/PID da própria marca", "VID/PID e canal VIA")
+
+
+def propria(pid):
+    return int(pid[:4], 16) in PROPRIAS
+
+
+def confirmado(pid, d, itens):
+    """O registro vale para este aparelho mesmo que o Windows mostre outro nome."""
+    from .ligacao import VIA
+    return propria(pid) or d["protocolo"] == "VIA" and any(
+        (i.get("usage_page"), i.get("usage")) == VIA for i in itens)
+
+
 def classificar(info, itens, dedicado=False):
     from .inventario import GENERICO
     from .base import registro
@@ -76,22 +96,25 @@ def classificar(info, itens, dedicado=False):
     if not d:
         return
     exato = any(corresponde(d,n) for n in especificos)
+    certo = exato or confirmado(info.vid_pid, d, itens)
     uso = {"mouse":2,"teclado":6}.get(d["tipo"])
     if (uso and uso not in usos and usos.intersection({2,4,5,6})) or (
-            d["tipo"] != info.tipo and info.tipo != "outro" and not exato and
+            d["tipo"] != info.tipo and info.tipo != "outro" and not certo and
             not (uso in usos and {2,6} <= usos and not especificos)):
         info.conflitos = ("Categoria do cadastro diverge dos descritores HID.",)
         info.confianca = "baixa"
         return
-    if not exato and (especificos or info.vid in (0x258a,0x04d9,0x25a7)):
+    if not certo and (especificos or info.vid in (0x258a,0x04d9,0x25a7)):
         return
-    if not exato and not (uso and uso in usos):
+    if not certo and not (uso and uso in usos):
         return
     info.tipo = d["tipo"]
-    info.nome = d["modelo"]
+    if exato or not especificos:
+        info.nome = d["modelo"]
     info.marca = "" if info.nome.casefold().startswith(d["marca"].casefold()) else d["marca"]
     info.confianca = "alta" if exato else "média"
-    info.criterio = "VID/PID e nome exato" if exato else "VID/PID e categoria HID"
+    info.criterio = ("VID/PID e nome exato" if exato else POR_MARCA if propria(info.vid_pid)
+                     else POR_VIA if certo else "VID/PID e categoria HID")
 
 
 def suporte(info, estado=None):
@@ -101,7 +124,7 @@ def suporte(info, estado=None):
         return "🟠 Experimental"
     if estado and not estado.online and estado.avisos and not estado.capacidades:
         return "🔴 Incompatível" if any("protocolo incompatível" in a.casefold() for a in estado.avisos) else "🟠 Experimental"
-    if info.driver != "universal" or info.vid_pid in ("25a7:fa7e","373b:11cb") or (
+    if info.driver != "HarknessU" or info.vid_pid in ("25a7:fa7e","373b:11cb","373b:11ca") or (
             estado and (estado.fonte_bateria or "").startswith(("Logitech","SteelSeries","FIFINE","HyperX"))):
         return "🟠 Experimental"
     if estado and estado.capacidades:

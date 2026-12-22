@@ -2,9 +2,9 @@
 
 ## Candidatura
 
-Confira os [requisitos da Fundação](https://signpath.org/terms) e preencha a [solicitação](https://signpath.org/apply.html) com um contato real do mantenedor. Informe o [repositório](https://github.com/euth006/OpenPeriferic), a licença AGPL-3.0 e as [versões distribuídas](https://github.com/euth006/OpenPeriferic/releases). Descreva apenas o uso e a reputação comprováveis do projeto.
+Confira os [requisitos da Fundação](https://signpath.org/terms) e preencha a [solicitação](https://signpath.org/apply.html) com um contato real do mantenedor. Informe o [repositório](https://github.com/euth006/Harkness), a licença AGPL-3.0 e as [versões distribuídas](https://github.com/euth006/Harkness/releases). Descreva apenas o uso e a reputação comprováveis do projeto.
 
-> OpenPeriferic is an open-source Windows desktop application for managing peripherals. It provides device detection, battery monitoring, input remapping and lighting controls on supported hardware. GitHub Actions builds the Python application with PyInstaller and packages it with Inno Setup. We request signing for OpenPeriferic.exe and OpenPeriferic-Setup.exe.
+> Harkness is an open-source Windows desktop application for managing peripherals. It provides device detection, battery monitoring, input remapping and lighting controls on supported hardware. GitHub Actions builds the Python application with PyInstaller and packages it with Inno Setup. We request signing for OpenPeriferic.exe and OpenPeriferic-Setup.exe.
 
 ## Ativação após aprovação
 

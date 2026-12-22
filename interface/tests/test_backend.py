@@ -102,6 +102,8 @@ class TestesBackend(unittest.TestCase):
         from ui.janela import Janela
         e = EstadoDispositivo(MOUSE, bateria_percent=15)
         mensagens = []
+        from unittest.mock import patch
+        self.enterContext(patch("ui.notificacoes.popup_harkness", side_effect=lambda *a: mensagens.append(a)))
         tela = SimpleNamespace(avisos_ligados=True, limite=20, _avisados=set(),
                                infos=BackendHid(HidFalso()).listar(), estados={MOUSE:e},
                                bandeja=SimpleNamespace(showMessage=lambda *args: mensagens.append(args)),

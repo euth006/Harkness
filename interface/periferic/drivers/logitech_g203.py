@@ -6,7 +6,7 @@ from . import rgb as iluminacao
 PIDS = {"046d:c084": "Prodigy", "046d:c092": "LIGHTSYNC", "046d:c09d": "LIGHTSYNC"}
 
 
-def opcoes(resposta):
+def opcoes(resposta, maximo=8000):
     valores = []
     for pos in range(1, len(resposta)-1, 2):
         n = int.from_bytes(resposta[pos:pos+2], "big")
@@ -16,35 +16,65 @@ def opcoes(resposta):
     if len(valores) == 3 and valores[1] >= 0xe000:
         inicio, passo, fim = valores
         passo &= 0x1fff
-        if passo and 0 < inicio < fim <= 8000 and (fim-inicio) % passo == 0:
+        if passo and 0 < inicio < fim <= maximo and (fim-inicio) % passo == 0:
             return list(range(inicio, fim+1, passo))
-    elif valores and valores == sorted(set(valores)) and valores[-1] <= 8000:
+    elif valores and valores == sorted(set(valores)) and valores[-1] <= maximo:
         return valores
     raise OSError("Lista de DPI inválida ou incompatível.")
 
 
+class Recusado(OSError):
+    """O canal respondeu com um código de erro. É diferente de não responder."""
+    def __init__(self, codigo):
+        super().__init__(f"Dispositivo recusou o comando HID++ ({codigo:02X}).")
+        self.codigo = codigo
+
+
 class Hidpp:
-    def __init__(self, dev, *, bluetooth=False):
+    """`numero` é a posição no receptor. O Windows entrega relatórios curtos em outra coleção (`curto`)."""
+    def __init__(self, dev, *, bluetooth=False, numero=0xff, curto=None):
         self.dev = dev
         self.bluetooth = bluetooth
+        self.numero = numero
+        self.curto = curto
         self.seq = 9
+
+    def _ler(self, limite):
+        while (ms := int((limite-monotonic())*1000)) > 0:
+            r = bytes(self.dev.read(20, max(1, ms) if self.curto is None else 5))
+            if not r and self.curto is not None:
+                r = bytes(self.curto.read(7, 1))
+            if r or self.curto is None:
+                return r
+        return b""
+
+    def registro(self, registro, sub=0, extra=0):
+        """Lê um registro HID++ 1.0. Não existe caminho para gravar registros."""
+        longo = registro > 0xff
+        pedido = bytes([0x10, self.numero, 0x83 if longo else 0x81, registro & 0xff, sub, extra, 0])
+        if self.curto.write(pedido) != 7:
+            raise OSError("Falha ao enviar HID++.")
+        limite = monotonic() + 0.5
+        while r := self._ler(limite):
+            if r[:5] == bytes([0x10, self.numero, 0x8f]) + pedido[2:4]:
+                raise Recusado(r[5])
+            if r[0] in (0x10, 0x11) and r[1:4] == pedido[1:4] and (not longo or r[4] == sub):
+                return r[4:]
+        raise OSError("Sem resposta HID++.")
 
     def pedir(self, indice, funcao, dados=b""):
         self.seq = self.seq % 15 + 1
-        cab = bytes([0x11, 0xff, indice, funcao << 4 | self.seq])
+        cab = bytes([0x11, self.numero, indice, funcao << 4 | self.seq])
         if self.dev.write((cab + dados).ljust(20, b"\0")) != 20:
             raise OSError("Falha ao enviar HID++.")
         limite = monotonic() + 0.35
-        while monotonic() < limite:
-            r = bytes(self.dev.read(20, max(1, int((limite-monotonic())*1000))))
-            if not r:
-                break
+        while r := self._ler(limite):
             if self.bluetooth and len(r) == 20 and r[:2] == b"\x11\x00":
                 r = b"\x11\xff" + r[2:]
             if len(r) == 20 and r[:4] == cab:
                 return r[4:]
-            if len(r) >= 6 and r[:3] == b"\x11\xff\xff" and r[3:5] == cab[2:]:
-                raise OSError(f"Dispositivo recusou o comando HID++ ({r[5]:02X}).")
+            if len(r) >= 6 and r[1] == self.numero and r[3:5] == cab[2:] and (r[0], r[2]) in ((0x11, 0xff), (0x10, 0x8f)):
+                raise Recusado(r[5])
         raise OSError("Sem resposta HID++.")
 
     def indice(self, recurso):

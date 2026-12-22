@@ -14,9 +14,9 @@ class Microfone(QWidget):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.ler)
         v = QVBoxLayout(self)
-        v.addWidget(rotulo("Microfone","titulo"))
-        v.addWidget(rotulo("Teste local. O áudio não é salvo nem enviado a outros aplicativos.",wrap=True))
+        v.setContentsMargins(0,0,0,0)
         p = Painel("Entrada e monitoramento")
+        p.add(rotulo("Teste local. O áudio não é salvo nem enviado a outros aplicativos.",wrap=True))
         v.addWidget(p)
         self.fisicas = []
         self.vinculo = None
@@ -43,7 +43,7 @@ class Microfone(QWidget):
             slider=p.add(QSlider(Qt.Horizontal))
             slider.setToolTip(dica)
             slider.setRange(0,100)
-            slider.valueChanged.connect(lambda v:label.setText(f"{titulo}   ·   {v}%"))
+            slider.valueChanged.connect(lambda v:label.setText(f"{titulo}, {v}%"))
             slider.setValue(padrao)
             return slider
         self.ganho=controle("Nível de entrada do teste",100,"Ajusta o nível captado pelo teste.")
@@ -53,17 +53,23 @@ class Microfone(QWidget):
         self.nivel = p.add(QProgressBar())
         self.nivel.setRange(0,32768)
         self.nivel.setTextVisible(False)
-        self.nivel.setStyleSheet("QProgressBar{background:#101315;border:none;max-height:8px;} QProgressBar::chunk{background:#5dde89;}")
+        self.nivel.setFixedHeight(8)
         self.status = p.add(rotulo("Microfone desligado",wrap=True))
-        self.botao = p.add(QPushButton("Iniciar teste",objectName="primario"))
+        linha = QHBoxLayout()
+        p.lay.addLayout(linha)
+        self.botao = QPushButton("Iniciar teste",objectName="primario")
+        linha.addWidget(self.botao)
         self.botao.setToolTip("Inicia a captura local para testar a voz e o retorno. O áudio não é salvo.")
         self.botao.clicked.connect(self.alternar)
         self.amostra = bytearray()
         self.reproducao = None
-        self.gravar = p.add(QPushButton("Gravar teste de 5 segundos",objectName="btn"))
+        self.gravar = QPushButton("Gravar teste de 5 segundos",objectName="btn")
+        linha.addWidget(self.gravar)
         self.gravar.setToolTip("Grava uma amostra processada somente na memória. Use fones para ouvir.")
         self.gravar.clicked.connect(self.gravar_teste)
-        self.reproduzir = p.add(QPushButton("Ouvir gravação",objectName="btn"))
+        self.reproduzir = QPushButton("Ouvir gravação",objectName="btn")
+        linha.addWidget(self.reproduzir)
+        linha.addStretch()
         self.reproduzir.setToolTip("Reproduz a última amostra na saída padrão.")
         self.reproduzir.setEnabled(False)
         self.reproduzir.clicked.connect(self.ouvir_teste)
@@ -75,8 +81,6 @@ class Microfone(QWidget):
         self.perfil = fx.add(QComboBox())
         self.perfil.setToolTip('Carrega os ajustes de voz salvos para este perfil.')
         self.perfil.addItems(PRESETS.keys())
-        for caixa in (self.entrada,self.perfil):
-            caixa.setStyleSheet("background:#191c20;color:#eef0f2;padding:7px;")
         self.controles = []
         for nome,a,b,unidade in (("Noise gate",-75,-20," dB"),("Compressor",-40,0," dB"),
                                 ("Razão",1,8,":1"),("Graves",-12,12," dB"),("Agudos",-12,12," dB")):
@@ -102,7 +106,8 @@ class Microfone(QWidget):
             valor.setText(str(slider.value())+unidade)
             self.controles.append(slider)
         self.auto = fx.add(QCheckBox("Ganho automático"))
-        salvar = fx.add(QPushButton("Salvar neste perfil",objectName="btn"))
+        salvar = QPushButton("Salvar neste perfil",objectName="btn")
+        fx.lay.addWidget(salvar,0,Qt.AlignLeft)
         salvar.clicked.connect(self.salvar)
         salvar.setEnabled(not j.modo_simulado)
         self.perfil.currentTextChanged.connect(self.carregar)

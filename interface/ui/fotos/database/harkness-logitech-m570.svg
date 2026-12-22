@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="330" viewBox="0 0 250 330" stroke-linejoin="round" stroke-linecap="round">
+<path d="M111 26C121.4 17.3 138 17.3 152 18C166 18.7 184.4 19.7 195.2 30C206 40.3 212.8 60 216.8 80C220.8 100 216.8 126.7 219 150C221.1 173.3 230.8 197.7 229.8 220C228.7 242.3 222.9 268.3 212.5 284C202 299.7 183.3 310.7 167.1 314C150.9 317.3 131.5 312.7 115.3 304C99.1 295.3 83.2 278.7 69.9 262C56.6 245.3 42.6 224.3 35.4 204C28.2 183.7 24.2 158.7 26.7 140C29.2 121.3 40 103.7 50.5 92C60.9 80.3 79.3 81 89.4 70C99.4 59 100.5 34.7 111 26Z" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M113.1 28C121.4 19.3 138.7 19.3 152 20C165.3 20.7 183.1 21.7 193 32C202.9 42.3 208.5 62.3 211.4 82C214.3 101.7 209.1 127 210.3 150C211.6 173 220.8 199.7 219 220C217.2 240.3 209.2 260 199.5 272C189.8 284 172.5 294.3 160.6 292C148.8 289.7 135.1 275 128.2 258C121.4 241 122.5 211.3 119.6 190C116.7 168.7 113.8 149.7 111 130C108.1 110.3 102 89 102.3 72C102.7 55 104.8 36.7 113.1 28Z" fill="#eeeeec" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M155.2 20C155.2 24.4 155.2 35.6 155.2 40" fill="none" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M155.2 100C155.2 108 155.2 128 155.2 136" fill="none" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M112 142C121.6 140.7 138.7 136 155.2 136C171.8 136 198.9 140.7 211.4 142" fill="none" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="143.2" y="42" width="24" height="52" rx="12" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="147.2" y="46" width="16" height="44" rx="6.7" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="149.2" y="52.8" width="12" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="149.2" y="60.2" width="12" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="149.2" y="67.5" width="12" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="149.2" y="74.8" width="12" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="149.2" y="82.2" width="12" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<ellipse cx="67.8" cy="146" rx="35" ry="35" fill="#babdb6" stroke="#babdb6" stroke-width="1.6"/>
+<ellipse cx="67.8" cy="146" rx="29" ry="29" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<ellipse cx="57" cy="134" rx="9" ry="6" fill="#eeeeec" stroke="none" stroke-width="1.6" transform="rotate(-35 57 134)"/>
+<rect x="95.1" y="44" width="9" height="24" rx="4" fill="#ffffff" stroke="#babdb6" stroke-width="1.6" transform="rotate(10 99.6 56)"/>
+<rect x="91.9" y="74" width="9" height="24" rx="4" fill="#ffffff" stroke="#babdb6" stroke-width="1.6" transform="rotate(4 96.4 86)"/>
+<path d="M54.8 212C62.5 218.7 77.1 233.7 89.4 242C101.6 250.3 119.6 257.6 128.2 262" fill="none" stroke="#babdb6" stroke-width="1.2"/>
+</svg>

@@ -1,9 +1,8 @@
 """Preferências locais e troca de perfis. Nenhum envio pela rede."""
 import json
 import base64
-from PySide6.QtCore import QPropertyAnimation
 from PySide6.QtWidgets import (QApplication,QPushButton,QHBoxLayout,QComboBox,
-    QFileDialog,QMessageBox,QPlainTextEdit,QGraphicsOpacityEffect,QLabel)
+    QFileDialog,QMessageBox,QPlainTextEdit,QLabel)
 from periferic.perfis import plano,perfil
 from .widgets import Painel,rotulo,Chave
 
@@ -37,7 +36,7 @@ class Compartilhar(Painel):
         self.importar.clicked.connect(self.revisar)
 
     def atualizar(self):
-        self.e=next((e for e in self.j.estados.values() if e.online and e.dpi_opcoes),None)
+        self.e=next((e for e in self.j.estados.values() if e.online and e.dpi_opcoes and "dpi" in e.capacidades),None)
         self.modelo.setText("Configuração confirmada · "+self.e.id if self.e else "Conecte um mouse com leitura de perfil.")
         self.chave.setPlainText(codificar(self.e) if self.e else "")
         for b in (self.copiar,self.importar):
@@ -86,7 +85,7 @@ class Comportamento(Painel):
         idioma.currentIndexChanged.connect(lambda i:self.traduzir(True))
         from .dicas import PREFERENCIAS
         for k,n,padrao in [("categorizar","Agrupar periféricos por categoria na barra lateral",True),
-                             ("animacoes","Animações",True),("instantaneo","Gravação instantânea",False),
+                             ("animacoes","Animações",True),
                              ("sons","Sons de carga, bateria e erros",False),("avancados","Editores avançados",False),
                              ("experimentais","Controles experimentais",True),
                              ("desenvolvimento","Recursos de desenvolvimento (Beta)",False)]:
@@ -142,18 +141,8 @@ class Comportamento(Painel):
                     w.setText(w.text().replace(t,d[t]))
 
     def pagina(self):
+        # Trocar de página é frequente: a resposta é imediata, sem transição.
         self.traduzir()
-        if not self.j.animacoes:
-            return
-        w=self.j.pilha.currentWidget()
-        efeito=QGraphicsOpacityEffect(w)
-        w.setGraphicsEffect(efeito)
-        a=QPropertyAnimation(efeito,b"opacity",efeito)
-        a.setDuration(135)
-        a.setStartValue(.55)
-        a.setEndValue(1.)
-        a.finished.connect(lambda:w.setGraphicsEffect(None))
-        a.start()
 
     def escolher(self):
         nome,_=QFileDialog.getOpenFileName(self,"Som do evento","","WAV (*.wav)")

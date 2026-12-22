@@ -4,6 +4,7 @@ autodetect.cpp, family_readers.h e darmoshark.cpp. Não tenta famílias em IDs d
 """
 import ctypes as c
 import sys
+from contextlib import contextmanager
 from time import monotonic
 from contrato import Conexao, EstadoBateria
 from . import bateria
@@ -21,49 +22,66 @@ COMPX = {"3554:f58a":False,"3554:f58c":True,"3554:f505":False,"3554:f506":True,
          "3554:fb43":True,"3554:fb44":False,"3554:f55d":False,
          "3554:f5d5":False,"3554:f55e":True}
 AJAZZ = {"363c:ed1c"}
-IDS = BIT.keys() | TELINK.keys() | CB.keys() | COMPX.keys() | AJAZZ
+FAMILIA = {**{pid: "bitmouse-" + b[1] for pid, b in BIT.items()}, **dict.fromkeys(TELINK, "telink"),
+           **dict.fromkeys(CB, "cbmouse"), **dict.fromkeys(COMPX, "compx"), **dict.fromkeys(AJAZZ, "aj200p")}
+IDS = FAMILIA.keys()
+# Coleção e tamanhos dos relatórios, conferidos no Windows antes de qualquer envio.
+CANAIS = {"bitmouse-near": (0xff05,1,64,64,None), "bitmouse-zero": (0xff05,1,64,64,None),
+          "telink": (0x008c,1,33,33,1001), "cbmouse": (0xff02,0,33,33,None),
+          "compx": (0xff02,2,17,17,None), "aj200p": (0xffa0,2,128,128,None)}
 
 
-def descritor(path):
+def atende(pid, familia=None):
+    """A família do aplicativo vale mais que a da ficha. O Telink ainda exige um modelo conhecido."""
+    familia = FAMILIA.get(pid) or familia
+    if familia in CANAIS and (familia != "telink" or pid in TELINK):
+        return familia
+
+
+@contextmanager
+def preparado(path):
+    """(biblioteca HID, descritor do Windows). Não envia nada; o descritor é nulo quando não dá para ler."""
     if sys.platform!="win32":
-        return None
+        yield None,None
+        return
     k=c.WinDLL("kernel32",use_last_error=True)
     k.CreateFileW.restype=c.c_void_p
     if isinstance(path,bytes):
         path=path.decode()
     h=c.c_void_p(k.CreateFileW(path,0,3,None,3,0,None))
-    if h.value==c.c_void_p(-1).value:
-        return None
     hid=c.windll.hid
     dados=c.c_void_p()
+    if h.value==c.c_void_p(-1).value:
+        yield hid,dados
+        return
     try:
-        if hid.HidD_GetPreparsedData(h,c.byref(dados)):
-            caps=(c.c_ushort*32)()
-            if hid.HidP_GetCaps(dados,caps)==0x110000:
-                return caps[1],caps[0],caps[2],caps[3],caps[4]
+        hid.HidD_GetPreparsedData(h,c.byref(dados))
+        yield hid,dados
     finally:
         if dados:
             hid.HidD_FreePreparsedData(dados)
         k.CloseHandle(h)
 
 
-def porta(pid,itens,ler=descritor):
-    if pid not in IDS:
+def descritor(path):
+    with preparado(path) as (hid,dados):
+        caps=(c.c_ushort*32)()
+        if dados and hid.HidP_GetCaps(dados,caps)==0x110000:
+            return caps[1],caps[0],caps[2],caps[3],caps[4]
+
+
+def porta(pid,itens,ler=None,familia=None):
+    familia=atende(pid,familia)
+    if not familia:
         return None
-    pg,u,entrada,saida,feat=(0xff05,1,64,64,None) if pid in BIT else (0x008c,1,33,33,1001)
-    if pid in CB:
-        pg,u,entrada,saida,feat=0xff02,0,33,33,None
-    if pid in COMPX:
-        pg,u,entrada,saida,feat=0xff02,2,17,17,None
-    if pid in AJAZZ:
-        pg,u,entrada,saida,feat=0xffa0,2,128,128,None
+    pg,u,entrada,saida,feat=CANAIS[familia]
     caminhos={i["path"] for i in itens if i.get("path") and i.get("usage_page")==pg
                and i.get("usage")==u and i.get("bus_type")!=2
                and (pid not in TELINK or i.get("interface_number")==1)}
     if len(caminhos)!=1:
         return None
     path=caminhos.pop()
-    caps=ler(path)
+    caps=(ler or descritor)(path)
     if caps and caps[:4]==(pg,u,entrada,saida) and (feat is None or caps[4]==feat):
         return path
 
@@ -203,16 +221,17 @@ def consultar(hid,info,itens,estado):
     pid=info.vid_pid
     if info.tipo!="mouse" or info.conflitos or info.conexao==Conexao.BLUETOOTH:
         return
-    path=porta(pid,itens)
+    familia=atende(pid,info.familia)
+    path=porta(pid,itens,familia=familia)
     if not path:
         return
     dev=hid.device()
     try:
         dev.open_path(path)
-        if pid in AJAZZ:
+        if familia=="aj200p":
             ajazz(dev,estado)
             return
-        if pid in COMPX:
+        if familia=="compx":
             link=compx(dev,3)
             if link is not None and link[6]==0:
                 estado.online=False
@@ -224,12 +243,12 @@ def consultar(hid,info,itens,estado):
                 estado.fonte_bateria="Compx · Kysona"
                 estado.capacidades.add("bateria")
             return
-        if pid in CB:
+        if familia=="cbmouse":
             sc580(dev,estado)
             return
-        if pid in BIT:
-            nome,familia,cabo=BIT[pid]
-            zero=familia=="zero"
+        if familia.startswith("bitmouse-"):
+            cabo=BIT[pid][2] if pid in BIT else info.conexao==Conexao.COM_FIO
+            zero=familia=="bitmouse-zero"
             nivel=bit(dev,7,zero,cabo)
             if nivel is None or nivel>100:
                 return
@@ -238,7 +257,7 @@ def consultar(hid,info,itens,estado):
                 estado.bateria_percent=nivel
             else:
                 bateria(estado,nivel,carga==(2 if zero else 1))
-            estado.fonte_bateria="ATK BitMouse · "+familia
+            estado.fonte_bateria="ATK BitMouse · "+familia.removeprefix("bitmouse-")
         else:
             _,mouse=TELINK[pid]
             limite=monotonic()+.95

@@ -1,0 +1,24 @@
+            <!-- ===== Leitura ao vivo e aviso de sensores (antes ficavam no menu lateral) ===== -->
+            <Border Grid.Row="2" Grid.ColumnSpan="2" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="36,9,36,10">
+                <DockPanel TextElement.FontSize="13" TextElement.Foreground="{DynamicResource Muted}">
+                    <StackPanel x:Name="CpuSensorWarn" DockPanel.Dock="Right" Orientation="Horizontal" Visibility="Collapsed" Margin="0,-4">
+                        <StackPanel.ToolTip>
+                            <TextBlock x:Name="CpuSensorWarnText" TextWrapping="Wrap"/>
+                        </StackPanel.ToolTip>
+                        <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource Icons}" FontSize="15" Foreground="{DynamicResource Aviso}" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                        <TextBlock Text="CPU sem temperatura e consumo" VerticalAlignment="Center"/>
+                        <Button Style="{StaticResource OutlineButton}" Content="Corrigir" FontSize="12.5" Padding="12,4" Margin="12,0,0,0" Click="BtnFixCpuSensors_Click"/>
+                    </StackPanel>
+                    <TextBlock x:Name="SideVersion" DockPanel.Dock="Right" Text="" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="CPU" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="SideTemp" Text="—" Foreground="{DynamicResource Fg}" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="SideLoad" Text="—" Margin="0,0,26,0"/>
+                        <TextBlock Text="GPU" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="SideGpuTemp" Text="—" Foreground="{DynamicResource Fg}" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="SideGpuLoad" Text="—" Margin="0,0,26,0"/>
+                        <TextBlock Text="Teste" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="SideStress" Text="parado" Foreground="{DynamicResource Fg}"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>

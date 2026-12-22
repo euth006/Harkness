@@ -4,6 +4,7 @@ import os
 from PySide6.QtCore import Qt, Signal, QUrl, QTimer, QRectF, QEvent
 from PySide6.QtGui import QColor, QPainter, QPen, QLinearGradient, QFont, QPixmap
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QGridLayout, QApplication, QComboBox, QSlider, QCheckBox, QColorDialog, QFileDialog
+from . import tema
 from .widgets import Painel, rotulo
 
 # A ordem física do M719 é a documentada pelo driver. Para outros modelos o mapa é ilustrativo.
@@ -45,19 +46,19 @@ class Esquema(QWidget):
             coords={1:(-21,10),2:(109,10),3:(109,45),4:(-21,80),5:(-21,115),6:(-21,45),7:(109,80),8:(109,115)}
             destinos={1:(25,23),2:(63,23),3:(44,26),4:(8,62),5:(8,80),6:(8,39),7:(44,52),8:(44,68)}
             for n,(x,y) in coords.items():
-                p.setPen(QPen(QColor("#3cbb85" if n==self.painel.n else "#8393a4"),1))
+                p.setPen(QPen(QColor(tema.CLARO if n==self.painel.n else "#666666"),1))
                 p.drawLine(x,y,*destinos[n])
         else:
             grad=QLinearGradient(0,0,88,135)
-            grad.setColorAt(0,QColor("#565f68"))
-            grad.setColorAt(1,QColor("#252b31"))
+            grad.setColorAt(0,QColor("#585858"))
+            grad.setColorAt(1,QColor("#272727"))
             p.setBrush(grad)
-            p.setPen(QPen(QColor("#74818c"),1))
+            p.setPen(QPen(QColor("#7c7c7c"),1))
             p.drawRoundedRect(QRectF(0,0,88,136),38,38)
             p.drawLine(44,4,44,60)
             p.drawLine(8,59,80,59)
             p.setPen(Qt.NoPen)
-            p.setBrush(QColor("#171d22"))
+            p.setBrush(QColor("#111111"))
             p.drawRoundedRect(QRectF(38,15,12,24),5,5)
             cor,modo,brilho=self.painel.previa
             p.setBrush(QColor(cor if modo!="Off" else "#575d62"))
@@ -72,10 +73,10 @@ class Esquema(QWidget):
             r=QRectF(x-10,y-10,20,20)
             self.pontos[n]=r.translated(self.width()/2-44,8)
             ativo=n in (self.painel.n,self.hover,self.painel.fisico)
-            p.setPen(QPen(QColor("#5dde89" if ativo else "#a0aaba"),1))
-            p.setBrush(QColor("#3c7a60" if ativo else "#202830"))
+            p.setPen(QPen(QColor(tema.CLARO if ativo else "#8c8c8c"),1))
+            p.setBrush(QColor(tema.CLARO if ativo else "#0f0f0f"))
             p.drawEllipse(r)
-            p.setPen(QColor("white"))
+            p.setPen(QColor(tema.SOBRE_CLARO if ativo else "white"))
             p.drawText(r,Qt.AlignCenter,f"{n:02}")
         p.end()
 
@@ -106,8 +107,9 @@ class Esquema(QWidget):
 class Mouse3D(Painel):
     ROTULO_3D = "Visualização 3D (Beta)"
     escolhido = Signal(int)
-    def __init__(self,uid=None,iluminacao=False):
+    def __init__(self,uid=None,iluminacao=False,so_beta=False):
         super().__init__("Visualização do mouse")
+        self.so_beta=so_beta  # Na página do mouse a foto já cumpre o papel do 2D.
         self.uid=uid
         self.n=0
         self.fisico=0
@@ -115,7 +117,7 @@ class Mouse3D(Painel):
         self.pulso.timeout.connect(self.soltar)
         self.quick=None
         self.arquivo=None
-        self.previa=("#5dde89","Off",100)
+        self.previa=(tema.ACCENT,"Off",100)
         self.nota=self.add(rotulo("Geometria genérica • prévia virtual, sem alteração do hardware",wrap=True))
         self.indicacao=self.add(rotulo("","ok"))
         self.indicacao.setFixedHeight(19)
@@ -180,6 +182,8 @@ class Mouse3D(Painel):
     def configurar_beta(self,ativo):
         self.beta=bool(ativo)
         self.opcoes_beta.setVisible(self.beta)
+        if self.so_beta:
+            self.setVisible(self.beta)
         self.alternar.setEnabled(self.beta and os.environ.get("QT_QPA_PLATFORM")!="offscreen")
         if not self.beta:
             self.alternar.setChecked(False)
@@ -248,6 +252,7 @@ class Mouse3D(Painel):
     def gerar_2d(self):
         for b in self.alvos.values():
             self.grade.removeWidget(b)
+            b.hide()
             b.deleteLater()
         self.alvos={}
         pos={1:(0,0),2:(0,2),3:(0,1),4:(2,0),5:(3,0),6:(1,0),7:(1,1),8:(2,1)}

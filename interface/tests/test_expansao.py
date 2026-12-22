@@ -152,10 +152,11 @@ class Expansao(unittest.TestCase):
         self.assertEqual(len(entrada),len(dados))
         self.assertTrue(0<pico<=32768)
 
-    def test_temas(self):
-        try:
-            for k in tema.TEMAS:
-                tema.selecionar(k)
-                self.assertIn(tema.ACCENT,tema.ESTILO)
-        finally:
-            tema.selecionar("emerald")
+    def test_tema(self):
+        from pathlib import Path
+        import re
+        self.assertIn(tema.ACCENT,tema.ESTILO)
+        self.assertNotIn("$",tema.ESTILO)
+        imagens = re.findall(r'url\("([^"]+)"\)',tema.ESTILO)
+        self.assertEqual(len(set(imagens)),3)
+        self.assertTrue(all(Path(i).is_file() for i in imagens))

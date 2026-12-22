@@ -29,8 +29,8 @@ def consultar(dados):
 
 def biblioteca(grupos):
     if not controle.instalado():
-        return {"erro":"Instale o pacote OpenMouse pela faixa superior para consultar as marcas."}
+        return {"erro":"Instale o pacote de protocolos pela faixa superior para consultar as marcas."}
     try:
         return consultar(descritores(grupos))
     except (OSError,ValueError,subprocess.SubprocessError):
-        return {"erro":"Não foi possível consultar o catálogo. Confira o Node.js e o pacote OpenMouse."}
+        return {"erro":"Não foi possível consultar o catálogo. Confira o Node.js e o pacote de protocolos."}

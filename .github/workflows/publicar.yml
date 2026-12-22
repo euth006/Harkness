@@ -1,4 +1,4 @@
-name: Publicar OpenPeriferic
+name: Publicar Harkness
 on:
   push:
     branches: [main]
@@ -76,12 +76,20 @@ jobs:
           $v = "1.0.$patch"
           "numero=$v" >> $env:GITHUB_OUTPUT
           @{repositorio=$env:GITHUB_REPOSITORY; versao=$v; canal=$env:CANAL} | ConvertTo-Json | Set-Content interface/periferic/versao.json -Encoding utf8
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Compilar e validar as 21 páginas do Exploder
+        run: python tools/preparar_exploder.py
       - name: Gerar aplicativo
         run: |
           python tools/preparar_mobile.py
           if ($LASTEXITCODE) { throw "Falha ao verificar scrcpy" }
-          python -m PyInstaller --add-data "interface/periferic/AppleCapture.cs:periferic" --add-data "interface/runtime/scrcpy:runtime/scrcpy" --noconfirm --windowed --onedir --name OpenPeriferic --icon interface/ui/OpenPeriferic.ico --add-data "interface/fonts:fonts" --add-data "interface/ui/fotos:ui/fotos" --add-data "interface/ui/*.json:ui" --add-data "interface/ui/*.svg:ui" --add-data "interface/ui/*.qml:ui" --hidden-import PySide6.QtQuickWidgets --hidden-import PySide6.QtQuick3D --hidden-import PySide6.QtQml --add-data "interface/ui/*.ico:ui" --add-data "interface/periferic/*.json:periferic" --add-data "interface/periferic/*.mjs:periferic" --add-data "interface/periferic/runtime:periferic/runtime" --add-data "interface/periferic/node_modules:periferic/node_modules" interface/main.py
+          python -m PyInstaller --add-data "interface/periferic/AppleCapture.cs:periferic" --add-data "interface/runtime/scrcpy:runtime/scrcpy" --noconfirm --windowed --onedir --name OpenPeriferic --icon interface/ui/OpenPeriferic.ico --add-data "interface/fonts:fonts" --add-data "interface/ui/fotos:ui/fotos" --add-data "interface/ui/*.svg:ui" --add-data "interface/ui/*.qml:ui" --hidden-import PySide6.QtQuickWidgets --hidden-import PySide6.QtQuick3D --hidden-import PySide6.QtQml --add-data "interface/ui/*.ico:ui" --add-data "interface/periferic/*.json:periferic" --add-data "interface/periferic/*.mjs:periferic" --add-data "interface/periferic/runtime:periferic/runtime" --add-data "interface/periferic/node_modules:periferic/node_modules" interface/main.py
           if ($LASTEXITCODE) { exit 1 }
+      - name: Incluir módulo nativo e avisos do Exploder
+        run: |
+          Copy-Item interface/runtime/exploder-v8 dist/OpenPeriferic/_internal/runtime/exploder-v8 -Recurse
       - name: Enviar OpenPeriferic.exe para assinatura
         if: vars.SIGNPATH_ENABLED == 'true'
         id: app
@@ -152,10 +160,15 @@ jobs:
             }
           }
           foreach ($pasta in @('DesktopDirectory','Programs')) {
-            $nome = if ($env:CANAL -eq 'estavel') { 'OpenPeriferic.lnk' } else { 'OpenPeriferic Beta.lnk' }
+            $nome = if ($env:CANAL -eq 'estavel') { 'Harkness.lnk' } else { 'Harkness Beta.lnk' }
             $atalho = Join-Path ([Environment]::GetFolderPath($pasta)) $nome
             if ((New-Object -ComObject WScript.Shell).CreateShortcut($atalho).TargetPath -ne $exe) { throw "Atalho inválido: $atalho" }
           }
+          $motor = Join-Path (Split-Path $exe) '_internal/runtime/exploder-v8/OpenPeriferic.Exploder.exe'
+          $teste = Start-Process -FilePath $motor -ArgumentList '--verify' -PassThru -WindowStyle Hidden
+          if (-not $teste.WaitForExit(60000) -or $teste.ExitCode -ne 0) { throw "Falha na abertura do Exploder instalado" }
+          $integracao = Start-Process -FilePath $exe -ArgumentList '--simulado --testar-exploder' -PassThru -WindowStyle Hidden
+          if (-not $integracao.WaitForExit(60000) -or $integracao.ExitCode -ne 0) { throw "Falha na troca de ambientes do Exploder" }
           $env:QT_QPA_PLATFORM = 'offscreen'
           $app = Start-Process -FilePath $exe -ArgumentList '--simulado --testar-instalacao' -PassThru
           if (-not $app.WaitForExit(60000) -or $app.ExitCode -ne 0) { throw "Falha na abertura da Beta" }
@@ -180,7 +193,7 @@ jobs:
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA" || exit 0
           tag="v$VERSAO"
-          nome="OpenPeriferic"
+          nome="Harkness"
           flags=()
           if [[ "$CANAL" == beta ]]; then tag+="-beta"; nome+=" Beta"; flags+=(--prerelease); fi
           gh release create "$tag" "${flags[@]}" OpenPeriferic-Setup.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$nome $VERSAO" --notes "Gerenciador de periféricos para Windows. [Política de assinatura e privacidade](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md#code-signing-policy)" --generate-notes

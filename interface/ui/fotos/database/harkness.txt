@@ -1,0 +1,12 @@
+Desenhos 2D do Harkness
+
+Os arquivos harkness-*.svg foram desenhados do zero para este projeto por
+tools/desenhos. Nenhum contém foto, logotipo ou arte de terceiros. Fotos dos
+aparelhos serviram apenas de consulta para as proporções e a posição dos botões.
+
+Autor: Harkness
+Licença: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Os nomes e as marcas dos produtos pertencem aos seus donos e aparecem só para
+identificar o modelo.

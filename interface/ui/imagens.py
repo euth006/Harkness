@@ -5,11 +5,13 @@ import json
 import re
 from hashlib import sha256
 import base64
+from xml.etree import ElementTree
 from periferic import base
 from periferic.dispositivos import corresponde, normalizar
 
-from PySide6.QtCore import QObject, QStandardPaths, QUrl, Signal, QSaveFile, QIODevice
-from PySide6.QtGui import QPixmap
+from PySide6.QtCore import QObject, QStandardPaths, Qt, QUrl, Signal, QSaveFile, QIODevice
+from PySide6.QtGui import QPainter, QPixmap, QRegion
+from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest, QNetworkReply
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
@@ -17,6 +19,28 @@ PASTA = Path(__file__).with_name("fotos")
 REGRAS = [(re.compile(rx, re.I), nome) for rx,nome in json.loads(
     (PASTA/"openmouse.json").read_text(encoding="utf8"))]
 LOCAIS = {"25a7:fa7e":"m719.webp", "373b:11cb":"n9.png"}
+
+
+def sem_legendas(svg):
+    """O Piper liga cada botão a um texto por linhas que aqui não têm uso."""
+    raiz = ElementTree.fromstring(svg)
+    for pai in list(raiz.iter()):
+        for filho in list(pai):
+            if re.fullmatch(r"(?:button|led)\d+-(?:path|leader)", filho.get("id") or ""):
+                pai.remove(filho)
+    return ElementTree.tostring(raiz)
+
+
+def desenhar(svg):
+    render = QSvgRenderer(svg)
+    if not render.isValid():
+        return QPixmap()
+    # A folga evita perder nitidez quando a margem é cortada.
+    tela = QPixmap(render.defaultSize().scaled(1024,1024,Qt.KeepAspectRatio))
+    tela.fill(Qt.transparent)
+    with QPainter(tela) as p:
+        render.render(p)
+    return tela
 
 
 @lru_cache(maxsize=64)
@@ -32,10 +56,18 @@ def ilustracao(id, versao):
         return QPixmap()
     if sha256(bruto).hexdigest() != imagem["sha256"]:
         return QPixmap()
-    from PySide6.QtCore import Qt
-    foto = QPixmap()
-    if not foto.loadFromData(bruto, "PNG" if "dados" in imagem else "SVG"):
-        return QPixmap()
+    formato = "PNG" if "dados" in imagem else Path(imagem["arquivo"]).suffix[1:].upper()
+    if formato == "SVG":
+        foto = desenhar(sem_legendas(bruto) if imagem["origem"].startswith("piper:") else bruto)
+    else:
+        foto = QPixmap()
+        foto.loadFromData(bruto, formato)
+        if max(foto.width(), foto.height()) <= 512:
+            return foto
+    if foto.isNull():
+        return foto
+    if foto.hasAlphaChannel():
+        foto = foto.copy(QRegion(foto.mask()).boundingRect())
     return foto.scaled(512,512,Qt.KeepAspectRatio,Qt.SmoothTransformation)
 
 
@@ -73,6 +105,20 @@ class Fotos(QObject):
         self.pendentes = set()
         self.falhas = set()
         self.modelos = {}
+        self.perfis = {}
+        self.miniaturas = {}
+
+    def definir_perfis(self, perfis):
+        if perfis == self.perfis:
+            return
+        self.perfis = perfis
+        self.miniaturas.clear()
+        for uid, ficha in perfis.items():
+            if ficha.foto:
+                pix = QPixmap()
+                if pix.loadFromData(ficha.foto, "PNG"):
+                    self.miniaturas[uid] = pix.scaled(512, 512, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        self.mudou.emit("")
 
     def identificar(self,biblioteca):
         # Receptores compartilhados podem corresponder a mais de um modelo.
@@ -91,18 +137,21 @@ class Fotos(QObject):
             foto = QPixmap()
             if foto.load(str(pessoal)):
                 return foto,False
-        id = id.split("-")[0]
-        cadastro = base.registro(id)
-        if cadastro and cadastro.get("imagem"):
-            if tipo not in (None,cadastro["tipo"]) or not corresponde(cadastro,nome):
-                return QPixmap(),False
-            return ilustracao(id,base.obter()["versao"]),False
+        # A imagem local vem antes do desenho da ficha, porque os botões numerados são alinhados a ela.
+        completo, id = id, id.split("-")[0]
         if tipo in (None, "headset") and re.search(r"\batk\s+n9\s*pro\b",nome,re.I):
             return QPixmap(str(PASTA/"n9.png")),False
         if id in LOCAIS and tipo in (None, "mouse" if id=="25a7:fa7e" else "headset"):
             local = QPixmap(str(PASTA/LOCAIS[id]))
             if not local.isNull():
                 return local,id=="25a7:fa7e"
+        if completo in self.miniaturas:
+            return self.miniaturas[completo],False
+        cadastro = base.registro(id)
+        if cadastro and cadastro.get("imagem"):
+            if tipo not in (None,cadastro["tipo"]) or not corresponde(cadastro,nome):
+                return QPixmap(),False
+            return ilustracao(id,base.obter()["versao"]),False
         if id and nome and tipo in (None, "mouse"):
             modelo = nome.strip()
             if modelo.casefold() in ("mouse","usb mouse","hid mouse",""):

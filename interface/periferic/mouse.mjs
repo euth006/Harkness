@@ -1,7 +1,6 @@
 // OpenPeriferic • AGPL-3.0 • API de OpenMouse src/device/controller.ts
 import {createInterface} from "node:readline";
-import {createSupportedClient} from "@openmouse/protocol/drivers/registry";
-import {RedragonM719ProHidClient} from "@openmouse/protocol/drivers/redragon/m719-pro-hid";
+import {createSupportedClient, clientSupportScore, deviceBrand} from "@openmouse/protocol/drivers/registry";
 
 const out = obj => process.stdout.write(JSON.stringify(obj)+"\n");
 console.log = console.error;
@@ -33,14 +32,35 @@ Object.defineProperty(navigator,"hid",{value:Object.assign(new EventTarget(),{
 })});
 
 let client, cache, principal;
+// O registro reconhece mais dispositivos do que os transportes locais atendem.
+// Recebemos só as coleções de uma rota física, já agrupadas pelo backend.
+function select(group) {
+  const first=group[0];
+  if (!first || group.some(d=>d.vendorId!==first.vendorId || d.productId!==first.productId)) return null;
+  const m719=first.vendorId===0x25a7 && [0xfa7e,0xfab0].includes(first.productId);
+  const hero=first.vendorId===0x046d && first.productId===0xc08b &&
+    group.every(d=>/\bG502\s+HERO\b/i.test(d.productName));
+  if (!m719 && !hero) return null;
+  const page=(d,p,u)=>d.collections.some(c=>c.usagePage===p && (u==null || c.usage===u));
+  if (m719 && [0xff01,0xff02].some(p=>group.filter(d=>page(d,p)).length!==1)) return null;
+  const candidates=group.filter(d=>m719 ? page(d,0xff02) || page(d,0xff01) : page(d,0xff00,2))
+    .map(device=>({device,score:clientSupportScore(device)}))
+    .filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+  const best=candidates[0];
+  if (!best || best.score===candidates[1]?.score) return null;
+  const adapter=createSupportedClient(best.device);
+  if (!adapter || deviceBrand(adapter)!==(m719 ? "Redragon" : "Logitech")) return null;
+  return {adapter, route:m719 ? "m719" : "logitech_hidpp"};
+}
+
 async function run({interfaces,op,value,stage,keep}) {
   if(!client){
-  devices.push(...interfaces.map(info=>new Hid(info)));
-  for (const device of devices) {
-    const candidate=await createSupportedClient(device);
-    if (candidate instanceof RedragonM719ProHidClient) {client=candidate;break;}
-  }
-  if(!client) throw Error("O driver não reconheceu este M719.");
+    devices.push(...interfaces.map(info=>new Hid(info)));
+    const selected=select(devices);
+    if(op==="select") return selected?.route ?? null;
+    // HID++ usa o transporte nativo de relatórios longos em Python.
+    if(selected?.route!=="m719") throw Error("Interfaces incompatíveis com o canal M719.");
+    client=selected.adapter;
     await client.open();
     if(keep && client.startNotifications) await client.startNotifications(()=>out({changed:true}));
   }

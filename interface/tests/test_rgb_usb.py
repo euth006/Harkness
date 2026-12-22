@@ -83,7 +83,7 @@ class Controles(unittest.TestCase):
             teclado_rgb = w.mapeamentos.editor_luz
             self.assertFalse(teclado_rgb.isHidden())
             self.assertFalse(teclado_rgb.previa)
-            self.assertEqual(list(teclado_rgb.br.botoes), [25,50,75,100])
+            self.assertEqual(list(teclado_rgb.br.valores), [25,50,75,100])
             teclado_rgb.seletor.botoes["Neon"].click()
             self.assertTrue(teclado_rgb.paleta.isHidden())
             teclado_rgb.seletor.botoes["Breathing single"].click()

@@ -71,7 +71,7 @@ class Biblioteca(unittest.TestCase):
         info = BackendHid(hid).listar()[0]
         self.assertTrue(info.conflitos)
         self.assertEqual(info.conexao.value, "bluetooth")
-        self.assertEqual(info.driver, "universal")
+        self.assertEqual(info.driver, "HarknessU")
         hid.device.assert_not_called()
 
     def test_diagnostico(self):

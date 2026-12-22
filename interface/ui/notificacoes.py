@@ -10,6 +10,10 @@ class Notificacoes(Painel):
         self.j = j
         self.cfg = j._cfg
         self.anteriores = None
+        self.limites = {}
+        from PySide6.QtCore import QTimer
+        self.estabilizar = QTimer(self, singleShot=True, interval=650)
+        self.estabilizar.timeout.connect(self.conexoes)
         self.opcoes = {}
         for chave,texto,padrao in [("geral","Permitir notificações",True),
                                    ("carga","Avisar ao iniciar e concluir o carregamento",True),
@@ -55,17 +59,20 @@ class Notificacoes(Painel):
         h.addWidget(self.ocultar)
         h.addWidget(rotulo("Bateria"))
         h.addWidget(self.percentual)
-        for w in (self.itens,self.percentual):
-            w.setStyleSheet("background:#191c20;color:#eef0f2;padding:6px;")
         self.mostrar()
 
     def gravar(self,chave,valor):
+        if chave == "geral" and not valor:
+            for popup in tuple(getattr(self.j, "popups_carga", ())):
+                popup.close()
         if not self.j.modo_simulado:
             self.cfg.setValue("avisosUI/"+chave,valor)
 
     def configurar(self,k,v):
         id = self.itens.currentData()
         if id:
+            if k=="limite":
+                self.limites[id] = v
             self.gravar(id+"/"+k,v)
             self.j._avisados.discard(id)
 
@@ -75,12 +82,21 @@ class Notificacoes(Painel):
             w.setEnabled(bool(id))
             w.blockSignals(True)
         self.ocultar.setChecked(bool(id and self.cfg.value(f"avisosUI/{id}/mudo",False,type=bool)))
-        self.percentual.setValue(self.cfg.value(f"avisosUI/{id}/limite",0,type=int))
+        self.percentual.setValue(self.limites.get(id,self.cfg.value(f"avisosUI/{id}/limite",0,type=int)))
         for w in (self.ocultar,self.percentual):
             w.blockSignals(False)
 
     def limite(self,id):
-        return self.cfg.value(f"avisosUI/{id}/limite",0,type=int) or self.j.limite
+        return self.limites.get(id,self.cfg.value(f"avisosUI/{id}/limite",0,type=int)) or self.j.limite
+
+    def definir_limite(self,id,valor):
+        self.limites[id] = valor
+        self.gravar(id+"/limite",valor)
+        self.j._avisados.discard(id)
+        if self.itens.currentData()==id:
+            self.percentual.blockSignals(True)
+            self.percentual.setValue(valor)
+            self.percentual.blockSignals(False)
 
     def permitido(self,id):
         if not self.opcoes["geral"].isChecked() or self.cfg.value(f"avisosUI/{id}/mudo",False,type=bool):
@@ -88,6 +104,8 @@ class Notificacoes(Painel):
         return self.permitido_global()
 
     def permitido_global(self):
+        if not self.opcoes["geral"].isChecked():
+            return False
         if self.opcoes["jogos"].isChecked():
             if self.j.teclado.motor.gamer:
                 return False
@@ -102,50 +120,90 @@ class Notificacoes(Painel):
     def atualizar(self,infos):
         self.sons.atualizar(infos)
         novos = {i.id:f"{i.marca} {i.nome}".strip() for i in infos}
-        if novos==self.anteriores:
+        atuais = {i.id:(novos[i.id],i.conexao) for i in infos}
+        if atuais == getattr(self,"atuais",None):
             return
+        self.atuais = atuais
+        if self.anteriores is None or self.j.modo_simulado:
+            self.anteriores = atuais
+        else:
+            self.estabilizar.start()
         anterior = self.itens.currentData()
         self.itens.clear()
         for id,nome in novos.items():
             self.itens.addItem(nome,id)
         self.itens.setCurrentIndex(max(0,self.itens.findData(anterior)))
-        if self.anteriores is not None and not self.j.modo_simulado:
-            for id in novos.keys() ^ self.anteriores.keys():
-                entrou = id in novos
-                chave = "conectar" if entrou else "desconectar"
-                if self.opcoes[chave].isChecked() and self.permitido(id):
-                    self.j.bandeja.showMessage("Conectado" if entrou else "Desconectado",
-                                               (novos if entrou else self.anteriores)[id])
-        self.anteriores = novos
+    def conexoes(self):
+        from contrato import NOME_CONEXAO
+        antes, agora = self.anteriores, self.atuais
+        self.anteriores = agora
+        for uid in antes.keys() | agora.keys():
+            if uid in antes and uid in agora and antes[uid][1] == agora[uid][1]:
+                continue
+            entrou = uid in agora
+            if self.opcoes["conectar" if entrou else "desconectar"].isChecked() and self.permitido(uid):
+                nome, modo = (agora if entrou else antes)[uid]
+                titulo = "Conectado" if entrou else "Desconectado"
+                popup_harkness(self.j, uid, titulo, nome + " · " + NOME_CONEXAO[modo])
 
 
 def exibir_carga(janela, titulo, nome, e):
-    from PySide6.QtCore import Qt, QTimer
-    from PySide6.QtWidgets import QApplication, QFrame, QVBoxLayout
-    from .widgets import IconeBateria
-    from . import tema
+    if e.bateria_percent is not None:
+        popup_harkness(janela, e.id, titulo, nome, e.bateria_percent,
+                       e.bateria_percent < 100, e.tempo_carga)
 
-    popup = QFrame(janela, Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus)
+
+def popup_harkness(janela, uid, titulo, nome, percentual=None, carregando=False, tempo=None):
+    from PySide6.QtCore import Qt, QTimer
+    from PySide6.QtWidgets import QApplication, QVBoxLayout
+    from . import tema
+    from .halo import MARGEM, CartaoHalo
+    from .produto import Produto
+    from .regua import MiniRegua, cor_carga
+    from .widgets import IconeBateria
+
+    ativos = janela.popups_carga
+    if any(w.chave == (uid,titulo) and w.isVisible() for w in ativos):
+        return
+    popup = CartaoHalo(Qt.Tool | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus, 320, (18, 16, 18, 16))
+    popup.chave = (uid,titulo)
+    popup.setAttribute(Qt.WA_QuitOnClose,False)
     popup.setAttribute(Qt.WA_ShowWithoutActivating)
     popup.setAttribute(Qt.WA_DeleteOnClose)
-    popup.setObjectName("popupCarga")
-    popup.setStyleSheet(f"#popupCarga {{background:#191c20; border:1px solid {tema.ACCENT}; border-radius:10px;}}")
-    popup.setFixedWidth(335)
-    v = QVBoxLayout(popup)
-    v.setContentsMargins(18,14,18,14)
+    popup.setStyleSheet(tema.ESTILO)
+    v = popup.v
+    v.setSpacing(10)
     h = QHBoxLayout()
-    h.addWidget(IconeBateria(e.bateria_percent, e.bateria_percent < 100))
-    h.addWidget(rotulo(titulo,"valor"),1)
+    h.setSpacing(12)
+    info = next((i for i in getattr(janela, "infos", ()) if i.id == uid), None)
+    foto = Produto(uid, mini=True, tipo=info.tipo if info else "mouse", nome=nome)
+    foto.setFixedSize(38, 38)
+    h.addWidget(foto)
+    textos = QVBoxLayout()
+    textos.setSpacing(1)
+    textos.addWidget(rotulo(titulo, "h2"))
+    detalhe = rotulo(nome.replace(" · ", ", "), "pequeno", True)
+    detalhe.setTextFormat(Qt.PlainText)
+    textos.addWidget(detalhe)
+    h.addLayout(textos, 1)
+    if percentual is not None:
+        if carregando:
+            h.addWidget(IconeBateria(percentual, True))
+        h.addWidget(rotulo(f"{percentual}%", "h2"))
     v.addLayout(h)
-    v.addWidget(rotulo(f"{nome} · {e.bateria_percent}%", "meta", True))
-    if e.tempo_carga:
-        v.addWidget(rotulo(e.tempo_carga, "meta", True))
-    popup.adjustSize()
+    if percentual is not None:
+        v.addWidget(MiniRegua(percentual, tema.INFO if carregando else cor_carga(percentual), 14, onda=False))
+    if tempo:
+        v.addWidget(rotulo(tempo, "pequeno", True))
+    popup.ajustar()
     area = QApplication.primaryScreen().availableGeometry()
-    ativos = janela.popups_carga
-    y = min((w.y() for w in ativos), default=area.bottom()) - 12
-    popup.move(area.right() - popup.width() - 14, y - popup.height())
+    y = min((w.y()+MARGEM for w in ativos if w.isVisible()), default=area.bottom()) - 12 + MARGEM
+    if y-popup.height() < area.top():
+        for w in tuple(ativos):
+            w.close()
+        y = area.bottom()-12+MARGEM
+    popup.move(area.right() - popup.width() - 14 + MARGEM, y - popup.height())
     ativos.append(popup)
-    popup.destroyed.connect(lambda: ativos.remove(popup))
+    popup.destroyed.connect(lambda: ativos.remove(popup) if popup in ativos else None)
     popup.show()
     QTimer.singleShot(7500, popup.close)

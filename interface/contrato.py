@@ -48,8 +48,12 @@ class InfoDispositivo:
     confianca: str = "baixa"
     criterio: str = ""
     conflitos: tuple[str, ...] = ()
-    driver: str = "universal"
+    driver: str = "HarknessU"
+    numero: int = 0         # Posição no receptor Logitech; 0 quando o VID/PID é do próprio aparelho.
+    familia: Optional[str] = None  # Protocolo do modelo, informado pelo aplicativo ou pela biblioteca.
+    funcoes: tuple[str, ...] = ()  # O que o HarknessU faz pelo Windows neste aparelho.
     perfil_id: str = ""
+    outros: tuple[str, ...] = ()  # ContainerID das outras conexões do mesmo aparelho.
 
     @property
     def rota_atual(self):
@@ -79,6 +83,9 @@ class EstadoDispositivo:
     avisos: list[str] = field(default_factory=list)
     # o que o dispositivo sabe fazer: "dpi", "polling", "bateria", "perfis", "iluminacao", "botoes"
     capacidades: set[str] = field(default_factory=set)
+    # recursos que o dispositivo declara, mas que o aplicativo só lê neste modelo
+    detectados: set[str] = field(default_factory=set)
+    tecnicos: dict[str, str] = field(default_factory=dict)    # nome e valor informados pelo próprio aparelho
     cor: Optional[str] = None
     cor_estagio: Optional[str] = None
     max_estagios: int = 0
@@ -129,8 +136,8 @@ class BackendSimulado:
         self._ouvintes: list[Callable[[Evento], None]] = []
         self._cores = ["#ff5459", "#ffbb45", "#67d8ff", "#5dde89", "#a488ff"]
         self._info = [
-            InfoDispositivo("25a7:fa7e", "Redragon", "M719RGB-PRO", "mouse", 0x25A7, 0xFA7E, True),
-            InfoDispositivo("373b:11cb", "ATK", "N9 PRO", "headset", 0x373B, 0x11CB, True),
+            InfoDispositivo("25a7:fa7e", "Redragon", "M719RGB-PRO", "mouse", 0x25A7, 0xFA7E, True, conexao=Conexao.SEM_FIO),
+            InfoDispositivo("373b:11cb", "ATK", "N9 PRO", "headset", 0x373B, 0x11CB, True, conexao=Conexao.SEM_FIO),
             InfoDispositivo("25a7:fa70", "Compx", "2.4G Wireless Receiver", "teclado", 0x25A7, 0xFA70, False),
         ]
         self._est = {

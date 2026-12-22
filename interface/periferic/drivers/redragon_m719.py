@@ -1,5 +1,5 @@
 """Obra derivada de OpenMouse/mouse-protocol, AGPL-3.0.
-Adaptado de briefing-deepseek/referencia/redragon_m719.py.
+Adaptado de src/redragon/m719-pro.ts. Vetores em docs/protocolo-m719-atk.md.
 """
 from contrato import Evento, Conexao
 from . import bateria

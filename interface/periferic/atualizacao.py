@@ -12,6 +12,12 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 INSTALADOR = "OpenPeriferic-Setup.exe"
+REPOSITORIO = "euth006/Harkness"
+
+
+def repositorio(nome):
+    """O repositório se chamava OpenPeriferic, e as versões daquela época ainda gravam esse nome."""
+    return REPOSITORIO if nome == "euth006/OpenPeriferic" else nome
 
 
 class Pacote(NamedTuple):
@@ -26,9 +32,9 @@ class Pacote(NamedTuple):
 def origem():
     arquivo = Path(__file__).with_name("versao.json")
     if not arquivo.is_file():
-        return "euth006/OpenPeriferic", "0.0.0"
+        return REPOSITORIO, "0.0.0"
     dados = json.loads(arquivo.read_text("utf-8-sig"))
-    return dados["repositorio"], dados["versao"]
+    return repositorio(dados["repositorio"]), dados["versao"]
 
 
 def edicao():
@@ -39,7 +45,7 @@ def edicao():
 
 
 def nome_app():
-    return "OpenPeriferic" + {"Estável":"", "Beta":" Beta", "Preview":" Preview"}[edicao().split()[0]]
+    return "Harkness" + {"Estável":"", "Beta":" Beta", "Preview":" Preview"}[edicao().split()[0]]
 
 
 def numero(valor):
@@ -167,6 +173,6 @@ def instalar(pacote, progresso):
     if not exe.is_file() or not meta.is_file():
         raise OSError("Não foi possível confirmar a instalação da nova versão.")
     dados = json.loads(meta.read_text("utf-8-sig"))
-    if dados.get("canal","beta") != pacote.canal or dados.get("versao") != pacote.versao or dados.get("repositorio") != origem()[0]:
+    if dados.get("canal","beta") != pacote.canal or dados.get("versao") != pacote.versao or repositorio(dados.get("repositorio")) != origem()[0]:
         raise ValueError("A versão instalada não corresponde à solicitada.")
     return exe

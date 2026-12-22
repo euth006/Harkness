@@ -1,11 +1,12 @@
 """Backend HID do OpenPeriferic, AGPL-3.0."""
+from hashlib import sha256
 from threading import Lock
 import re
 from time import monotonic
 from .sessao import Sessao,caminhos
 from .drivers import bateria
-from .drivers import headsets, universal, logitech_g203, x68, familias
-from . import controle, catalogo, conexoes, bateria_windows
+from .drivers import ficha as leitor, headsets, harknessu, logitech, logitech_g203, x68, familias, marcas, via
+from . import controle, catalogo, conexoes, bateria_windows, ligacao
 
 from contrato import Conexao, ErroDispositivo, EstadoDispositivo, Evento, InfoDispositivo
 from .drivers import atk, atk_serial, redragon_m719
@@ -35,7 +36,11 @@ class BackendHid:
         self._travas = {id: Lock() for id in CATALOGO}
         self.identidades = {}
         self._rotas = {}
+        self._fichas = {}
+        self._infos = {}
+        self._receptores = {}
         self._universais = {}
+        self._hero = {}
         self._conflitos = set()
         self._leituras = [Lock() for _ in range(16)]
         self._lock_rgb = Lock()
@@ -46,6 +51,9 @@ class BackendHid:
         self._sessao = None
         self._completa = 0
         self._retomar = 0
+        self._bluetooth = {}
+        self._juntos = {}
+        self._enderecos = {}
 
     def _colecoes(self):
         if self._fechado:
@@ -77,9 +85,13 @@ class BackendHid:
             self.grupos = grupos
             if not rapido:
                 self.biblioteca = catalogo.biblioteca(grupos)
-        rotas = conexoes.rotas(grupos, self._radio_ativo, self.identidades)
+        self._enderecar(grupos)
+        juntos = {}
+        rotas = conexoes.rotas(grupos, self._radio_ativo, self.identidades, juntos)
+        rotas, pareados = self._abrir_receptores(rotas)
         conhecidos = []
         universais = {}
+        hero = {}
         conflitos = set()
         for uid, (pid, itens) in rotas.items():
             base = uid.split("-")[0]
@@ -87,6 +99,7 @@ class BackendHid:
                 completar_produto(itens)
             detectado = generico(pid, itens)
             driver = None
+            familia = ligacao.familia(pid, self._fichas.get(uid))
             # O mesmo receptor OEM pode vir com mouse ou teclado.
             receptor_generico = base == "25a7:fa70" and detectado.tipo in ("mouse", "controle", "headset")
             categoria = ("mouse" if pid in logitech_g203.PIDS else "teclado" if pid == x68.PID
@@ -96,22 +109,33 @@ class BackendHid:
                 divergente = False
             if (pid in logitech_g203.PIDS or pid == x68.PID) and conexoes.transporte(pid, itens) in (Conexao.BLUETOOTH, Conexao.SEM_FIO):
                 divergente = True
-            if divergente and base != "25a7:fa70":
+            pareado = pareados.get(uid)
+            if pareado:
+                info = InfoDispositivo(uid, "Logitech", pareado.nome or f"{pareado.tipo.capitalize()} {pid.upper()}",
+                                       pareado.tipo, 0x046d, pareado.wpid, True, numero=pareado.numero)
+                familia = familia or ("hidpp10" if pareado.wpid < 0x3000 else "hidpp20")
+            elif divergente and base != "25a7:fa70":
                 conflitos.add(uid)
                 info = detectado
                 info.id = uid
-            elif pid in (familias.IDS) and detectado.tipo=="mouse":
+            elif ligacao.DRIVERS.get(familia) == "familias" and detectado.tipo=="mouse":
                 info = detectado
                 info.id = uid
                 info.driver = "familias"
                 # Cadastro registra variantes de receptores, não força o nome do produto.
                 info.confianca = "média"
-            elif headsets.canal(pid, itens):
+            elif headsets.canal(pid, itens, familia):
                 info = detectado
                 info.id, info.tipo = uid, "headset"
                 info.driver = "headsets"
-                marca = {"03f0":"HyperX","3142":"FIFINE","1038":"SteelSeries"}[pid[:4]]
+                marca = {"03f0":"HyperX","3142":"FIFINE","1038":"SteelSeries"}.get(pid[:4], "")
                 info.marca = "" if info.nome.casefold().startswith(marca.casefold()) else marca
+            elif (pid == "046d:c08b" and detectado.tipo == "mouse"
+                  and conexoes.transporte(pid, itens) == Conexao.COM_FIO
+                  and (canal := controle.canal_hero(itens)) is not None):
+                info = InfoDispositivo(uid, "Logitech", "G502 HERO", "mouse", 0x046d, 0xc08b, True)
+                info.driver = "logitech_hidpp"
+                hero[uid] = canal
             elif pid in logitech_g203.PIDS:
                 modelo = next((m for m in ("G203", "G102") if any(
                     m in (d.get("product_string") or "").upper() for d in itens)), "G102/G203")
@@ -133,30 +157,46 @@ class BackendHid:
                 info.driver = driver.__name__.split(".")[-1]
             elif pid == x68.PID and uid not in conflitos:
                 info.driver = "x68"
-            classificar(info, itens, info.driver not in ("universal","familias"))
+            descritores = itens if not pareado else [dict(
+                usage_page=1, usage=2 if info.tipo == "mouse" else 6, product_string=pareado.nome)]
+            classificar(info, descritores, info.driver not in ("HarknessU","familias"))
+            info.familia, info.funcoes = familia, harknessu.funcoes(info.tipo)
             if uid in conflitos:
                 info.conflitos = ("Driver específico bloqueado por conflito com a categoria HID.",)
                 info.confianca = "baixa"
-            if self.inventario_windows and info.tipo in universal.TIPOS:
+            if self.inventario_windows and info.tipo in harknessu.TIPOS:
                 info.suportado = True
-                if driver is None:
+                if driver is None and uid not in hero:
                     universais[uid] = (info, itens)
             info.container_id = next((d["container_id"] for d in itens if d.get("container_id")), "")
-            info.conexao = conexoes.transporte(pid, itens)
+            info.conexao = Conexao.SEM_FIO if pareado else conexoes.transporte(pid, itens)
+            if info.driver == "HarknessU" and logitech.portas(info, itens):
+                info.driver = "logitech"
+            elif info.driver == "HarknessU" and via.porta(info, itens):
+                info.driver = "via"
+            elif info.driver == "HarknessU" and marcas.atende(info):
+                info.driver = info.familia
+            info.outros = tuple(sorted({d["container_id"] for _, i in juntos.get(uid, ()) for d in i
+                                        if d.get("container_id")} - {info.container_id}))
             if uid not in conflitos and (pid in logitech_g203.PIDS or pid == x68.PID):
                 info.conexao = Conexao.COM_FIO
             conhecidos.append(info)
+        bluetooth = self._unir_bluetooth(conhecidos, rotas)
+        self._lembrar_conexoes(conhecidos)
         conexoes.perfis(conhecidos,rotas,self.identidades)
         anterior=self._rotas.get(controle.M719)
         atual=rotas.get(controle.M719)
         if not anterior or not atual or anterior[0]!=atual[0] or caminhos(anterior[1])!=caminhos(atual[1]):
             self._retomar=0
         self._conflitos = conflitos
+        self._infos = {i.id: i for i in conhecidos}
         self._universais = universais
+        self._hero = hero
         for uid in list(self._cores_g203):
             if uid not in rotas or uid not in self._rotas or caminhos(rotas[uid][1]) != caminhos(self._rotas[uid][1]):
                 self._cores_g203.pop(uid, None)
         self._rotas = rotas
+        self._bluetooth = bluetooth
         rota=rotas.get(controle.M719)
         sessao=self._sessao
         if sessao and (not rota or sessao.chave!=caminhos(rota[1])):
@@ -169,7 +209,149 @@ class BackendHid:
             conhecidos.append(teclado_acpi())
         return conhecidos
 
-    def _radio_ativo(self, itens):
+    def _abrir_receptores(self, rotas):
+        """Troca cada receptor Logitech pelos aparelhos registrados nele.
+        O primeiro da categoria que o receptor já mostrava conserva o identificador e os ajustes salvos.
+        """
+        saida, pareados, lidos = {}, {}, {}
+        for uid, (pid, itens) in rotas.items():
+            lista = []
+            if logitech.receptor(pid):
+                chave = tuple(sorted(conexoes.caminho(d) for d in itens))
+                quando, lista = self._receptores.get(chave, (None, []))
+                if quando is None or monotonic()-quando > 30:
+                    try:
+                        lista = logitech.pareados(self._hid, pid, itens)
+                    except (OSError, ValueError, IndexError):
+                        pass  # Mantém a última lista conhecida.
+                    quando = monotonic()
+                lidos[chave] = quando, lista
+            if not lista:
+                saida[uid] = pid, itens
+                continue
+            tipo = generico(pid, itens).tipo
+            principal = next((p for p in lista if p.tipo == tipo), lista[0])
+            for p in lista:
+                novo = uid if p is principal else uid + "-" + sha256(f"{p.numero}/{p.wpid}".encode()).hexdigest()[:16]
+                saida[novo] = f"046d:{p.wpid:04x}", itens
+                pareados[novo] = p
+        self._receptores = lidos
+        return saida, pareados
+
+    def _enderecar(self, grupos):
+        """Dá ao controle no cabo a série que ele usa no Bluetooth, para reconhecer o mesmo aparelho."""
+        vistos = {}
+        for pid, itens in grupos.items():
+            cabo = [d for d in itens if d.get("bus_type") == 1]
+            sem_fio = [d for d in itens if d.get("bus_type") == 2]
+            if not pid.startswith("054c:") or not cabo or not sem_fio:
+                continue
+            for unidade in conexoes.separar(cabo).values():
+                chave = tuple(sorted(conexoes.caminho(d) for d in unidade))
+                mac = vistos[chave] = self._enderecos.get(chave) or conexoes.endereco_sony(self._hid, unidade)
+                for d in unidade if mac else ():
+                    d["serial_number"] = mac
+            for d in sem_fio:
+                d["serial_number"] = re.sub("[:-]", "", d.get("serial_number") or "")
+        self._enderecos = vistos
+
+    def _fones_bluetooth(self):
+        if not self.inventario_windows:
+            return []
+        from .audio import listar
+        try:
+            return [s for s in listar() if s.barramento.upper().startswith("BTH") and s.container_id]
+        except OSError:
+            return []
+
+    def _unir_bluetooth(self, infos, rotas):
+        """No Bluetooth o headset só aparece como áudio: liga essa saída ao item que já existe."""
+        fones = {}
+        for s in self._fones_bluetooth():
+            chave = conexoes.normalizar_container(s.container_id)
+            nome = re.search(r"\((?:\d+- )?(.+)\)$", s.nome)
+            _, padrao = fones.get(chave, ("", False))
+            fones[chave] = conexoes.nome_modelo(nome[1] if nome else s.nome), padrao or s.padrao
+        ligados = {}
+        nomes = [n for n, _ in fones.values()]
+        for caixa, (nome, padrao) in fones.items():
+            registro = "bt/" + caixa
+            iguais = [i for i in infos if i.tipo == "headset" and i.id not in ligados
+                      and conexoes.nome_modelo(f"{i.marca} {i.nome}") == nome]
+            info = next((i for i in iguais if i.id == self.identidades.get(registro)), None)
+            if not info and len(iguais) == 1 and nomes.count(nome) == 1:
+                info = iguais[0]
+            if info:
+                pid, itens = rotas[info.id]
+                # O cabo tem prioridade; entre receptor e Bluetooth vale o que está em uso.
+                if info.conexao != Conexao.COM_FIO and (padrao or not self._radio_ativo(pid, itens)):
+                    info.outros = tuple(sorted({*info.outros, info.container_id} - {""}))
+                    info.conexao, info.container_id = Conexao.BLUETOOTH, caixa
+                else:
+                    info.outros = tuple(sorted({*info.outros, caixa}))
+            elif not iguais:
+                base = next((k for k, d in CATALOGO.items() if d[2] == "headset"
+                             and conexoes.nome_modelo(f"{d[0]} {d[1]}") == nome), None)
+                if not base:
+                    continue
+                uid = self.identidades.get(registro) or base
+                if any(i.id == uid for i in infos):
+                    uid = base + "-" + sha256(caixa.encode()).hexdigest()[:16]
+                marca, modelo, tipo, _ = CATALOGO[base]
+                info = InfoDispositivo(uid, marca, modelo, tipo, *[int(n, 16) for n in base.split(":")], True,
+                                       conexao=Conexao.BLUETOOTH, container_id=caixa, driver="atk")
+                classificar(info, [], True)
+                infos.append(info)
+            else:
+                continue
+            self.identidades[registro] = info.id
+            ligados[info.id] = info.conexao
+        return {uid for uid, c in ligados.items() if c == Conexao.BLUETOOTH}
+
+    def _lembrar_conexoes(self, infos):
+        """O som de uma conexão some do Windows depois do HID: sem isto ele viraria outro item por instantes."""
+        atuais = {conexoes.normalizar_container(i.container_id) for i in infos}
+        for info in infos:
+            if info.tipo == "headset":
+                for caixa in {info.container_id, *info.outros} - {""}:
+                    self.identidades["caixa/" + conexoes.normalizar_container(caixa)] = info.id
+        for info in infos:
+            if info.tipo == "headset":
+                antigas = {k[6:] for k, v in self.identidades.items() if k.startswith("caixa/") and v == info.id}
+                info.outros = tuple(sorted({*info.outros, *(antigas - atuais)}))
+
+    def _radio_ativo(self, pid, itens, conhecido=False):
+        chave = pid, tuple(sorted(conexoes.caminho(d) for d in itens))
+        if not self._enlace(pid, itens):
+            self._juntos.pop(chave, None)
+            return False
+        # O rádio leva um instante para cair depois que o cabo entra.
+        if conhecido:
+            return monotonic()-self._juntos.setdefault(chave, monotonic()) > 4
+        return True
+
+    def _enlace(self, pid, itens):
+        """True só quando o receptor confirma um aparelho ligado a ele agora."""
+        if pid == controle.M719:
+            return self._enlace_m719(itens)
+        estado = EstadoDispositivo(pid)
+        try:
+            if pid == "373b:11cb" and self.inventario_windows:
+                with self._travas[pid]:
+                    porta = atk_serial.localizar(itens)
+                    if not porta:
+                        return False
+                    atk_serial.consultar(porta, estado)
+            elif pid in familias.COMPX:
+                info = InfoDispositivo(pid, "", "", "mouse", *[int(n, 16) for n in pid.split(":")], True)
+                familias.consultar(self._hid, info, itens, estado)
+            elif porta := headsets.canal(pid, itens):
+                headsets.consultar(self._hid, pid, porta, estado)
+        except (OSError, ValueError):
+            return False
+        return estado.online and estado.bateria_percent is not None
+
+    def _enlace_m719(self, itens):
         try:
             with self._travas[controle.M719]:
                 if self._sessao and self._sessao.chave==caminhos(itens):
@@ -182,6 +364,33 @@ class BackendHid:
                     return bool(p[5] if p[4] == 1 else p[5] or p[4])
         except (OSError, ValueError, KeyError):
             return False
+
+    def definir_fichas(self, fichas):
+        """Recebe da biblioteca a família e as leituras dos aparelhos já listados."""
+        self._fichas = fichas
+        for uid, ficha in fichas.items():
+            info = self._infos.get(uid)
+            if not info or info.conflitos or info.familia or info.driver != "HarknessU":
+                continue
+            info.familia = ligacao.familia(info.vid_pid, ficha)
+            itens = self._rotas.get(uid, ("", ()))[1]
+            if (familias.atende(info.vid_pid, info.familia) and info.tipo == "mouse"
+                    or headsets.canal(info.vid_pid, itens, info.familia) or via.porta(info, itens)
+                    or marcas.atende(info)):
+                info.driver = ligacao.DRIVERS[info.familia]
+
+    def _pela_ficha(self, id, pid, itens, estado):
+        """Tenta a leitura da biblioteca. False deixa o driver interno seguir."""
+        ficha = self._fichas.get(id)
+        if not ficha or not ficha.leituras or ficha.pid != pid:
+            return False
+        try:
+            with Canal(self._hid, itens, False) as canal:
+                leitor.consultar_bateria(canal, ficha.leituras["bateria"], estado)
+        except (OSError, ValueError) as exc:
+            estado.avisos.append(f"Leitura da biblioteca · {exc}")
+            return False
+        return True
 
     def _rota(self, uid):
         if uid in self._conflitos:
@@ -268,8 +477,22 @@ class BackendHid:
         base = id.split("-")[0]
         if self._fechado:
             raise ErroDispositivo("Backend encerrado.")
+        if id in self._bluetooth:
+            return EstadoDispositivo(id, conexao=Conexao.BLUETOOTH, avisos=["Bateria indisponível pelo Bluetooth."])
         if base in logitech_g203.PIDS and id not in self._conflitos:
             return self._g203(id)
+        canal = self._hero.get(id)
+        if canal is not None:
+            estado = EstadoDispositivo(id, conexao=Conexao.COM_FIO)
+            with self._lock_rgb:
+                if self._fechado or self._hero.get(id) is not canal:
+                    raise ErroDispositivo("O mouse mudou de conexão.")
+                try:
+                    with logitech.abrir(self._hid, canal["path"]) as hidpp:
+                        logitech.preencher(hidpp, "mouse", estado, logitech.memoria(self._hid, canal["path"], id, 0))
+                except (OSError, ValueError):
+                    estado.avisos.append("Sem resposta no canal HID++ do G502 HERO.")
+            return estado
         rota = self._universais.get(id)
         if rota:
             info, itens = rota
@@ -277,7 +500,11 @@ class BackendHid:
             with self._leituras[hash(id) % len(self._leituras)]:
                 if self._fechado:
                     raise ErroDispositivo("Backend encerrado.")
-                universal.consultar(self._hid, info, itens, estado)
+                harknessu.consultar(self._hid, info, itens, estado)
+                if estado.bateria_percent is None and estado.online and not info.conflitos:
+                    fim = len(estado.avisos)
+                    if self._pela_ficha(id, info.vid_pid, itens, estado):
+                        del estado.avisos[:fim]
                 atual = (estado.bateria_percent, estado.bateria_estado)
                 anterior = self._ultimas.get(id)
                 self._ultimas[id] = atual
@@ -322,13 +549,14 @@ class BackendHid:
                 except ErroDispositivo as exc:
                     estado.avisos.append(f"Ajustes indisponíveis. {exc}")
             try:
-                with Canal(self._hid, colecoes, driver is atk) as canal:
-                    driver.consultar(canal, estado, eventos)
-                    if not self.inventario_windows and self.controle_ativo and id == controle.M719 and estado.online:
-                        try:
-                            controle.preencher(estado, controle.executar(canal))
-                        except (ErroDispositivo, OSError, ValueError) as exc:
-                            estado.avisos.append(f"Ajustes indisponíveis. {exc}")
+                if not self._pela_ficha(id, pid, colecoes, estado):
+                    with Canal(self._hid, colecoes, driver is atk) as canal:
+                        driver.consultar(canal, estado, eventos)
+                        if not self.inventario_windows and self.controle_ativo and id == controle.M719 and estado.online:
+                            try:
+                                controle.preencher(estado, controle.executar(canal))
+                            except (ErroDispositivo, OSError, ValueError) as exc:
+                                estado.avisos.append(f"Ajustes indisponíveis. {exc}")
             except (OSError, ValueError) as exc:
                 estado.online = pid == conexoes.CABO
                 estado.avisos.append(str(exc))
@@ -414,10 +642,12 @@ class BackendHid:
         return self._alterar(id,"indicator",modo)
 
     def definir_luz(self,id,ajustes):
+        if getattr(self,"rgb_exploder",False):
+            raise ErroDispositivo("Devolva o controle RGB em Exploder → Integração antes de editar a iluminação.")
         if id.split("-")[0] == x68.PID:
             with self._lock_rgb:
                 rota = self._rotas.get(id)
-                if self._fechado or not rota or rota[0] != x68.PID:
+                if self._fechado or not rota or rota[0] != x68.PID or id in self._conflitos:
                     raise ErroDispositivo("X68 HE USB não encontrado.")
                 try:
                     from .drivers import rgb
@@ -431,6 +661,8 @@ class BackendHid:
         return self._alterar(id,"lighting",ajustes)
 
     def definir_cor(self, id, cor, estagio=None):
+        if getattr(self,"rgb_exploder",False):
+            raise ErroDispositivo("Devolva o controle RGB em Exploder → Integração antes de editar a iluminação.")
         if not re.fullmatch("#[0-9a-fA-F]{6}", cor):
             raise ErroDispositivo("Cor inválida.")
         return self._alterar(id, "color" if estagio is None else "stageColor", cor, estagio)

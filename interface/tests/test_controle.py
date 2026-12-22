@@ -61,6 +61,8 @@ class Ajustes(unittest.TestCase):
                 "./drivers/registry":"./mock.js","./drivers/redragon/m719-pro-hid":"./mock.js"}}))
             (mod/"mock.js").write_text("""
 export function createSupportedClient(d){return new RedragonM719ProHidClient(d)}
+export function deviceBrand(){return "Redragon"}
+export function clientSupportScore(d){return d.collections[0].usagePage===0xff02 ? 14 : 10}
 export class RedragonM719ProHidClient{
  constructor(d){this.device=d}
  async open(){await this.device.open()}
@@ -90,7 +92,10 @@ export class RedragonM719ProHidClient{
                 canal.entrada.read = ler
                 canal.saida.send_feature_report = enviar
                 e = EstadoDispositivo(M)
-                controle.preencher(e, controle.executar(canal))
+                leitura = controle.executar(canal)
+                self.assertIsNone(leitura["firmware"])
+                controle.preencher(e, leitura)
+                self.assertTrue({"dpi", "iluminacao"} <= e.capacidades)
                 self.assertEqual((e.estagio_ativo,e.dpi,e.cor),(2,1600,"#ffaa22"))
                 self.assertTrue(controle.executar(canal,"dpi",800,1)["sent"])
                 self.assertTrue(controle.executar(canal,"color","#ffaa77")["sent"])

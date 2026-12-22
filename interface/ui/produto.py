@@ -1,7 +1,9 @@
 """Ilustrações vetoriais locais do OpenPeriferic. AGPL-3.0."""
-from PySide6.QtCore import Qt, QRectF, QVariantAnimation, QEasingCurve
+from PySide6.QtCore import Qt, QRectF
 from PySide6.QtGui import QPainter, QRadialGradient, QColor, QPainterPath
 from .imagens import fotos
+from .movimento import Transicao
+from .silhuetas import silhueta
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QWidget
 
@@ -9,12 +11,12 @@ from PySide6.QtWidgets import QWidget
 def mouse(claro):
     tons = ("#9ba0a7", "#fbfcff", "#d7dbe0", "#797f87") if claro else (
         "#141519", "#414349", "#292b30", "#090a0d")
-    luz = "#89939e" if claro else "#ff5459"
+    luz = "#89939e" if claro else "#8c8c8c"
     botoes = "" if claro else """
     <path d="M19 83 L66 108 M161 83 L114 108" stroke="#07080b" stroke-width="3"/>
     <rect x="80" y="84" width="20" height="34" rx="6" fill="#111216" stroke="#505156"/>
     <path d="M84 94h12M84 107h12" stroke="#98999d" stroke-width="2"/>
-    <path d="M27 220 Q90 310 153 220" stroke="#ff515f" fill="none" stroke-width="2"/>
+    <path d="M27 220 Q90 310 153 220" stroke="#6f6f6f" fill="none" stroke-width="2"/>
     """
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 280">
     <defs>
@@ -49,55 +51,35 @@ def x68_he():
     for y, linha in enumerate(linhas):
         x = 0
         for largura in linha:
-            cor = "#58dac3" if (x,y) in ((0,0),(14,3)) or y == 4 and x >= 13 else (
-                "#444c59" if largura > 1 or x == 15 else "#28303e")
-            teclas.append(f'<rect x="{6+x*20}" y="{6+y*20}" width="{largura*20-2}" height="18" rx="3" fill="{cor}" stroke="#8896aa" stroke-width=".6"/>')
+            cor = "#1fc878" if (x,y) in ((0,0),(14,3)) or y == 4 and x >= 13 else (
+                "#3a3a3e" if largura > 1 or x == 15 else "#29292c")
+            teclas.append(f'<rect x="{6+x*20}" y="{6+y*20}" width="{largura*20-2}" height="18" rx="3" fill="{cor}" stroke="#5e5b59" stroke-width=".6"/>')
             x += largura
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 110">'
-            '<rect width="330" height="110" rx="8" fill="#111622" stroke="#58dac3"/>'
+            '<rect width="330" height="110" rx="8" fill="#0f0f11" stroke="#3a3a3e"/>'
             + "".join(teclas) + '</svg>')
 
 
-def teclado():
-    teclas = []
-    for y in range(6):
-        for x in range(15):
-            if y == 5 and 3 < x < 10:
-                continue
-            largura = 137 if (x,y) == (3,5) else 17
-            base = "#9867ca" if (x,y) in [(0,0),(14,3)] else "#383841" if y and x%14 else "#595263"
-            teclas.append(f'<rect x="{7+20*x}" y="{7+20*y}" width="{largura}" height="17" rx="3" fill="{base}" stroke="#77717e" stroke-width=".5"/>')
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 311 131"><rect width="311" height="131" rx="8" fill="#101016" stroke="#635879"/>' + "".join(teclas) + '</svg>'
-
-
 class Produto(QWidget):
-    def __init__(self, id, mini=False, tipo="mouse", nome=""):
+    def __init__(self, id, mini=False, tipo="mouse", nome="", maximo=None):
         super().__init__()
-        self.mini = mini
+        self.mini, self.maximo = mini, maximo
         self.id,self.nome,self.tipo = id,nome.strip(),tipo
         self._foto()
         fotos().mudou.connect(self._foto)
         self.teclado = tipo == "teclado"
         from periferic.inventario import X68
-        if self.teclado:
-            desenho = x68_he() if X68.search(self.nome) else teclado()
+        self.silhueta = bool(id) and not (self.teclado and X68.search(self.nome))
+        if self.silhueta:
+            desenho = silhueta(tipo, mini)
+        elif id:
+            desenho = x68_he()
         else:
-            desenho = mouse(False)
-        if id and not self.teclado:
-            from .icones import TRACOS
-            forma = TRACOS.get(tipo,TRACOS["outro"])
-            if not forma.startswith("<"):
-                forma = f'<path d="{forma}"/>'
-            desenho = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#aab0b7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{forma}</svg>'
-        if not id:
-            desenho = desenho.replace("#ff5459", "#7f9791").replace("#ff515f", "#aaa0df")
+            desenho = mouse(False).replace("#8c8c8c", "#8a8683").replace("#6f6f6f", "#bcb9b7")
         self.svg = QSvgRenderer(desenho.encode(), self)
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
         self.zoom = 0
-        self.anim = QVariantAnimation(self)
-        self.anim.setDuration(230)
-        self.anim.setEasingCurve(QEasingCurve.OutCubic)
-        self.anim.valueChanged.connect(self._quadro)
+        self.anim = Transicao(self, self._quadro, ms=260)
         if mini:
             self.setFixedSize(34,34)
         else:
@@ -111,7 +93,7 @@ class Produto(QWidget):
 
     def iluminar(self, cor):
         if not self.id and cor and QColor.isValidColorName(cor):
-            self.svg.load(mouse(False).replace("#ff5459", cor).replace("#ff515f", cor).encode())
+            self.svg.load(mouse(False).replace("#8c8c8c", cor).replace("#6f6f6f", cor).encode())
             self.update()
 
     def _quadro(self, valor):
@@ -119,45 +101,64 @@ class Produto(QWidget):
         self.update()
 
     def destacar(self, ativo):
-        self.anim.stop()
-        if not getattr(self.window(),"animacoes",True):
-            self._quadro(float(ativo))
-            return
-        self.anim.setStartValue(float(self.zoom))
-        self.anim.setEndValue(float(ativo))
-        self.anim.start()
+        self.anim.ir(ativo)
+
+    def imagem(self):
+        """Retângulo ocupado pelo periférico dentro do widget, sem o destaque do ponteiro."""
+        w, h = self.width(), self.height()
+        if not self.foto.isNull():
+            origem = self._origem()
+            k = min(w*.88/origem.width(), h*.90/origem.height(), (self.maximo or (245 if self.recorte else 270))/origem.height())
+            largura, altura = origem.width()*k, origem.height()*k
+        else:
+            tam = self.svg.defaultSize()
+            k = min(w*(.94 if self.teclado else .8 if self.silhueta else .58)/tam.width(), h*.89/tam.height())
+            if self.maximo:
+                k = min(k, self.maximo/tam.height())
+            largura, altura = tam.width()*k, tam.height()*k
+        return QRectF((w-largura)/2, (h-altura)/2, largura, altura)
+
+    def _origem(self):
+        return QRectF(216,55,381,700) if self.recorte else QRectF(self.foto.rect())
 
     def paintEvent(self, evento):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        w,h = self.width(), self.height()
-        if not self.foto.isNull():
-            p.setRenderHint(QPainter.SmoothPixmapTransform)
-            origem = QRectF(216,55,381,700) if self.recorte else QRectF(self.foto.rect())
-            k = min(w*.88/origem.width(),h*.90/origem.height(), (245 if self.recorte else 270)/origem.height())*(1+.025*self.zoom)
-            p.translate((w-origem.width()*k)/2,(h-origem.height()*k)/2-4*self.zoom)
-            p.scale(k,k)
-            p.translate(-origem.left(),-origem.top())
-            if self.recorte:
-                # Máscara de exibição da foto original 800 x 800 do M719 branco.
-                p.setClipPath(contorno_m719())
-            p.drawPixmap(QRectF(self.foto.rect()),self.foto,QRectF(self.foto.rect()))
-            p.end()
-            return
-        escala = min(w*(.94 if self.teclado else .58)/self.svg.defaultSize().width(),
-                     h*.89/self.svg.defaultSize().height())*(1+.02*self.zoom)
-        largura,altura = self.svg.defaultSize().width()*escala,self.svg.defaultSize().height()*escala
-        if not self.mini:
-            p.save()
-            p.translate(w/2,h*.49+altura*.48)
-            p.scale(1,.14)
-            sombra = QRadialGradient(0,0,largura*.62)
-            sombra.setColorAt(0,QColor(0,0,0,190))
-            sombra.setColorAt(1,QColor(0,0,0,0))
-            p.fillRect(QRectF(-largura,-largura,2*largura,2*largura),sombra)
-            p.restore()
-        self.svg.render(p,QRectF((w-largura)/2,(h-altura)/2-4*self.zoom,largura,altura))
-        p.end()
+        r = self.imagem()
+        k = 1+(.05 if self.maximo else .025)*self.zoom
+        subida = 0 if self.maximo else 4*self.zoom
+        r = QRectF(r.center().x()-r.width()*k/2, r.center().y()-r.height()*k/2-subida, r.width()*k, r.height()*k)
+        with QPainter(self) as p:
+            p.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
+            if not self.foto.isNull():
+                origem = self._origem()
+                escala = r.width()/origem.width()
+                p.translate(r.topLeft())
+                p.scale(escala, escala)
+                p.translate(-origem.left(), -origem.top())
+                if self.recorte:
+                    # Máscara de exibição da foto original 800 x 800 do M719 branco.
+                    p.setClipPath(contorno_m719())
+                p.drawPixmap(QRectF(self.foto.rect()), self.foto, QRectF(self.foto.rect()))
+                return
+            if self.silhueta and not self.mini:
+                # Brilho atrás: o preto da silhueta sumiria no vidro escuro.
+                luz = QRadialGradient(0, 0, 1)
+                luz.setColorAt(0, QColor(255, 255, 255, 34))
+                luz.setColorAt(1, QColor(255, 255, 255, 0))
+                p.save()
+                p.translate(r.center())
+                p.scale(min(r.width()*.85, self.width()/2), min(r.height()*.72, self.height()/2))
+                p.fillRect(QRectF(-1, -1, 2, 2), luz)
+                p.restore()
+            elif not self.mini:
+                p.save()
+                p.translate(r.center().x(), r.bottom())
+                p.scale(1, .14)
+                sombra = QRadialGradient(0, 0, r.width()*.62)
+                sombra.setColorAt(0, QColor(0, 0, 0, 190))
+                sombra.setColorAt(1, QColor(0, 0, 0, 0))
+                p.fillRect(QRectF(-r.width(), -r.width(), 2*r.width(), 2*r.width()), sombra)
+                p.restore()
+            self.svg.render(p, r)
 
 
 def contorno_m719():

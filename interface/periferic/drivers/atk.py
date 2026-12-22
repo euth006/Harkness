@@ -1,5 +1,5 @@
 """Obra derivada de OpenMouse/mouse-protocol, AGPL-3.0.
-Formato de bateria documentado no briefing local, seção 3.
+Formato de bateria documentado em docs/protocolo-m719-atk.md.
 """
 from . import bateria
 

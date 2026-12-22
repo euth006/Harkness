@@ -87,6 +87,7 @@ class Saida:
     headset: bool
     padrao: bool
     container_id: str = ""
+    barramento: str = ""
 
 
 def associar(info, dispositivos, saidas):
@@ -136,7 +137,8 @@ def listar(fluxo=0):
                 except OSError:
                     container = None
                 saidas.append(Saida(uid, nome, not virtual and (fone or "atk n9 pro" in nome.casefold()),
-                                    uid == padrao, container or ""))
+                                    uid == padrao, container or "",
+                                    propriedade(store, "a45c254e-df1c-4efd-8020-67d146a850e0", 24) or ""))
             except OSError:
                 continue
         return sorted(saidas, key=lambda item: not item.padrao)

@@ -15,7 +15,7 @@ class Perfis(Painel):
         super().__init__("Perfil do mouse")
         self.pg = pg
         self.arquivo = None
-        self.add(rotulo("Formato local do OpenPeriferic. Importe para revisar as alterações antes de gravar.",wrap=True))
+        self.add(rotulo("Formato local do Harkness. Importe para revisar as alterações antes de gravar.",wrap=True))
         h = QHBoxLayout()
         self.lay.addLayout(h)
         for t,fn in [("Exportar",self.exportar),("Importar",self.importar),("Descartar",self.descartar),

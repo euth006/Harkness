@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="340" viewBox="0 0 220 340" stroke-linejoin="round" stroke-linecap="round">
+<rect x="107.5" y="0" width="5" height="26" rx="2" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="105" y="8" width="10" height="18" rx="3" fill="#babdb6" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M110 22C92.9 22 71.8 21 58.7 30C45.6 39 36.5 55.2 31.7 76C26.3 99.3 26.3 139 26.3 170C26.3 201 25.8 239 31.7 262C37.1 283.2 48.3 298.7 61.4 308C74.5 317.3 93.8 318 110 318C126.2 318 145.5 317.3 158.6 308C171.7 298.7 182.9 283.2 188.3 262C194.2 239 193.7 201 193.7 170C193.7 139 193.7 99.3 188.3 76C183.5 55.2 174.4 39 161.3 30C148.2 21 127.1 22 110 22Z" fill="#eeeeec" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M110 30C95.6 30 77.8 29.7 66.8 38C55.8 46.3 47.9 61.3 43.8 80C39.1 102 15.5 155 38.4 170C61.4 185 158.6 185 181.6 170C204.5 155 180.9 102 176.2 80C172.1 61.3 164.2 46.3 153.2 38C142.2 29.7 124.4 30 110 30Z" fill="#ffffff" stroke="none" stroke-width="1.6"/>
+<path d="M38.4 172C54.3 176.4 86.1 192 110 192C133.8 192 165.7 176.4 181.6 172" fill="none" stroke="#babdb6" stroke-width="1.2"/>
+<ellipse cx="110" cy="76" rx="11" ry="11" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<ellipse cx="110" cy="76" rx="7" ry="7" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M26.3 150C27.4 144.6 34.2 154.7 35.8 160C37.5 166 38.4 179.7 37.1 186C35.8 192 29.4 203.9 27.6 198C25.8 192 24.9 156.3 26.3 150Z" fill="#888a85" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M193.7 150C192.6 144.6 185.8 154.7 184.2 160C182.4 166 181.6 179.7 182.9 186C184.2 192 190.6 203.9 192.4 198C194.2 192 195 156.3 193.7 150Z" fill="#888a85" stroke="#babdb6" stroke-width="1.6"/>
+</svg>

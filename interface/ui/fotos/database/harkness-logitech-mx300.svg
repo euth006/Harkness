@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="340" viewBox="0 0 220 340" stroke-linejoin="round" stroke-linecap="round">
+<rect x="107.5" y="0" width="5" height="30" rx="2" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="105" y="12" width="10" height="18" rx="3" fill="#babdb6" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M110 25C94.7 25 75.8 23.8 64.1 33C52.4 42.2 42.9 61.8 39.8 80C36.6 98.2 46.5 121.3 45.2 142C43.8 162.7 33 184 31.7 204C30.3 224 31.2 245 37.1 262C42.9 279 54.6 297 66.8 306C79 315 95.6 316 110 316C124.4 316 141 315 153.2 306C165.3 297 177.1 279 182.9 262C188.8 245 189.7 224 188.3 204C187 184 176.2 162.7 174.8 142C173.5 121.3 183.3 98.2 180.2 80C177 61.8 167.6 42.2 155.9 33C144.2 23.8 125.3 25 110 25Z" fill="#eeeeec" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M110 25C94.7 25 75.8 23.8 64.1 33C52.4 42.2 42.9 62.8 39.8 80C36.6 97.2 39.3 129.3 45.2 136C51 142.7 64.1 123.7 74.9 120C85.7 116.3 98.3 114 110 114C121.7 114 134.3 116.3 145.1 120C155.9 123.7 169 142.7 174.8 136C180.7 129.3 183.3 97.2 180.2 80C177 62.8 167.6 42.2 155.9 33C144.2 23.8 125.3 25 110 25Z" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M45.2 146C49.1 139.3 58.1 152.2 58.7 160C59.6 171.3 50.6 195.7 50.6 214C50.6 232.3 58.7 258.7 58.7 270C58.7 275.8 54.6 285.3 50.6 282C46.5 278.7 37.3 263 34.4 250C31.5 237 31.2 221.3 33 204C34.8 186.7 40.9 153.3 45.2 146Z" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M174.8 146C170.9 139.3 161.9 152.2 161.3 160C160.4 171.3 169.4 195.7 169.4 214C169.4 232.3 161.3 258.7 161.3 270C161.3 275.8 165.3 285.3 169.4 282C173.5 278.7 182.7 263 185.6 250C188.5 237 188.8 221.3 186.9 204C185.1 186.7 179.1 153.3 174.8 146Z" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M110 26C110 29.6 110 38.4 110 42" fill="none" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="99" y="42" width="22" height="46" rx="11" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="103" y="46" width="14" height="38" rx="5.8" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="105" y="51.8" width="10" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="105" y="58.2" width="10" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="105" y="64.5" width="10" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="105" y="70.8" width="10" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="105" y="77.2" width="10" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<path d="M110 90C110 95.3 110 108.7 110 114" fill="none" stroke="#babdb6" stroke-width="1.6"/>
+<ellipse cx="110" cy="146" rx="25" ry="20" fill="#888a85" stroke="#babdb6" stroke-width="1.6"/>
+<ellipse cx="110" cy="146" rx="19" ry="14" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="103" y="94" width="14" height="12" rx="5" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+</svg>

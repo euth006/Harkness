@@ -76,13 +76,6 @@ class Central(unittest.TestCase):
                                  ("pid_3_luid_x_video",40)]),54)
         self.assertEqual(motores([("pid_1_luid_x_3D",0)]),0)
 
-    def test_cancelar_medida(self):
-        from threading import Event
-        from ui.resetexplode import medir
-        cancelar=Event()
-        cancelar.set()
-        self.assertEqual(medir(cancelar),{})
-
     def test_prazo_ignora_consulta_antiga(self):
         janela=QWidget()
         janela.executar=Mock()

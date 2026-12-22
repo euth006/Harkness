@@ -3,6 +3,13 @@ import hashlib
 import re
 
 
+def moldura(largura, altura, teclas):
+    # O Qt trata "100%" como 100 pontos, por isso o fundo usa a medida exata.
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {largura:g} {altura:g}">'
+            f'<rect width="{largura:g}" height="{altura:g}" rx="7" fill="#354452"/>'
+            f'<g fill="#c2ced9">{teclas}</g></svg>').encode()
+
+
 def esquema(filas):
     y = 0
     teclas = []
@@ -44,9 +51,7 @@ def esquema(filas):
     if largura>26 or altura>9:
         return
     rects = "".join(f'<rect x="{(x-esq)*24+6:g}" y="{(y-topo)*24+6:g}" width="{w*24-3:g}" height="{h*24-3:g}" rx="3"/>' for x,y,w,h in teclas)
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {largura*24+9:g} {altura*24+9:g}">'
-            '<rect width="100%" height="100%" rx="7" fill="#354452"/>'
-            f'<g fill="#c2ced9">{rects}</g></svg>').encode()
+    return moldura(largura*24+9, altura*24+9, rects)
 
 
 def ilustrar(registro, z, destino):

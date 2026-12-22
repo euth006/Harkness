@@ -5,29 +5,10 @@ from periferic.backend import BackendHid
 from periferic.cli import teclados, diagnosticar_usb
 from periferic.inventario import generico, VID_PID_BT
 from periferic.drivers import teclado
-from periferic.diagnostico_dongle import observar
 from test_hid import HidFalso
 
 
 class Teclados(unittest.TestCase):
-    def test_observacao_dongle(self):
-        hid = Mock()
-        alvo = dict(path=b"HID#VID_25A7&PID_FA70&MI_01&Col02#abc",usage_page=0xff01,usage=0)
-        hid.enumerate.return_value = [dict(alvo,usage_page=1,usage=6)]
-        self.assertIn("erro", observar(hid))
-        hid.device.assert_not_called()
-        hid.enumerate.return_value.append(alvo)
-        canal = hid.device.return_value
-        canal.read.side_effect = [[], [], [1]*8]
-        with patch("periferic.diagnostico_dongle.monotonic",
-                   side_effect=[0,0,5,5,5,10,10,10,11,20]), patch("builtins.print"):
-            r = observar(hid)
-        self.assertEqual(r["total"], 1)
-        self.assertEqual(r["fases"][2]["amostras"], [[1,"0101010101010101"]])
-        canal.close.assert_called_once()
-        canal.write.assert_not_called()
-        canal.send_feature_report.assert_not_called()
-
     def test_relatorio_curto_somente_id_declarado(self):
         api = Mock()
         def listar(tipo, campos, n, dados):

@@ -105,6 +105,7 @@ class Monitor:
         inicio = monotonic()
         def fim(e=None):
             self.lendo.discard(id)
+            self.j._etapa_leitura()
             if self.versao.get(id,0)!=versao:
                 return
             if e is None:
@@ -160,7 +161,21 @@ class Monitor:
             self.agrupar.start(75)
         else:
             self.pendentes[chave] = passo
+            self.dispensar(id,chave)
         self.tela()
+
+    def dispensar(self,id,chave):
+        """Voltou ao valor que já está no mouse: não há o que gravar."""
+        real = self.j.estados.get(id)
+        fn,args = self.pendentes[chave]
+        if real is None or self.ocupado or self.fila:
+            return
+        if fn.__name__=="definir_quantidade":
+            igual = args[0]==len(real.dpi_estagios)
+        else:
+            igual = not any(c[0]=="definir_quantidade" for c in self.pendentes) and previa(real,[(fn,args)])==real
+        if igual:
+            del self.pendentes[chave]
 
     def descartar(self):
         self.pendentes.clear()
@@ -188,6 +203,17 @@ class Monitor:
             return
         self.obsoleto=False
         fn,args = self.fila.pop(next(iter(self.fila)))
+        estado = self.j.estados[id]
+        recurso = {"definir_dpi":"dpi", "definir_estagio_ativo":"estagio",
+                   "definir_polling":"polling", "definir_botao":"botoes",
+                   "definir_cor":"cor_estagio" if len(args)>1 and args[1] else "iluminacao"}.get(fn.__name__)
+        if (not estado.online or (recurso and recurso not in estado.capacidades)
+                or (fn.__name__=="definir_luz" and not estado.luz and "iluminacao" not in estado.capacidades)
+                or (fn.__name__=="definir_quantidade" and not estado.max_estagios)
+                or (fn.__name__=="definir_indicador" and not estado.indicador.get("modes"))):
+            self.fila.clear()
+            self.tela()
+            return self.j.aviso("A função não está disponível nesta conexão.")
         self.ocupado=fn,args
         self.invalidar(id)
         revisao = self.versao[id]

@@ -5,16 +5,19 @@ from functools import lru_cache
 import re
 import unicodedata
 
+from . import transportes
+
 CATEGORIAS = dict(mouse="Mouse", teclado="Teclado", headset="Headset", fone="Fone de ouvido",
                   microfone="Microfone", controle="Controle", receptor="Receptor USB", outro="Outro")
 CONEXOES = {"usb":"USB", "bluetooth":"Bluetooth", "24ghz":"Wireless 2,4 GHz",
-            "p2":"P2", "p3":"P3", "p2p3":"P2 / P3"}
+            "p2":"P2", "p3":"P3", "p2p3":"P2 / P3", "interno":"Interno do notebook"}
 NIVEIS = dict(completa="Completa", parcial="Parcial", generica="Genérica",
               experimental="Experimental", incompativel="Incompatível", desconhecida="Desconhecida")
 RECURSOS = dict(bateria="Bateria", iluminacao="Iluminação", dpi="DPI", polling="Taxa de consulta",
                 botoes="Botões", remapeamento="Remapeamento", memoria="Memória interna",
                 volume="Volume", microfone="Microfone", firmware="Leitura de firmware",
-                atualizar_firmware="Atualização de firmware", vibracao="Vibração", perfil="Perfis")
+                atualizar_firmware="Atualização de firmware", vibracao="Vibração", perfil="Perfis",
+                ponteiro="Ponteiro do Windows")
 
 
 @lru_cache(maxsize=8192)
@@ -42,6 +45,7 @@ class Linha:
     nivel: str
     links: frozenset
     indice: str
+    conexao: str = ""
 
     @property
     def chave(self):
@@ -52,11 +56,11 @@ class Linha:
         return inteiro in self.indice or all(t in self.indice for t in partes)
 
 
-def linha(pid,d):
+def linha(pid,d,tipos=()):
     marca, nome, tipo = d["marca"], d["modelo"], d["tipo"]
     if normal(nome).startswith(normal(marca)) and nome.casefold().startswith(marca.casefold()+" "):
         nome = nome[len(marca):].strip()
-    links = frozenset(map(conexao,d.get("conexoes",[])))
+    links = frozenset(map(conexao,tipos or d.get("conexoes",[])))
     nivel = normal(d.get("nivel",""))
     if nivel not in NIVEIS:
         nivel = "desconhecida"
@@ -67,7 +71,8 @@ def linha(pid,d):
         campos.append("sem fio 2.4 GHz")
     if d.get("protocolo","").startswith("hidpp"):
         campos.append("hid++")
-    return Linha(pid,d,nome,marca,tipo,nivel,links," ".join(map(normal,campos))+" "+normal(marca+nome))
+    descricao = transportes.descrever(tipos)
+    return Linha(pid,d,nome,marca,tipo,nivel,links," ".join(map(normal,[*campos,descricao]))+" "+normal(marca+nome),descricao)
 
 
 def agrupar(linhas, chave):
@@ -87,7 +92,8 @@ def resumo(linhas):
 class Indice:
     def __init__(self,pacote):
         self.pacote = pacote
-        self.linhas = [linha(pid,d) for pid,d in pacote["dispositivos"].items()]
+        tipos = transportes.todos(pacote["dispositivos"])
+        self.linhas = [linha(pid,d,tipos[pid]) for pid,d in pacote["dispositivos"].items()]
         self.resumo = resumo(self.linhas)
         self.data = max(l.dados["atualizado"] for l in self.linhas)
         self.multi = {g[0].chave for g in agrupar(self.linhas,lambda l:l.chave)

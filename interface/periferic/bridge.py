@@ -12,7 +12,7 @@ def consultar():
         conexao.request("GET", "/v1/status", headers={"Accept": "application/json"})
         resposta = conexao.getresponse()
         if resposta.status != 200:
-            raise ErroDispositivo(f"O Bridge respondeu com HTTP {resposta.status}.")
+            raise ErroDispositivo(f"O serviço local respondeu com HTTP {resposta.status}.")
         dados = json.loads(resposta.read(65537))
         if not isinstance(dados,dict):
             raise ValueError()
@@ -24,8 +24,8 @@ def consultar():
             raise ValueError()
         return EstadoBridge(versao, limite)
     except (ValueError, RecursionError) as exc:
-        raise ErroDispositivo("Resposta de status do Bridge inválida.") from exc
+        raise ErroDispositivo("Resposta de status do serviço local inválida.") from exc
     except (OSError, HTTPException) as exc:
-        raise ErroDispositivo("Bridge indisponível. A leitura USB continua independente.") from exc
+        raise ErroDispositivo("Serviço local indisponível. A leitura USB continua independente.") from exc
     finally:
         conexao.close()

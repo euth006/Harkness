@@ -93,7 +93,6 @@ class Digitacao(QWidget):
         self.campo.teste = self
         self.campo.setPlaceholderText("Clique aqui e digite para testar as teclas e os atalhos")
         self.campo.setMaxLength(2048)
-        self.campo.setStyleSheet("background:#16191c;color:#eef0f2;border-radius:6px;padding:10px;")
         h.addWidget(self.campo,1)
         b = QPushButton("Limpar",objectName="btn")
         b.clicked.connect(self.limpar)

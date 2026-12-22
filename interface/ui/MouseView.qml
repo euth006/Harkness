@@ -13,7 +13,7 @@ Item {
     property int selected: 0
     property int hovered: 0
     property int buttons: 5
-    property color previewColor: "#5dde89"
+    property color previewColor: "#1fc878"
     property string effect: "Off"
     property real brightness: 1
     property real angle: 0
@@ -40,8 +40,8 @@ Item {
     Behavior on ySmooth { SmoothedAnimation { velocity: 130 } }
     Rectangle { anchors.fill: parent; radius: 17
         gradient: Gradient {
-            GradientStop { position: 0; color: "#29333e" }
-            GradientStop { position: 1; color: "#141b23" }
+            GradientStop { position: 0; color: "#232323" }
+            GradientStop { position: 1; color: "#121212" }
         }
     }
     
@@ -140,15 +140,15 @@ Item {
                 width: Math.hypot(pt.x-targetX,pt.y-targetY); height: 1
                 transformOrigin: Item.Left
                 rotation: Math.atan2(pt.y-targetY,pt.x-targetX)*180/Math.PI
-                color: active ? "#5dde89" : "#8c9aa6"
+                color: active ? "#f2f2f2" : "#8c8c8c"
             }
-            Rectangle { x: pt.x-targetX-3; y: pt.y-targetY-3; width: 6; height: 6; radius: 3; color: active?"#5dde89":"#364652"; border.color:"white" }
+            Rectangle { x: pt.x-targetX-3; y: pt.y-targetY-3; width: 6; height: 6; radius: 3; color: active?"#f2f2f2":"#3c3c3c"; border.color:"white" }
             Rectangle {
                 x:-14; y:-14; width:28; height:28; radius:14
                 scale: root.physical===number ? 1.32 : 1
                 Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-                color: root.physical===number ? "#ffb448" : active ? "#5dde89" : "#27313b"
-                border.color: active ? "#5dde89" : "#a8b9c3"
+                color: root.physical===number ? "#ffb448" : active ? "#f2f2f2" : "#0f0f0f"
+                border.color: active ? "#f2f2f2" : "#8c8c8c"
                 Text { anchors.centerIn: parent; text: ("0"+number).slice(-2); color: active ? "#101b19" : "white"; font.pixelSize: 12 }
                 MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onEntered: root.hovered=number

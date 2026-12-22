@@ -5,7 +5,6 @@ from PySide6.QtWidgets import QApplication, QAbstractButton, QToolTip, QComboBox
 PREFERENCIAS = {
     "categorizar": "Agrupa os dispositivos por tipo na barra lateral. Clique no título de um grupo para recolhê-lo.",
     "animacoes": "Suaviza transições e destaques da interface. Desative para reduzir o movimento.",
-    "instantaneo": "Envia ajustes compatíveis ao dispositivo assim que você os altera. Desative para revisar as mudanças antes de aplicar.",
     "sons": "Toca um aviso sonoro nos eventos configurados abaixo, como conexão e bateria baixa.",
     "avancados": "Abre os detalhes de diagnóstico expandidos para consultar leituras, comandos e dados brutos.",
     "experimentais": "Mostra ajustes em teste para controles compatíveis, como a resistência dos gatilhos do DualSense via USB.",
@@ -35,6 +34,9 @@ DICAS = {
     "Jogos": "Salve volumes por jogo e aplique o perfil desejado à saída de áudio.",
     "Teclado": "Abra o teclado virtual e configure atalhos e remapeamentos do Windows.",
     "Mouse": "Escolha um botão do mouse para consultar ou alterar sua função.",
+    "Volume e microfone": "Escolha a saída de áudio, teste o microfone e ajuste a voz.",
+    "Jogos e apps": "Salve volumes por jogo e aplique o perfil desejado à saída de áudio.",
+    "Compatibilidade": "Consulte quais modelos o Harkness lê e ajusta, mesmo sem conectar o dispositivo.",
     "Volume": "Escolha uma saída de áudio do Windows e ajuste ou silencie o volume.",
     "Controles": "Teste botões e analógicos e configure os recursos disponíveis do controle.",
     "Configurações": "Ajuste aparência, comportamento, avisos de bateria e notificações.",
@@ -55,7 +57,7 @@ DICAS = {
     "Padrão": "Remove o WAV personalizado deste evento e volta ao som padrão do evento.",
     "Ouvir": "Reproduz uma amostra do som do evento selecionado.",
     "Espelhamento": "Transmita a tela do celular para uma janela de captura.",
-    "ResetExplode": "Consulte sensores, desempenho e diagnósticos deste computador.",
+
     "Ativar sons de conexão": "Toca um som ascendente quando um dispositivo aparece ou muda de conexão.",
     "Ativar sons de desconexão": "Toca um som descendente quando um dispositivo é removido.",
     "Silenciar sons com OBS, Streamlabs ou TikTok LIVE Studio abertos": "Silencia os efeitos durante toda a execução desses programas, inclusive antes de iniciar a gravação.",
@@ -65,8 +67,8 @@ DICAS = {
     "Avisar ao desconectar": "Mostra um aviso quando o aplicativo detecta uma desconexão.",
     "Silenciar no Modo Gamer ou em tela cheia": "Suspende os avisos enquanto o Modo Gamer estiver ativo ou houver um aplicativo em tela cheia.",
     "Silenciar dispositivo": "Suspende os avisos apenas para o periférico selecionado.",
-    "Consultar Bridge": "Consulta o limite de bateria de uma instalação anterior do OpenMouse Bridge sem aplicar o valor.",
-    "Usar limite": "Substitui o limite de bateria baixa pelo valor consultado no Bridge.",
+    "Consultar serviço local": "Consulta o limite de bateria de uma instalação anterior sem aplicar o valor.",
+    "Usar limite": "Substitui o limite de bateria baixa pelo valor consultado no serviço local.",
     "Copiar chave": "Copia a configuração confirmada do mouse para compartilhar com outro usuário do mesmo modelo.",
     "Visualizar alterações": "Compara a chave de perfil com a configuração atual antes de gravar no mouse.",
     "Biblioteca de drivers": "Consulte modelos, identificadores e compatibilidade mesmo sem conectar o dispositivo.",
@@ -85,14 +87,14 @@ DICAS = {
     "Atualizar biblioteca": "Busca novos identificadores e imagens sem reinstalar o aplicativo.",
     "Restaurar biblioteca": "Volta à base incluída no aplicativo e pausa a atualização automática da biblioteca.",
     "Instalar atualização": "Baixa e instala a versão indicada. O reinício requer confirmação.",
-    "Atualizar agora": "Baixa e prepara a instalação da nova versão do OpenPeriferic.",
+    "Atualizar agora": "Baixa e prepara a instalação da nova versão do Harkness.",
     "Reiniciar agora": "Fecha e reabre o aplicativo para usar a versão instalada.",
     "Mais tarde": "Fecha o aviso e adia a ação proposta.",
     "Ocultar": "Esconde o andamento e mantém a tarefa em segundo plano.",
     "Tentar novamente": "Repete a tentativa de atualização.",
     "Fechar": "Fecha esta janela.",
     "×": "Oculta esta mensagem.",
-    "Abrir": "Mostra a janela principal do OpenPeriferic.",
+    "Abrir": "Mostra a janela principal do Harkness.",
     "Atualizar": "Consulta novamente os dispositivos disponíveis.",
     "Atualizar dispositivos": "Refaz a detecção e atualiza as informações dos periféricos.",
     "Permitir alterações no mouse nesta sessão": "Libera a edição dos ajustes do mouse nesta sessão. As gravações no dispositivo podem continuar após fechar o aplicativo.",
@@ -171,7 +173,7 @@ def descricao(w):
     if w.objectName() == "categoria":
         return "Recolhe ou expande os dispositivos deste grupo."
     if anterior:
-        if w.objectName() != "nav":
+        if w.objectName() not in ("nav", "item", "redondo"):
             return ""
         nome = anterior
     if isinstance(w, QToolButton) and isinstance(w.parent(), QLineEdit):
@@ -193,12 +195,31 @@ def descricao(w):
 
 
 class Ajuda(QObject):
+    _eventos_realce = frozenset((QEvent.Leave, QEvent.Hide, QEvent.EnabledChange, QEvent.Resize))
+
     def eventFilter(self, alvo, evento):
-        if evento.type() == QEvent.ToolTip:
+        tipo = evento.type()
+        if tipo == QEvent.ToolTip:
             texto = descricao(alvo)
             if texto:
                 QToolTip.showText(evento.globalPos(), texto, alvo)
                 return True
+        elif tipo == QEvent.Enter and isinstance(alvo, QAbstractButton):
+            if (alvo.objectName() in {"btn","primario","ficha","chave"}
+                    and alvo.isEnabled() and getattr(alvo.window(), "animacoes", False)):
+                if not hasattr(alvo, "_realce"):
+                    from .widgets import RealceBotao
+                    alvo._realce = RealceBotao(alvo)
+                alvo._realce.animar(.5)
+        elif tipo in self._eventos_realce and isinstance(alvo, QAbstractButton):
+            realce = getattr(alvo, "_realce", None)
+            if realce is not None:
+                if tipo == QEvent.Leave:
+                    realce.animar(0.)
+                elif tipo == QEvent.Resize:
+                    realce.setGeometry(alvo.rect())
+                else:
+                    realce.ocultar()
         return False
 
 

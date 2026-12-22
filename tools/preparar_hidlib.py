@@ -1,0 +1,248 @@
+"""Gera e testa uma distribuição local. Não acessa Git, rede ou hardware."""
+from collections import defaultdict
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import sys
+from tempfile import TemporaryDirectory
+import unicodedata
+from urllib.parse import quote
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+RAIZ = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RAIZ / "interface"))
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from PySide6.QtCore import QBuffer, QIODevice
+from PySide6.QtWidgets import QApplication
+from periferic import base, compatibilidade as c, ligacao, transportes
+from periferic.dispositivos import propria
+from periferic.drivers.headsets import MODELOS
+from periferic.indice import CATEGORIAS
+from ui.imagens import ilustracao
+
+CONEXAO = {"usb": "com_fio", "2.4ghz": "sem_fio", "bluetooth": "bluetooth"}
+ESPECIAIS = {
+    "373b:11cb": (0xff02, 2, "ATK N9 PRO Dongle"),
+    "373b:11ca": (0xc, 1, "ATK N9 PRO"),
+    # Outros receptores Compx usam o mesmo nome, mas não têm este canal.
+    "25a7:fa7e": (0xff04, 2, "2.4G Wireless Receiver"),
+    "3151:502d": (1, 6, "ATTACK SHARK X68 HE"),
+}
+# Aumente a cada publicação, pois o app só aceita um índice com revisão maior.
+REVISAO = 7
+# Somente leituras conferidas em um aparelho real.
+LEITURAS = {
+    "25a7:fa7e": {"bateria": {
+        "protocolo": "compx-receptor",
+        "ligado": {"consulta": 3, "posicao": 0},
+        "consulta": 4,
+        "nivel": {"posicao": 0, "mascara": 127, "fator": 10},
+        "carregando": [{"posicao": 0, "mascara": 128}, {"posicao": 1, "mascara": 255}],
+    }},
+}
+PERMITIDO = re.compile(r"index\.json|profiles/[^/\\]{1,100}/(?:[a-z0-9-]{1,64}\.json|README\.md)|images/[a-f0-9]{64}\.png")
+
+
+def codificar(obj):
+    return (json.dumps(obj, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
+
+
+def nome_pasta(marca, modelo):
+    return f"{marca} {modelo}".replace("/", "-")
+
+
+def seletor(pid, d):
+    links = d["conexoes"]
+    link = CONEXAO[links[0]] if len(links) == 1 else None
+    nome = pagina = uso = None
+    if pid[:4] == "046d" and 0x1000 <= int(pid[5:], 16) < 0x5000:
+        link = "sem_fio"  # Número interno do receptor, que o Windows não mostra como PID.
+    # O VID da própria marca dispensa o nome, e o canal VIA confirma o teclado.
+    if propria(pid):
+        pass
+    elif d["protocolo"] == "VIA":
+        pagina, uso = ligacao.VIA
+    # Nos demais, um filtro de igualdade, sem inferir que o produto anuncia esse nome.
+    elif link and not re.search(r"compartilhado|receptor|receiver|combo|/", d["modelo"], re.I):
+        if pid in ESPECIAIS:
+            pagina, uso, nome = ESPECIAIS[pid]
+        elif d["tipo"] in ("mouse", "teclado"):
+            pagina, uso, nome = 1, (2 if d["tipo"] == "mouse" else 6), d["modelo"]
+        elif pid in MODELOS:
+            pagina, uso = MODELOS[pid][:2]
+            nome = d["modelo"]
+    return dict(pid=pid, conexao=link, pagina=pagina, uso=uso, nome=nome, nivel=d["nivel"])
+
+
+def exportar_png(pid, db, arquivos):
+    meta = db["dispositivos"][pid]["imagem"]
+    if not meta:
+        return None
+    pix = ilustracao(pid, db["versao"])
+    buf = QBuffer()
+    c.exigir(buf.open(QIODevice.WriteOnly) and pix.save(buf, "PNG"))
+    dados = bytes(buf.data())
+    digest = sha256(dados).hexdigest()
+    arquivos[f"images/{digest}.png"] = c.imagem(dados, digest)
+    fonte, caminho = meta["origem"].split(":", 1)
+    url = db["fontes"][fonte].replace("/tree/", "/blob/") + quote(caminho)
+    autor = {"autor": meta["autor"]} if "autor" in meta else {}
+    return dict(sha256=digest, licenca=meta["licenca"], origem=url, **autor)
+
+
+def paginas(arquivos):
+    """Página com imagem, conexão e identificadores, que o GitHub mostra ao abrir a pasta do modelo."""
+    partes = defaultdict(list)
+    for m in json.loads(arquivos["index.json"])["modelos"]:
+        p = json.loads(arquivos[c.caminho_perfil(m)])
+        imagens = {}
+        for v in p["variantes"]:
+            img = v["imagem"] or p["imagem"]
+            if img:
+                imagens[img["sha256"]] = img
+        nome = f"{p['marca']} {p['modelo']}"
+        texto = [f"# {nome}", ""]
+        for digest in imagens:
+            texto += [f'<img src="../../images/{digest}.png" alt="{nome}" width="360">', ""]
+        texto += [f"**Categoria:** {CATEGORIAS[m['tipo']]}  ",
+                  f"**Conexão:** {transportes.descrever(p.get('conexoes', ()))}  ",
+                  "**VID:PID:** " + ", ".join(f"`{v['identificacao']['pid'].upper()}`" for v in p["variantes"]), ""]
+        for img in imagens.values():
+            texto.append("Imagem: " + " · ".join([*([img["autor"]] if "autor" in img else []),
+                                                  img["licenca"], f"[origem]({img['origem']})"]))
+        if not imagens:
+            texto.append("Este modelo ainda não tem imagem com licença que permita publicar.")
+        partes["profiles/" + m["pasta"] + "/README.md"].append("\n".join(texto) + "\n")
+    return {k: "\n".join(v).encode() for k, v in partes.items()}
+
+
+def gerar(db):
+    tipos = transportes.todos(db["dispositivos"])
+    grupos = defaultdict(list)
+    for pid, d in sorted(db["dispositivos"].items()):
+        grupos[d["marca"], d["modelo"]].append((pid, d))
+    arquivos, modelos, pastas = {}, [], {}
+    for (marca, produto), itens in sorted(grupos.items()):
+        tipo = itens[0][1]["tipo"]
+        nome = produto[len(marca)+1:] if produto.lower().startswith(marca.lower()+" ") else produto
+        slug = unicodedata.normalize("NFKD", (marca+" "+nome).lower())
+        slug = re.sub("[^a-z0-9]+", "-", slug).strip("-")[:52] or "hid"
+        chave = slug + "-" + sha256(codificar([marca, produto])).hexdigest()[:10]
+        variantes = []
+        for pid, d in itens:
+            c.exigir(d["tipo"] == tipo)
+            identificacao = seletor(pid, d)
+            driver = "logitech_hidpp" if pid == "046d:c08b" else d["driver"]
+            if driver == "HarknessU":
+                driver = None
+            recursos = ["bateria", "firmware"]
+            if tipo in ("mouse", "teclado"):
+                recursos.extend(["iluminacao", "remapeamento", "polling"])
+            if tipo == "mouse":
+                recursos.extend(["dpi", "botoes"])
+            variantes.append(dict(identificacao=identificacao, adaptador=driver,
+                                  familia=ligacao.familia_do_cadastro(pid, d),
+                                  recursos=dict.fromkeys(recursos, "desconhecida"),
+                                  imagem=exportar_png(pid, db, arquivos)))
+            if pid in LEITURAS:
+                variantes[-1]["leituras"] = LEITURAS[pid]
+                variantes[-1]["recursos"].update(dict.fromkeys(LEITURAS[pid], "suportada"))
+        comum = variantes[0]["imagem"]
+        if all(v["imagem"] == comum for v in variantes):
+            for v in variantes:
+                v["imagem"] = None
+        else:
+            comum = None
+        # As variantes de um modelo têm sempre as mesmas conexões.
+        conexoes = {"conexoes": list(tipos[itens[0][0]])} if tipos[itens[0][0]] else {}
+        bruto = codificar(dict(schema=2, revisao=REVISAO, id=chave, marca=marca, modelo=nome,
+                               minimo="0.0.0", imagem=comum, variantes=variantes, **conexoes))
+        # Nomes que só mudam em maiúsculas dividem a pasta, como o Windows exige.
+        pasta = nome_pasta(marca, nome)
+        pasta = pastas.setdefault(pasta.casefold(), pasta)
+        m = dict(schema=2, id=chave, tipo=tipo, pasta=pasta, sha256=sha256(bruto).hexdigest(),
+                 variantes=[v["identificacao"] for v in variantes])
+        arquivos[c.caminho_perfil(m)] = bruto
+        modelos.append(m)
+    arquivos["index.json"] = codificar(dict(schema=2, revisao=REVISAO, modelos=modelos))
+    return arquivos
+
+
+def validar(arquivos, db, cache):
+    rev, tabela = c.indice(arquivos["index.json"])
+    refs, pids, alvos = {"index.json"}, set(), {}
+    for m in json.loads(arquivos["index.json"])["modelos"]:
+        caminho = c.caminho_perfil(m)
+        refs.add(caminho)
+        p = c.perfil(arquivos[caminho], m, rev, (0, 0, 0))
+        for v in p["variantes"]:
+            s = v["identificacao"]
+            pid = s["pid"]
+            c.exigir(pid not in pids)
+            pids.add(pid)
+            img = v["imagem"] or p["imagem"]
+            if img:
+                refs.add(f"images/{img['sha256']}.png")
+            alvo = c.Alvo(pid, m["tipo"], s["conexao"], frozenset([(s["pagina"], s["uso"])]),
+                          frozenset([c.nome_exato(s["nome"] or "outro nome")]), v["adaptador"] or "HarknessU")
+            if not s["nome"] and not s["pagina"] and not propria(pid):
+                c.exigir(c.escolher(tabela, alvo) is None)
+                continue
+            c.exigir(c.escolher(tabela, alvo) == (m, s))
+            alvos[pid] = alvo
+    c.exigir(pids == db["dispositivos"].keys() and refs == arquivos.keys())
+    def obter(path, limite):
+        c.exigir(len(arquivos[path]) <= limite)
+        return arquivos[path]
+    resultado = c.Catalogo(cache, obter, "0.0.0").resolver(alvos)
+    c.exigir(resultado.keys() == alvos.keys())
+    c.exigir(c.Catalogo(cache, obter, "0.0.0").resolver(alvos, online=False) == resultado)
+    print(len(pids), "IDs,", len(alvos), "seletores testados,", len(pids)-len(alvos), "somente consulta")
+
+
+def main():
+    app = QApplication.instance() or QApplication([])
+    db = base.ATIVA = base.validar(base.EMBUTIDA.read_bytes())
+    saida = RAIZ / "privado"
+    saida.mkdir(exist_ok=True)
+    arquivos = gerar(db)
+    with TemporaryDirectory(dir=saida) as tmp:
+        pasta = Path(tmp)
+        validar(arquivos, db, pasta / "cache")
+        arquivos |= paginas(arquivos)
+        raiz = pasta / "HarknessHIDLib"
+        zipfile = pasta / "HarknessHIDLib.zip"
+        lista = pasta / "HarknessHIDLib-arquivos.txt"
+        revisao = pasta / "HarknessHIDLib-revisao"
+        revisao.mkdir()
+        fontes = {k:v for k,v in db["fontes"].items() if v.startswith("https://")}
+        (revisao / "fontes.json").write_bytes(codificar(fontes))
+        for k in fontes:
+            shutil.copyfile(RAIZ / "interface/ui/fotos/database" / (k+".txt"), revisao / (k+".txt"))
+        with ZipFile(zipfile, "w") as z:
+            for path, dados in sorted(arquivos.items()):
+                c.exigir(PERMITIDO.fullmatch(path))
+                file = raiz / path
+                file.parent.mkdir(exist_ok=True, parents=True)
+                file.write_bytes(dados)
+                z.writestr(ZipInfo(path), dados, compress_type=ZIP_DEFLATED)
+        with ZipFile(zipfile) as z:
+            c.exigir(z.namelist() == sorted(arquivos))
+            for path, dados in arquivos.items():
+                c.exigir(z.read(path) == dados == (raiz/path).read_bytes())
+        lista.write_text("".join(f"{sha256(arquivos[k]).hexdigest()}  {k}\n" for k in sorted(arquivos)),
+                         encoding="utf8")
+        destinos = [raiz, zipfile, lista, revisao]
+        for item in destinos:
+            if (saida/item.name).exists():
+                raise FileExistsError(f"Saída já existente, preserve a revisão anterior em outra pasta: {item.name}")
+        for item in destinos:
+            item.rename(saida/item.name)
+        print(len(arquivos), "arquivos,", sum(k.endswith(".png") for k in arquivos), "PNGs")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,10 +1,20 @@
-"""Adaptação de DevicesHome.tsx e styles/home.css do OpenMouse. AGPL-3.0."""
-from PySide6.QtCore import Qt, Signal, QPropertyAnimation, QEasingCurve, QTimer
-from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton,
-                               QScrollArea, QVBoxLayout, QWidget, QMenu)
-from contrato import EstadoBateria, Conexao, NOME_CONEXAO
-from .widgets import IconeBateria, rotulo, icone
+"""Início: uma linha por periférico, com o que dá para saber dele agora.
+
+Adaptação de DevicesHome.tsx e styles/home.css do OpenMouse. AGPL-3.0.
+"""
+from PySide6.QtCore import QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtWidgets import (QAbstractButton, QFrame, QHBoxLayout, QPushButton,
+                               QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
+
+from contrato import EstadoBateria, NOME_CONEXAO
+from . import tema
+from .icones import BotaoIcone, desenho
+from .movimento import Transicao
 from .produto import Produto
+from .regua import MiniRegua, Selo, cor_carga, milhar, selo_compatibilidade, selo_conexao
+from .vidro import pintar as vidro
+from .widgets import rotulo
 
 
 def botao(texto, nome, acao):
@@ -15,98 +25,150 @@ def botao(texto, nome, acao):
     return b
 
 
-class BlocoDispositivo(QFrame):
+def topo(titulo, sub="", *acoes):
+    """Cabeçalho de página: título, frase e ações à direita. Devolve (layout, rótulo da frase)."""
+    h = QHBoxLayout()
+    h.setSpacing(16)
+    textos = QVBoxLayout()
+    textos.setSpacing(5)
+    textos.addWidget(rotulo(titulo, "titulo", True))
+    frase = rotulo(sub, "texto", True)
+    frase.setVisible(bool(sub))
+    textos.addWidget(frase)
+    h.addLayout(textos, 1)
+    for a in acoes:
+        h.addWidget(a, 0, Qt.AlignTop)
+    return h, frase
+
+
+def detalhe(info, estado):
+    """Segunda linha do número: o ajuste que a pessoa mais consulta, ou a tensão."""
+    if not estado or not estado.online:
+        return ""
+    partes = [f"{milhar(estado.dpi)} DPI"] if estado.dpi else []
+    if estado.polling_hz:
+        partes.append(f"{milhar(estado.polling_hz)} Hz")
+    return ", ".join(partes) or estado.tempo_carga or (f"{estado.bateria_mv} mV" if estado.bateria_mv else "")
+
+
+def ligacoes(info):
+    """Quem atende o aparelho: o driver em uso, a família do modelo e o que o HarknessU faz pelo Windows."""
+    from periferic.indice import RECURSOS
+    linhas = [("Driver", info.driver), ("Família do protocolo", info.familia or "Não informada")]
+    if info.funcoes:
+        linhas.append(("HarknessU", ", ".join(RECURSOS[f] for f in info.funcoes)))
+    return linhas
+
+
+class BlocoDispositivo(QAbstractButton):
     abrir = Signal(str)
+    secao = Signal(str, str)
     buscar = Signal()
 
-    def __init__(self, info, estado, vazio, atalhos=False):
+    def __init__(self, info, estado, atalhos=False):
         super().__init__()
-        self.info = info
-        self.estado = estado
+        self.info, self.estado = info, estado
         self.ativo = bool(estado and estado.online)
-        self.disponivel = not info or estado is not None or atalhos
-        self.setObjectName("cartao")
-        self.setProperty("ativo", self.ativo)
-        if self.disponivel:
-            self.setCursor(Qt.PointingHandCursor)
-        v = QVBoxLayout(self)
-        m = 22 if vazio else 16
-        v.setContentsMargins(m,m,m,m-2)
-        v.setSpacing(8)
-        cab = QHBoxLayout()
-        titulo = f"{info.marca} {info.nome}" if info else "Adicionar dispositivo"
-        nome = QLabel(titulo)
-        if info:
-            nome.setText(nome.fontMetrics().elidedText(titulo,Qt.ElideRight,205))
-        nome.setObjectName("titulo" if vazio else "marca")
-        nome.setToolTip(titulo)
-        cab.addWidget(nome,1)
-        if info:
-            menu = botao("•••","menuDispositivo",self._menu)
-            menu.setAccessibleName("Opções de " + titulo)
-            menu.setFixedSize(28,28)
-            self.menu = menu
-            cab.addWidget(menu)
-        v.addLayout(cab)
-        if info:
-            modo = estado.conexao if estado else info.conexao
-            status = "Conectado" if self.ativo else "Desconectado" if estado else "Detectado"
-            if estado and not estado.online and not estado.capacidades:
-                status = "Sem leitura"
-            if (self.ativo or not estado or status == "Sem leitura") and modo != Conexao.DESCONHECIDA:
-                status += " | " + NOME_CONEXAO[modo]
-            v.addWidget(rotulo(status, "selo" if self.ativo else "meta"),0,Qt.AlignLeft)
+        self.disponivel = estado is not None or atalhos
+        self.titulo = f"{info.marca} {info.nome}".strip()
+        self.setAccessibleName(self.titulo)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.TabFocus)
+        self.clicked.connect(self._acionar)
+        self.presenca = Transicao(self, lambda _: self.update(), ms=200)
+        h = self.h = QHBoxLayout(self)
+        h.setContentsMargins(13, 13, 18, 13)
+        h.setSpacing(22)
+        self.moldura = QFrame()
+        self.moldura.setStyleSheet("QFrame{background:rgba(0,0,0,61);border-radius:14px;}")
+        self.moldura.setAttribute(Qt.WA_TransparentForMouseEvents)
+        m = QVBoxLayout(self.moldura)
+        m.setContentsMargins(6, 6, 6, 6)
+        self.arte = Produto(info.id, tipo=info.tipo, nome=self.titulo, maximo=116)
+        self.arte.setMinimumHeight(60)
+        m.addWidget(self.arte)
+        h.addWidget(self.moldura)
+
+        meio = QVBoxLayout()
+        meio.setSpacing(10)
+        meio.addStretch()
+        self.nome = rotulo(self.titulo, "tituloPainel", True)
+        meio.addWidget(self.nome)
+        self.selos = QHBoxLayout()
+        self.selos.setSpacing(8)
+        for args in (selo_conexao(estado), selo_compatibilidade(info, estado)):
+            self.selos.addWidget(Selo(*args))
+        self.selos.addStretch()
+        meio.addLayout(self.selos)
+        self.curto = rotulo("", "meta", True)
+        meio.addWidget(self.curto)
+        meio.addStretch()
+        h.addLayout(meio, 1)
+
+        self.lado = QWidget(objectName="transparente")
+        self.lado.setAttribute(Qt.WA_TransparentForMouseEvents)
+        lado = QVBoxLayout(self.lado)
+        lado.setContentsMargins(0, 0, 0, 0)
+        lado.setSpacing(10)
+        lado.addStretch()
+        carga = estado.bateria_percent if self.ativo else None
+        if carga is not None:
             linha = QHBoxLayout()
-            linha.setSpacing(6)
-            if self.ativo:
-                if modo == Conexao.SEM_FIO:
-                    sinal = QLabel()
-                    sinal.setPixmap(icone("wifi").pixmap(15,15))
-                    linha.addWidget(sinal)
-                carregando = estado.bateria_estado == EstadoBateria.CARREGANDO
-                linha.addWidget(IconeBateria(estado.bateria_percent,carregando))
-                pct = "Sem leitura" if estado.bateria_percent is None else f"{estado.bateria_percent}%"
-                linha.addWidget(rotulo(pct,"valor"))
-                if carregando:
-                    linha.addWidget(rotulo("Carregando"))
-                if estado.tempo_carga:
-                    v.addWidget(rotulo(estado.tempo_carga, "meta", True))
-                for valor,unidade in ([] if carregando else [(estado.dpi,"DPI"),(estado.polling_hz,"Hz")]):
-                    if valor:
-                        linha.addWidget(rotulo(f" ·  {valor} {unidade}"))
-            else:
-                linha.addWidget(rotulo("ACPI" if info.id=="acpi-teclado" else f"HID  ·  {info.vid_pid.upper()}"))
+            linha.addWidget(rotulo(f"{carga}%", "cargaCartao"))
             linha.addStretch()
-            v.addLayout(linha)
+            linha.addWidget(rotulo(detalhe(info, estado)), 0, Qt.AlignBottom)
+            lado.addLayout(linha)
+            lado.addWidget(MiniRegua(carga, cor_carga(carga)))
+            self.curto.setText(", ".join(filter(None, (f"{carga}%", detalhe(info, estado)))))
         else:
-            v.addWidget(rotulo("Conecte o receptor USB e mova o mouse para iniciar a detecção.","valor" if vazio else "meta",True))
-        self.arte = Produto(info.id if info else "", tipo=info.tipo if info else "mouse",nome=titulo)
-        v.addWidget(self.arte,1)
-        texto = "+   Adicionar dispositivo" if not info else "Abrir dispositivo" if self.disponivel else "Somente identificação"
-        if info and atalhos and not estado:
-            texto = {"controle":"Testar controle","teclado":"Remapear teclas", "headset":"Ajustar volume","mouse":"Mapear botões"}.get(info.tipo,"Ver identificação")
-        self.acao = botao(texto,"primario" if vazio or self.ativo else "btn",self._acionar)
-        self.acao.setEnabled(self.disponivel)
-        self.acao.setFixedHeight(42 if vazio else 34)
-        if vazio:
-            self.acao.setStyleSheet("min-height:42px; font-size:14px;")
-            self.arte.setMaximumHeight(218)
-            v.insertStretch(2, 1)
-            v.addStretch(1)
-        v.addWidget(self.acao)
+            texto = self._sem_bateria()
+            lado.addWidget(rotulo(texto, "meta", True))
+            self.curto.setText(texto)
+        lado.addStretch()
+        h.addWidget(self.lado)
+        self.menu = BotaoIcone("", "mais", "redondo", acao=self._menu)
+        self.menu.setAccessibleName("Opções de " + self.titulo)
+        self.menu.setToolTip("Abre o menu de identificação, visão geral e atualização de dispositivos.")
+        self.menu.setFixedSize(34, 34)
+        h.addWidget(self.menu)
+        h.addSpacing(22)
+        self.adaptar(1000)
+
+    def _sem_bateria(self):
+        i, e = self.info, self.estado
+        if e and any("Consultando" in a for a in e.avisos):
+            return "Lendo as informações deste dispositivo."
+        if e and not e.online:
+            return "Ligue o dispositivo ou mova o mouse para retomar a leitura."
+        faz = {"teclado": "O remapeamento de teclas está disponível.", "mouse": "O mapeamento de botões está disponível.",
+               "headset": "O volume e o microfone estão disponíveis.", "controle": "O teste de botões e eixos está disponível.",
+               "microfone": "O teste de voz está disponível."}.get(i.tipo, "")
+        nome = {"teclado": "Este teclado", "mouse": "Este mouse", "headset": "Este headset", "controle": "Este controle",
+                "microfone": "Este microfone"}.get(i.tipo, "Este dispositivo")
+        return f"{nome} não informa a bateria. {faz}".strip()
+
+    def sizeHint(self):
+        return QSize(600, self.height())
+
+    def adaptar(self, largura):
+        estreito = largura < 760
+        self.setFixedHeight(130 if estreito else 158)
+        self.moldura.setFixedWidth(104 if estreito else 132)
+        self.lado.setVisible(not estreito)
+        self.lado.setFixedWidth(min(310, max(190, int(largura*.29))))
+        self.curto.setVisible(estreito)
 
     def _menu(self):
-        menu = QMenu(self)
-        menu.setToolTipsVisible(True)
-        if self.disponivel:
-            menu.addAction("Visão geral",self._acionar)
-        menu.addAction("Identificação",self.identificacao)
-        menu.addAction("Atualizar dispositivos",self.buscar.emit)
-        from .dicas import DICAS
-        for acao in menu.actions():
-            acao.setToolTip(DICAS[acao.text()])
-        menu.exec(self.menu.mapToGlobal(self.menu.rect().bottomRight()))
-        menu.deleteLater()
+        self.abrir_menu(self.menu.mapToGlobal(self.menu.rect().bottomRight()), True)
+
+    def contextMenuEvent(self, e):
+        self.abrir_menu(e.globalPos())
+
+    def abrir_menu(self, onde, direita=False):
+        from .menu_aparelho import MenuAparelho
+        self.aberto = MenuAparelho(self)
+        self.aberto.abrir(onde, direita)
 
     def identificacao(self):
         from PySide6.QtWidgets import QMessageBox
@@ -115,9 +177,22 @@ class BlocoDispositivo(QFrame):
         dados = [("Marca",i.marca or MARCAS.get(i.vid,"Não informada")),
                  ("Modelo",i.nome),("Categoria",i.tipo.capitalize()),("Identificador",i.vid_pid.upper()),
                  ("Suporte",suporte(i,e)), ("Confiança",i.confianca),
-                 ("Identificação",i.criterio or "Sistema"), ("Driver",i.driver),
+                 ("Identificação",i.criterio or "Sistema"), *ligacoes(i),
                  ("Estado",("Conectado" if e.online else "Sem resposta") if e else "Detectado")]
         dados.extend(("Conflito", motivo) for motivo in i.conflitos)
+        from .imagens import fotos
+        ficha = fotos().perfis.get(i.id)
+        if ficha:
+            dados.append(("Catálogo", f"{ficha.modelo} · revisão {ficha.revisao}"))
+            dados.append(("Adaptador do perfil", ficha.adaptador or "Sem correspondência local"))
+            if ficha.credito:
+                dados.append(("Imagem", ficha.credito))
+            if e and e.online and ficha.adaptador:
+                confirmadas = [k for k, valor in ficha.recursos
+                               if valor == "suportada" and k in e.capacidades]
+                if confirmadas:
+                    from periferic.indice import RECURSOS
+                    dados.append(("Recursos disponíveis", ", ".join(RECURSOS[k] for k in confirmadas)))
         if e:
             dados.extend([("Conexão",NOME_CONEXAO[e.conexao]),
                           ("Bateria",f"{e.bateria_percent}%" if e.bateria_percent is not None else "Sem leitura"),
@@ -133,25 +208,53 @@ class BlocoDispositivo(QFrame):
         caixa.exec()
 
     def _acionar(self):
-        if self.info:
-            if self.disponivel:
-                self.abrir.emit(self.info.id)
+        if self.disponivel:
+            self.abrir.emit(self.info.id)
         else:
-            self.buscar.emit()
+            self.identificacao()
 
-    def mouseReleaseEvent(self,e):
-        if e.button() == Qt.LeftButton and self.rect().contains(e.pos()):
-            self._acionar()
+    def enterEvent(self, e):
+        super().enterEvent(e)
+        self.arte.destacar(True)
+        self.presenca.ir(1)
 
-    def enterEvent(self,e):
-        self.arte.destacar(self.disponivel)
-
-    def leaveEvent(self,e):
+    def leaveEvent(self, e):
+        super().leaveEvent(e)
         self.arte.destacar(False)
+        self.presenca.ir(0)
+
+    def paintEvent(self, _):
+        f = self.presenca.valor
+        with QPainter(self) as p:
+            p.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
+            vidro(p, self, realce=0 if self.isDown() else f, foco=self.hasFocus())
+            p.drawPixmap(round(self.width()-38+4*f), self.height()//2-9, desenho("expandir", tema.misturar(tema.TEXT3, tema.TEXT1, f), 18))
+
+
+class SemDispositivos(QWidget):
+    """Nada conectado: diz o que fazer e dá o botão para fazer."""
+    def __init__(self, buscar):
+        super().__init__()
+        self.setObjectName("transparente")
+        v = QVBoxLayout(self)
+        v.setContentsMargins(0, 40, 0, 40)
+        v.setSpacing(12)
+        arte = Produto("", nome="Mouse")
+        arte.setFixedHeight(210)
+        v.addWidget(arte)
+        for texto, nome in (("Nenhum periférico por aqui", "tituloPainel"),
+                            ("Conecte o receptor USB e mova o mouse para iniciar a detecção.", "texto")):
+            l = rotulo(texto, nome, True)
+            l.setAlignment(Qt.AlignCenter)
+            v.addWidget(l)
+        v.addSpacing(8)
+        self.acao = BotaoIcone("Procurar dispositivos", "girar", "primario", "volta", buscar)
+        v.addWidget(self.acao, 0, Qt.AlignHCenter)
 
 
 class PaginaHome(QWidget):
     abrir = Signal(str)
+    secao = Signal(str, str)
     buscar = Signal()
 
     def __init__(self, atalhos=False):
@@ -159,120 +262,73 @@ class PaginaHome(QWidget):
         self.atalhos = atalhos
         self.setObjectName("transparente")
         self.blocos = []
-        v = QVBoxLayout(self)
-        v.setContentsMargins(32,28,32,48)
-        topo = QHBoxLayout()
-        textos = QVBoxLayout()
-        textos.setSpacing(3)
-        textos.addWidget(rotulo("Dispositivos","titulo"))
-        self.sub = rotulo("Procurando receptores…")
-        textos.addWidget(self.sub)
-        topo.addLayout(textos,1)
-        self.anterior = botao("‹","seta",lambda: self.passo(-1))
-        self.proximo = botao("›","seta",lambda: self.passo(1))
-        for b,t in [(self.anterior,"Anterior"),(self.proximo,"Próximo")]:
-            b.setAccessibleName(t)
-            b.setFixedSize(34,34)
-            topo.addWidget(b)
-            b.hide()
-        v.addLayout(topo)
-        v.addStretch()
+        fora = QVBoxLayout(self)
+        fora.setContentsMargins(0, 0, 0, 0)
         self.area = QScrollArea()
         self.area.setFrameShape(QFrame.NoFrame)
+        self.area.setWidgetResizable(True)
         self.area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.area.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.corpo = QWidget()
-        self.corpo.setObjectName("transparente")
-        self.faixa = QHBoxLayout(self.corpo)
-        self.faixa.setContentsMargins(0,0,0,0)
-        self.faixa.setSpacing(16)
-        self.area.setWidget(self.corpo)
-        v.addWidget(self.area)
-        self.barra = self.area.horizontalScrollBar()
-        self.anim = QPropertyAnimation(self.barra,b"value",self)
-        self.anim.setDuration(270)
-        self.anim.setEasingCurve(QEasingCurve.OutCubic)
-        self.barra.valueChanged.connect(self._indicadores)
-        self.pontos = QHBoxLayout()
-        self.pontos.setSpacing(8)
-        v.addLayout(self.pontos)
+        fora.addWidget(self.area)
+        corpo = QWidget(objectName="transparente")
+        self.area.setWidget(corpo)
+        h = QHBoxLayout(corpo)
+        h.setContentsMargins(0, 0, 0, 0)
+        self.coluna = QWidget(objectName="transparente")
+        self.coluna.setMaximumWidth(1304)
+        h.addWidget(self.coluna)
+        self.v = v = QVBoxLayout(self.coluna)
+        v.setSpacing(14)
+        self.procurar = BotaoIcone("Procurar dispositivos", "girar", "btn", "volta", self.buscar.emit)
+        cab, self.sub = topo("Meus periféricos", "Procurando receptores…", self.procurar)
+        v.addLayout(cab)
+        v.addSpacing(6)
+        self.linhas = QVBoxLayout()
+        self.linhas.setSpacing(14)
+        v.addLayout(self.linhas)
+        self.vazio = SemDispositivos(self.buscar.emit)
+        self.vazio.hide()
+        v.addWidget(self.vazio)
         v.addStretch()
 
+    @staticmethod
+    def frase(infos, estados):
+        """Uma frase com o dado que mais importa agora: quem está com menos carga."""
+        if not infos:
+            return "Quando você conectar um dispositivo, ele aparece aqui."
+        com = [(estados[i.id].bateria_percent, i, estados[i.id]) for i in infos
+               if i.id in estados and estados[i.id].online and estados[i.id].bateria_percent is not None]
+        if not com:
+            return "1 periférico conectado." if len(infos) == 1 else f"{len(infos)} periféricos conectados."
+        carga, info, estado = min(com, key=lambda c: c[0])
+        nome = f"{info.marca} {info.nome}".strip()
+        fim = ", e ele já está carregando." if estado.bateria_estado == EstadoBateria.CARREGANDO else "."
+        return f"A menor carga é a do {nome}, {carga}%{fim}" if len(com) > 1 else f"O {nome} está com {carga}% de carga{fim}"
+
     def definir(self, infos, estados):
-        self.sub.setText("Selecione um dispositivo para ver a bateria e as configurações." if infos else "Conecte seu dispositivo.")
+        self.sub.setText(self.frase(infos, estados))
         for b in self.blocos:
-            self.faixa.removeWidget(b)
+            self.linhas.removeWidget(b)
             b.hide()
             b.deleteLater()
         self.blocos.clear()
-        for info in [*infos,None]:
-            bloco = BlocoDispositivo(info, estados.get(info.id) if info else None, not infos, self.atalhos)
+        for info in infos:
+            bloco = BlocoDispositivo(info, estados.get(info.id), self.atalhos)
             bloco.abrir.connect(self.abrir)
+            bloco.secao.connect(self.secao)
             bloco.buscar.connect(self.buscar)
-            self.faixa.addWidget(bloco)
+            self.linhas.addWidget(bloco)
             self.blocos.append(bloco)
+        self.vazio.setVisible(not infos)
+        self.procurar.setVisible(bool(infos))
         self._ajustar()
 
-    def resizeEvent(self,e):
+    def resizeEvent(self, e):
         super().resizeEvent(e)
-        QTimer.singleShot(0,self._ajustar)
+        self._ajustar()
 
     def _ajustar(self):
-        if not self.blocos:
-            return
-        n = len(self.blocos)
-        w = self.width()-64
-        col = max(1,min(n,(w+16)//296))
-        largura = min(420 if n==1 else 330,(w-16*(col-1))//col)
-        altura = min(max(380,int(self.height()*(.68 if n==1 else .58))),self.height()-150 if self.height()>530 else 380,560)
-        self.area.setFixedWidth(col*(largura+16)-16)
-        self.layout().setAlignment(self.area,Qt.AlignHCenter)
-        w = self.area.width()
-        self.area.setFixedHeight(altura)
+        largura = min(self.width(), 1304)
+        estreito = largura < 820
+        self.v.setContentsMargins(*((20, 22, 20, 22) if estreito else (32, 28, 32, 32)))
         for b in self.blocos:
-            b.setFixedSize(largura,altura)
-        self.corpo.setFixedSize(max(w,(largura+16)*n-16),altura)
-        self.area.setAlignment(Qt.AlignCenter)
-        self.faixa.setAlignment(Qt.AlignCenter)
-        self.distancia = largura+16
-        self.paradas = [i*self.distancia for i in range(n-col)] + [max(0,self.corpo.width()-w)]
-        for b in (self.anterior,self.proximo):
-            b.setVisible(n>col)
-        while self.pontos.count():
-            item = self.pontos.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
-        self.pontos.addStretch()
-        self.dots = []
-        if n>col:
-            for i,x in enumerate(self.paradas):
-                b = botao("","ponto",lambda checked=False,x=x:self._ir(x))
-                b.setAccessibleName(f"Posição {i+1}")
-                b.setCheckable(True)
-                self.pontos.addWidget(b)
-                self.dots.append(b)
-        self.pontos.addStretch()
-        self._indicadores()
-        self.barra.setValue(self.paradas[self.indice])
-
-    def _indicadores(self):
-        if not hasattr(self,"paradas"):
-            return
-        self.indice = min(range(len(self.paradas)),key=lambda i:abs(self.paradas[i]-self.barra.value()))
-        self.anterior.setEnabled(self.indice>0)
-        self.proximo.setEnabled(self.indice<len(self.paradas)-1)
-        for i,b in enumerate(self.dots):
-            b.setChecked(i==self.indice)
-            b.setFixedSize(16 if b.isChecked() else 6,6)
-
-    def passo(self,delta):
-        self._ir(self.paradas[max(0,min(len(self.paradas)-1,self.indice+delta))])
-
-    def _ir(self,x):
-        self.anim.stop()
-        if not getattr(self.window(),"animacoes",True):
-            self.barra.setValue(x)
-            return
-        self.anim.setStartValue(self.barra.value())
-        self.anim.setEndValue(x)
-        self.anim.start()
+            b.adaptar(largura-(40 if estreito else 64))

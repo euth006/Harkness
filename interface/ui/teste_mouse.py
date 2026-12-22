@@ -1,6 +1,7 @@
 """Teste local limitado à área de interação."""
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QVBoxLayout, QHBoxLayout, QWidget, QPushButton
+from .inicio import topo
 from .widgets import Painel, rotulo, Figura
 
 
@@ -32,23 +33,20 @@ class TesteMouse(QWidget):
     def __init__(self,janela=None):
         super().__init__(objectName="transparente")
         v = QVBoxLayout(self)
-        v.setContentsMargins(32, 28, 32, 28)
+        v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(16)
-        v.addWidget(rotulo("Teste de hardware", "titulo"))
-        v.addWidget(rotulo("Confira os eventos que o Windows entrega ao aplicativo."))
         self.j = janela
         self.relatorio = None
+        acoes = []
         if janela:
-            botoes = QHBoxLayout()
-            v.addLayout(botoes)
             self.iniciar = QPushButton("Iniciar teste",objectName="primario")
             self.iniciar.clicked.connect(self.testar)
             self.baixar = QPushButton("Baixar log",objectName="btn")
             self.baixar.clicked.connect(self.exportar)
             self.baixar.setEnabled(False)
-            botoes.addStretch()
-            botoes.addWidget(self.baixar)
-            botoes.addWidget(self.iniciar)
+            acoes = [self.baixar, self.iniciar]
+        v.addLayout(topo("Teste de hardware", "Confira os eventos que o Windows entrega ao aplicativo.", *acoes)[0])
+        if janela:
             diag = Painel("Verificação dos periféricos")
             self.saida = diag.add(rotulo("Consulta identificação e leituras disponíveis sem alterar ajustes.",wrap=True))
             v.addWidget(diag)
@@ -65,7 +63,7 @@ class TesteMouse(QWidget):
             linha.addWidget(self.campos[k])
         limpar = QPushButton("Zerar contadores", objectName="btn")
         limpar.clicked.connect(self.zerar)
-        v.addWidget(limpar, 0, Qt.AlignRight)
+        painel.lay.addWidget(limpar, 0, Qt.AlignLeft)
         v.addStretch()
         self.zerar()
 

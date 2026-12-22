@@ -7,6 +7,7 @@ import re
 import sys
 import urllib.request
 import zipfile
+from imagens_modelos import aplicar
 from layout_via import ilustrar
 
 BASE = Path(__file__).resolve().parents[1] / "interface"
@@ -19,6 +20,7 @@ FONTES = {
     "piper": ("libratbag/piper", "dfc32be18ffa392b269ab42d472562c7e3606f2f", "COPYING"),
     "keyboards": ("the-via/keyboards", "9a9b0e35ebf2987eea28e195108d9c30ca495a32", "LICENSE"),
     "openrazer": ("openrazer/openrazer", "d2ef6275b0a4b8accc30df10993dd0c2ed7f26dd", "LICENSES/GPL-2.0-or-later.txt"),
+    "polychromatic": ("polychromatic/polychromatic", "9baaec5e5e210955e0cdc332b26b52e04146fe06", "LICENSE"),
     "HeadsetControl": ("Sapd/HeadsetControl", "daba7f23f2a831d7c12ed0607d55abdec5b1de40", "license"),
 }
 destino = BASE / "ui/fotos/database"
@@ -43,7 +45,7 @@ def adicionar(id, marca, modelo, tipo, origem, protocolo="HID", layout="", matri
         return
     candidatos[id].append(dict(marca=marca, modelo=modelo, tipo=tipo, origem=origem, protocolo=protocolo,
         layout=layout, matriz=matriz, imagem=imagem, conexoes=transporte or [], hardware=[], firmware=[],
-        driver="universal", nivel="generica", recursos=[], bateria=["Windows","HID","BLE"], atualizado="2026-12-20"))
+        driver="HarknessU", nivel="generica", recursos=[], bateria=["Windows","HID","BLE"], atualizado="2026-12-20"))
 
 z = arquivos["keyboards"]
 for n in sorted(z.namelist()):
@@ -206,6 +208,8 @@ for id, opcoes in sorted(candidatos.items()):
         item.update(driver="logitech_g203", nivel="experimental")
         item.update(recursos=["dpi","iluminacao","firmware"])
         item["bateria"] = []
+fontes["harkness"] = "https://github.com/euth006/HarknessHIDLib/tree/main/third_party/image_sources/harkness/"
+aplicar(dados, arquivos, destino)
 out = dict(schema=1, versao=1, fontes=fontes, dispositivos=dados)
 (BASE/"periferic/dispositivos_db.json").write_text(json.dumps(out,ensure_ascii=False,indent=1)+"\n",encoding="utf8")
 print(len(dados), sorted({d["marca"] for d in dados.values()}),sum(bool(d["imagem"]) for d in dados.values()))

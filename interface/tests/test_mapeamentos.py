@@ -72,7 +72,7 @@ class TestPerfis(unittest.TestCase):
             self.assertEqual(w.estados[controle.M719].botoes["Back (5)"],"Key 2")
             editor.campos["Voltar"].setCurrentText("Esc")
             self.assertFalse(editor.ativar.isEnabled())
-            w.b_teclado.click()
+            w.abrir_mapa("teclado")
             self.assertEqual(w.mapeamentos.tipo,"teclado")
             w._aplicar(([],{}))
             self.assertIsNone(editor.id)

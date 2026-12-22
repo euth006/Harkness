@@ -1,5 +1,5 @@
 """Obra derivada de OpenMouse/mouse-protocol, AGPL-3.0.
-Fontes e vetores em briefing-deepseek e no README do projeto.
+Fontes e vetores em docs/protocolo-m719-atk.md e no README do projeto.
 """
 
 

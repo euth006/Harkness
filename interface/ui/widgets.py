@@ -1,16 +1,18 @@
 """Componentes visuais reutilizáveis (inspirados no design do OpenMouse, AGPL-3.0)."""
 import math
-import random
 import time
+from bisect import bisect_left
+from datetime import datetime
 
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal, QTimer
-from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QIcon, QLinearGradient, QPainter,
-                           QPainterPath, QPen, QPixmap, QRadialGradient)
+from PySide6.QtCore import QSize, QEasingCurve, QEvent, QPointF, QRectF, Qt, QTimer, QVariantAnimation, Signal
+from PySide6.QtGui import QColor, QFont, QFontMetricsF, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy,
                                QVBoxLayout, QWidget)
 
 from . import tema
-from .icones import icone
+from .icones import desenho, icone
+from .movimento import Transicao
+from .vidro import pintar as vidro
 
 
 def cor(hexa, alfa=1.0):
@@ -24,7 +26,7 @@ class Painel(QFrame):
         super().__init__(parent)
         self.setObjectName("painel")
         self.lay = QVBoxLayout(self)
-        self.lay.setContentsMargins(16, 16, 16, 16)
+        self.lay.setContentsMargins(22, 20, 22, 20)
         self.lay.setSpacing(12)
         if titulo:
             t = QLabel(titulo)
@@ -35,12 +37,51 @@ class Painel(QFrame):
         self.lay.addWidget(w)
         return w
 
+    def _interno(self):
+        p = self.parentWidget()
+        while p and not isinstance(p, Painel):
+            p = p.parentWidget()
+        return p is not None
+
+    def paintEvent(self, _):
+        with QPainter(self) as p:
+            if not self._interno():
+                vidro(p, self)
+                return
+            p.setRenderHint(QPainter.Antialiasing)
+            p.setPen(QPen(cor("#ffffff", .075), 1))
+            p.setBrush(cor("#000000", .22))
+            p.drawRoundedRect(QRectF(self.rect()).adjusted(.5, .5, -.5, -.5), 14, 14)
+
 
 def rotulo(texto, nome="meta", wrap=False):
     l = QLabel(texto)
     l.setObjectName(nome)
     l.setWordWrap(wrap)
     return l
+
+
+class Vazio(QWidget):
+    """Lista ou leitura sem dados: diz o que falta e como resolver."""
+    def __init__(self, simbolo, titulo, texto):
+        super().__init__()
+        self.setObjectName("transparente")
+        from .icones import desenho
+        v = QVBoxLayout(self)
+        v.setContentsMargins(12, 26, 12, 26)
+        v.setSpacing(6)
+        i = QLabel(alignment=Qt.AlignCenter)
+        i.setPixmap(desenho(simbolo, tema.TEXT3, 30))
+        v.addWidget(i)
+        v.addSpacing(4)
+        self.titulo, self.frase = rotulo(titulo, "h2", True), rotulo(texto, "meta", True)
+        for l in (self.titulo, self.frase):
+            l.setAlignment(Qt.AlignCenter)
+            v.addWidget(l)
+
+    def definir(self, titulo, texto):
+        self.titulo.setText(titulo)
+        self.frase.setText(texto)
 
 
 class Figura(QWidget):
@@ -62,7 +103,7 @@ class Figura(QWidget):
 
     def definir(self, valor, unidade="", meta=""):
         u = f' <span style="font-size:13px;color:{tema.TEXT3}">{unidade}</span>' if unidade else ""
-        self.v.setText(f'<span style="font-size:30px;font-weight:600;color:{tema.TEXT1}">{valor}</span>{u}')
+        self.v.setText(f'<span style="font-family:{tema.FONTE_TITULO};font-size:28px;color:{tema.TEXT1}">{valor}</span>{u}')
         self.m.setText(meta)
         self.m.setVisible(bool(meta))
 
@@ -89,7 +130,7 @@ class IconeBateria(QWidget):
         corpo = QRectF(1, 1.5, 21, 11)
         cor_nivel = tema.ACCENT if self.carregando else (
             tema.TEXT4 if self.percent is None else tema.BAD if self.percent <= 15
-            else tema.WARN if self.percent <= 30 else tema.OK)
+            else tema.WARN if self.percent <= 30 else tema.TEXT1)
         p.setPen(QPen(QColor(tema.TEXT3), 1.4))
         p.setBrush(Qt.NoBrush)
         p.drawRoundedRect(corpo, 3, 3)
@@ -105,29 +146,36 @@ class IconeBateria(QWidget):
 
 
 class Segmentado(QFrame):
-    """Poço com teclas: a selecionada fica elevada (tabs, taxa de relatório)."""
+    """Poço com teclas: uma peça mais clara desliza por baixo da opção escolhida."""
     mudou = Signal(object)
 
-    def __init__(self, opcoes, atual=None, altura=40):
+    def __init__(self, opcoes, atual=None, altura=40, capsula=False):
         super().__init__()
-        self.setObjectName("poco")
+        self.setObjectName("capsula")
         self.setFixedHeight(altura)
         self.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
         h = QHBoxLayout(self)
         h.setContentsMargins(4, 4, 4, 4)
-        h.setSpacing(4)
+        h.setSpacing(2)
         self.grupo = QButtonGroup(self)
         self.grupo.setExclusive(True)
         self.botoes = {}
+        self.guia = QRectF()
+        self.movimento = Transicao(self, lambda _: self.update(), 1, ms=220)
+        self.de = QRectF()
+        self.alvo = None
         for valor, texto in opcoes:
             b = QPushButton(texto)
             b.setObjectName("chave")
             if valor in ("geral","desempenho","luz","bateria","botoes","avancado","mouse","teclado","livro"):
-                b.setIcon(icone(valor, 15))
+                b.setIcon(icone(valor, 16, folga=5))
+                b.setIconSize(QSize(21, 16))
             b.setCheckable(True)
             b.setCursor(Qt.PointingHandCursor)
             b.setChecked(valor == atual)
             b.clicked.connect(lambda _=False, v=valor: self.mudou.emit(v))
+            b.toggled.connect(self._deslizar)
+            b.installEventFilter(self)
             self.grupo.addButton(b)
             self.botoes[valor] = b
             h.addWidget(b)
@@ -136,189 +184,370 @@ class Segmentado(QFrame):
         if valor in self.botoes:
             self.botoes[valor].setChecked(True)
 
+    def eventFilter(self, alvo, evento):
+        # O layout moveu a tecla marcada: a peça acompanha sem animar.
+        if evento.type() in (QEvent.Move, QEvent.Resize) and alvo.isChecked() and self.movimento.state() != QVariantAnimation.Running:
+            self.update()
+        return False
 
-class Fichas(QWidget):
-    """Estágios de DPI: a ficha ativa usa o acento."""
-    escolheu = Signal(int)
+    def _peca(self):
+        b = self.grupo.checkedButton()
+        if not b or b.isHidden():
+            return QRectF()
+        destino, f = QRectF(b.geometry()), self.movimento.valor
+        if f >= 1 or self.de.isEmpty():
+            return destino
+        return QRectF(self.de.x()+(destino.x()-self.de.x())*f, destino.y(),
+                      self.de.width()+(destino.width()-self.de.width())*f, destino.height())
 
-    def __init__(self):
-        super().__init__()
-        self.setObjectName("transparente")
-        self.h = QHBoxLayout(self)
-        self.h.setContentsMargins(0, 0, 0, 0)
-        self.h.setSpacing(6)
-        self.botoes = []
+    def _deslizar(self, marcado):
+        if not marcado:
+            return
+        self.de = self.guia
+        self.movimento.valor = 0.
+        self.movimento.ir(1)
 
-    def definir(self, valores, ativo):
-        valores=[f"{v:,}".replace(",",".") for v in valores]
-        if [b.text() for b in self.botoes] != valores:
-            while self.h.count():
-                self.h.takeAt(0)
-            for b in self.botoes:
-                b.deleteLater()
-            self.botoes = []
-            for i, v in enumerate(valores):
-                b = QPushButton(str(v))
-                b.setToolTip(f"Ativa o estágio {i+1} com sensibilidade de {v} DPI.")
-                b.setObjectName("ficha")
-                b.setCheckable(True)
-                b.setCursor(Qt.PointingHandCursor)
-                b.clicked.connect(lambda _=False, n=i + 1: self.escolheu.emit(n))
-                self.h.addWidget(b)
-                self.botoes.append(b)
-            self.h.addStretch(1)
-        for i, b in enumerate(self.botoes):
-            b.setChecked(i + 1 == ativo)
+    def paintEvent(self, e):
+        super().paintEvent(e)
+        self.guia = self._peca()
+        if self.guia.isEmpty():
+            return
+        with QPainter(self) as p:
+            p.setRenderHint(QPainter.Antialiasing)
+            p.setPen(QPen(cor("#ffffff", .075), 1))
+            p.setBrush(cor("#ffffff", .13 if self.isEnabled() else .06))
+            p.drawRoundedRect(self.guia.adjusted(.5, .5, -.5, -.5), 9, 9)
 
 
 class Chave(QWidget):
-    """Interruptor 36x20 com bolinha de 16."""
+    """Interruptor 44x26. Verde quando ligado; a posição da peça repete a informação."""
     mudou = Signal(bool)
+    INICIO, FIM = 3, 21
 
     def __init__(self, ligado=False):
         super().__init__()
-        self.setFixedSize(36, 20)
+        self.setFixedSize(44, 26)
         self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.StrongFocus)
         self.ligado = ligado
-        from PySide6.QtCore import QVariantAnimation
-        self.posicao=18 if ligado else 2
-        self.movimento=QVariantAnimation(self)
-        self.movimento.setDuration(125)
-        self.movimento.valueChanged.connect(self.deslizar)
+        self.movimento = Transicao(self, lambda _: self.update(), self.FIM if ligado else self.INICIO)
 
-    def deslizar(self,x):
-        self.posicao=x
-        self.update()
+    @property
+    def posicao(self):
+        return self.movimento.valor
 
-    def mousePressEvent(self, _):
+    def definir(self, ligado):
+        self.ligado = ligado
+        self.movimento.ir(self.FIM if ligado else self.INICIO)
+
+    def alternar(self, animar=True):
         self.ligado = not self.ligado
-        self.movimento.stop()
-        destino=18 if self.ligado else 2
-        if getattr(self.window(),"animacoes",True):
-            self.movimento.setStartValue(self.posicao)
-            self.movimento.setEndValue(destino)
-            self.movimento.start()
-        else:
-            self.deslizar(destino)
+        self.movimento.ir(self.FIM if self.ligado else self.INICIO, animar)
         self.mudou.emit(self.ligado)
 
+    def mousePressEvent(self, e):
+        self.setFocus(Qt.MouseFocusReason)
+        self.alternar()
+
+    def keyPressEvent(self, e):
+        if e.key() in (Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter):
+            self.alternar(animar=False)
+        else:
+            super().keyPressEvent(e)
+
+    def focusInEvent(self, e):
+        self._foco = e.reason() != Qt.MouseFocusReason
+        super().focusInEvent(e)
+        self.update()
+
+    def focusOutEvent(self, e):
+        super().focusOutEvent(e)
+        self.update()
+
     def paintEvent(self, _):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor(tema.ACCENT if self.ligado else tema.POCO))
-        p.drawRoundedRect(QRectF(0, 0, 36, 20), 10, 10)
-        p.setBrush(QColor(tema.ON_ACCENT if self.ligado else tema.TEXT2))
-        p.drawEllipse(QRectF(self.posicao, 2, 16, 16))
+        f = (self.posicao-self.INICIO)/(self.FIM-self.INICIO)
+        with QPainter(self) as p:
+            p.setRenderHint(QPainter.Antialiasing)
+            if not self.isEnabled():
+                p.setOpacity(.42)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(tema.misturar(tema.TRACO, tema.OK, f)))
+            p.drawRoundedRect(QRectF(self.rect()), 13, 13)
+            p.setBrush(QColor("#f4f4f4"))
+            p.drawEllipse(QRectF(self.posicao, 3, 20, 20))
+            if self.hasFocus() and getattr(self, "_foco", False):
+                p.setPen(QPen(QColor(tema.TEXT1), 1.6))
+                p.setBrush(Qt.NoBrush)
+                p.drawRoundedRect(QRectF(self.rect()).adjusted(.8, .8, -.8, -.8), 12, 12)
 
 
-class CampoAscii(QWidget):
-    """Brilho em ASCII no canto superior direito (aproximação do campo do OpenMouse)."""
-    RAMPA = " .:-=+*#%@"
-
-    def __init__(self, pai):
-        super().__init__(pai)
+class RealceBotao(QWidget):
+    """Camada leve de realce, sem alterar a geometria nem interceptar cliques."""
+    def __init__(self, botao):
+        super().__init__(botao)
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
-        self.semente = random.randint(1, 10 ** 6)
-        self._cache = None
-        self._largura = -1
+        self.intensidade = 0.
+        self.movimento = QVariantAnimation(self)
+        self.movimento.setEasingCurve(QEasingCurve.OutCubic)
+        self.movimento.valueChanged.connect(self._atualizar)
+        self.movimento.finished.connect(self._fim)
+        botao.pressed.connect(self._pressionar)
+        botao.released.connect(self._soltar)
 
-    def _ruido(self, c, r):
-        return (math.sin(c * 12.9898 + r * 78.233 + self.semente) * 43758.5453) % 1.0
+    def _pressionar(self):
+        self.animar(1., 80)
 
-    def _gerar(self):
-        fonte = QFont("Cascadia Mono")
-        fonte.setStyleHint(QFont.Monospace)
-        fonte.setPixelSize(11)
-        fonte.setWeight(QFont.Medium)
-        cw = QFontMetricsF(fonte).horizontalAdvance("M") or 7.0
-        cols = int(max(24, min(104, self.width() * 0.42 / cw)))
-        linhas, alt = 40, 15.4
-        pm = QPixmap(int(cols * cw) + 2, int(linhas * alt) + 2)
-        pm.fill(Qt.transparent)
-        p = QPainter(pm)
-        p.setFont(fonte)
-        for r in range(linhas):
-            fade = 1.0 if r < linhas / 2 else max(0.0, 1 - (r - linhas / 2) / (linhas / 2))
-            for c in range(cols):
-                d = math.hypot((cols - 1 - c) / cols, r / linhas * 1.6)
-                v = max(0.0, 1.0 - d * 1.25) * (0.55 + 0.45 * self._ruido(c, r))
-                ch = self.RAMPA[min(9, int(v * 10))]
-                if ch != " ":
-                    p.setPen(cor(tema.ACCENT, 0.24 * fade))
-                    p.drawText(QPointF(c * cw, (r + 1) * alt), ch)
-        p.end()
-        self._cache, self._largura = pm, self.width()
+    def _soltar(self):
+        self.intensidade = 1.
+        self.animar(.5 if self.parentWidget().underMouse() else 0., 180)
 
-    def paintEvent(self, _):
-        if self._cache is None or self._largura != self.width():
-            self._gerar()
-        p = QPainter(self)
-        p.fillRect(self.rect(), QColor(tema.INK1))
-        p.drawPixmap(self.width() - self._cache.width(), 0, self._cache)
+    def animar(self, destino, duracao=160):
+        b = self.parentWidget()
+        self.movimento.stop()
+        if not b.isEnabled() or not getattr(b.window(), "animacoes", False):
+            self.ocultar()
+            return
+        self.setGeometry(b.rect())
+        self.show()
+        self.movimento.setDuration(duracao)
+        self.movimento.setStartValue(self.intensidade)
+        self.movimento.setEndValue(destino)
+        self.movimento.start()
+
+    def ocultar(self):
+        self.movimento.stop()
+        self.intensidade = 0.
+        self.hide()
+
+    def _atualizar(self, valor):
+        self.intensidade = valor
+        self.update()
+
+    def _fim(self):
+        if not self.intensidade:
+            self.hide()
+
+    def paintEvent(self, evento):
+        nome = self.parentWidget().objectName()
+        raio = {"btn":12, "primario":12, "trocaAmbiente":12, "chave":9}.get(nome, 10)
+        tom = "#000000" if nome == "primario" else "#ffffff"
+        with QPainter(self) as p:
+            p.setRenderHint(QPainter.Antialiasing)
+            p.setPen(Qt.NoPen)
+            p.setBrush(cor(tom, .10*max(0., self.intensidade-.3)))
+            margem = 1 + max(0., self.intensidade-.5)*4
+            p.drawRoundedRect(QRectF(self.rect()).adjusted(margem,margem,-margem,-margem), raio, raio)
 
 
 class GraficoBateria(QWidget):
-    """Bateria ao longo do tempo, últimos sete dias de leituras locais."""
+    """Bateria ao longo do tempo, com as leituras reais dos últimos sete dias.
 
-    def __init__(self):
+    A linha se interrompe onde o aplicativo não leu o dispositivo: o vazio também é informação.
+    """
+    COR = "#3fdc8b"
+    PERIODOS = (("6", "6 horas"), ("24", "24 horas"), ("168", "7 dias"))
+    LACUNA = 1800
+
+    def __init__(self, periodo="24"):
         super().__init__()
-        self.setMinimumHeight(150)
-        self.amostras = []
-        self.situacoes = {}
+        self.setMinimumHeight(260)
         self.setMouseTracking(True)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setAccessibleName("Histórico de bateria")
+        self.amostras, self.situacoes, self.visiveis = [], {}, []
+        self.alvo = None
+        self.fim = time.time()
+        self.periodos = Segmentado(self.PERIODOS, periodo, 38)
+        self.periodos.setParent(self)
+        self.periodos.mudou.connect(self._periodo)
+        self.periodo = periodo
 
-    def mouseMoveEvent(self,event):
-        from datetime import datetime
-        from PySide6.QtWidgets import QToolTip
-        if not self.amostras:
-            return
-        inicio,fim=self.amostras[0][0],self.amostras[-1][0]
-        alvo=inicio+(fim-inicio)*(event.position().x()-6)/max(1,self.width()-12)
-        t,v=min(self.amostras,key=lambda p:abs(p[0]-alvo))
-        texto=datetime.fromtimestamp(t).strftime("%d/%m %H:%M")+"   ·   "+str(v)+"%"
-        QToolTip.showText(event.globalPosition().toPoint(),texto+"   ·   "+self.situacoes.get(str(t),"Estado não registrado"),self)
+    def _periodo(self, p):
+        self.periodo, self.alvo = p, None
+        self._filtrar()
 
     def definir(self, amostras):
-        self.amostras = amostras
+        self.amostras = sorted(amostras)
+        self._filtrar()
+
+    def _filtrar(self):
+        self.fim = time.time()
+        inicio = self.fim-int(self.periodo)*3600
+        tempos = [t for t, _ in self.amostras]
+        self.visiveis = self.amostras[bisect_left(tempos, inicio):]
+        if self.alvo is not None and self.alvo >= len(self.visiveis):
+            self.alvo = None
+        self.vazio = len(self.visiveis) < 2 or self.visiveis[-1][0]-self.visiveis[0][0] < 60
+        self.setCursor(Qt.ArrowCursor if self.vazio else Qt.CrossCursor)
+        self.periodos.setVisible(not self.recente())
+        self.setAccessibleDescription("Sem leituras no período" if self.vazio else
+            f"{len(self.visiveis)} leituras, de {self.texto(0)} até {self.texto(len(self.visiveis)-1)}")
         self.update()
 
+    def texto(self, i):
+        t, v = self.visiveis[i]
+        situacao = self.situacoes.get(str(t), "")
+        return f"{v}%, {datetime.fromtimestamp(t):%d/%m %H:%M}" + (f", {situacao.lower()}" if situacao else "")
+
+    def recente(self):
+        return len(self.amostras) < 2 or self.amostras[-1][0]-self.amostras[0][0] < 60
+
+    # ---------- geometria ----------
+    def _area(self):
+        return QRectF(0, 34, self.width(), max(40, self.height()-34-64))
+
+    def ponto(self, i):
+        t, v = self.visiveis[i]
+        a = self._area()
+        total = int(self.periodo)*3600
+        return QPointF(10+(a.width()-20)*(t-self.fim+total)/total, a.bottom()-a.height()*v/100)
+
+    def trechos(self):
+        """Grupos de leituras contínuas."""
+        saida, atual = [], [0]
+        for i in range(1, len(self.visiveis)):
+            if self.visiveis[i][0]-self.visiveis[i-1][0] > self.LACUNA:
+                saida.append(atual)
+                atual = []
+            atual.append(i)
+        return saida+[atual]
+
+    # ---------- interação ----------
+    def mouseMoveEvent(self, e):
+        if not self.vazio:
+            x = e.position().x()
+            self._mirar(min(range(len(self.visiveis)), key=lambda i: abs(self.ponto(i).x()-x)))
+
+    def leaveEvent(self, e):
+        self._mirar(None)
+        super().leaveEvent(e)
+
+    def focusOutEvent(self, e):
+        self._mirar(None)
+        super().focusOutEvent(e)
+
+    def keyPressEvent(self, e):
+        passo = {Qt.Key_Left: -1, Qt.Key_Right: 1}.get(e.key())
+        if passo is None or self.vazio:
+            return super().keyPressEvent(e)
+        base = len(self.visiveis) if self.alvo is None else self.alvo
+        self._mirar(max(0, min(len(self.visiveis)-1, base+passo)))
+
+    def _mirar(self, i):
+        if i != self.alvo:
+            self.alvo = i
+            self.update()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.periodos.adjustSize()
+        self.periodos.move((self.width()-self.periodos.width())//2, self.height()-self.periodos.height()-14)
+
+    # ---------- desenho ----------
     def paintEvent(self, _):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        r = self.rect().adjusted(6, 10, -6, -22)
-        p.setPen(QPen(cor(tema.TEXT1, 0.07), 1))
-        for pct in (0, 50, 100):
-            y = r.bottom() - r.height() * pct / 100
-            p.drawLine(r.left(), int(y), r.right(), int(y))
-        p.setPen(cor(tema.TEXT3))
-        f = p.font()
-        f.setPixelSize(11)
-        p.setFont(f)
-        if len(self.amostras) < 2:
-            p.drawText(self.rect(), Qt.AlignCenter,
-                       "Aguardando mais leituras…")
-            return
-        t0, t1 = self.amostras[0][0], self.amostras[-1][0]
-        span = max(1.0, t1 - t0)
-        pts = [QPointF(r.left() + r.width() * (t - t0) / span, r.bottom() - r.height() * v / 100)
-               for t, v in self.amostras]
-        area = QPainterPath(QPointF(pts[0].x(), r.bottom()))
-        for q in pts:
-            area.lineTo(q)
-        area.lineTo(pts[-1].x(), r.bottom())
-        g = QLinearGradient(0, r.top(), 0, r.bottom())
-        g.setColorAt(0, cor(tema.ACCENT, 0.2))
-        g.setColorAt(1, cor(tema.ACCENT, 0.0))
-        p.fillPath(area, QBrush(g))
+        with QPainter(self) as p:
+            p.setRenderHint(QPainter.Antialiasing)
+            f = QFont(tema.FONTE)
+            f.setPixelSize(12)
+            p.setFont(f)
+            if self.vazio:
+                self._sem_dados(p)
+                return
+            a = self._area()
+            for v in (0, 50, 100):
+                y = a.bottom()-a.height()*v/100
+                p.setPen(QPen(cor("#ffffff", .06), 1))
+                p.drawLine(QPointF(0, y), QPointF(self.width(), y))
+            p.save()
+            corte = QPainterPath()  # Cantos do cartão que contém o gráfico.
+            corte.addRoundedRect(QRectF(0, -40, self.width(), self.height()+40), 17, 17)
+            p.setClipPath(corte)
+            for grupo in self.trechos():
+                self._trecho(p, [self.ponto(i) for i in grupo])
+            p.restore()
+            # Escala por cima da área, com fundo para manter a leitura.
+            for v in (50, 100):
+                self._etiqueta(p, f"{v}%", 12, a.bottom()-a.height()*v/100-9)
+            y = self.height()-30
+            formato = "%d/%m %H:%M" if self.periodo == "168" else "%H:%M"
+            self._etiqueta(p, datetime.fromtimestamp(self.fim-int(self.periodo)*3600).strftime(formato), 12, y)
+            self._etiqueta(p, "Agora", self.width()-12, y, direita=True)
+            if self.alvo is not None:
+                self._balao(p)
+
+    def _trecho(self, p, pts):
         linha = QPainterPath(pts[0])
-        for q in pts[1:]:
-            linha.lineTo(q)
-        p.setPen(QPen(QColor(tema.ACCENT), 1.8))
+        for a, b in zip(pts, pts[1:]):
+            m = (a.x()+b.x())/2
+            linha.cubicTo(QPointF(m, a.y()), QPointF(m, b.y()), b)
+        base = self.height()
+        area = QPainterPath(linha)
+        area.lineTo(pts[-1].x(), base)
+        area.lineTo(pts[0].x(), base)
+        area.closeSubpath()
+        g = QLinearGradient(0, self._area().top(), 0, base)
+        g.setColorAt(0, cor(self.COR, .62))
+        g.setColorAt(1, cor(self.COR, .16))
+        p.fillPath(area, g)
         p.setBrush(Qt.NoBrush)
-        p.drawPath(linha)
-        from datetime import datetime
-        p.setPen(cor(tema.TEXT3))
-        p.drawText(self.rect().adjusted(6, 0, -6, -2), Qt.AlignBottom | Qt.AlignLeft,
-                   datetime.fromtimestamp(t0).strftime("%d/%m %H:%M"))
-        p.drawText(self.rect().adjusted(6, 0, -6, -2), Qt.AlignBottom | Qt.AlignRight, datetime.fromtimestamp(t1).strftime("%d/%m %H:%M"))
+        for largura, alfa in ((9, .10), (5.5, .18), (2.5, 1)):
+            p.setPen(QPen(cor(self.COR, alfa), largura, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            p.drawPath(linha)
+        if len(pts) == 1:
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(self.COR))
+            p.drawEllipse(pts[0], 3, 3)
+
+    def _etiqueta(self, p, texto, x, y, direita=False):
+        largura = QFontMetricsF(p.font()).horizontalAdvance(texto)+12
+        r = QRectF(x-largura if direita else x, y, largura, 18)
+        p.setPen(Qt.NoPen)
+        p.setBrush(cor("#0a0b10", .6))
+        p.drawRoundedRect(r, 6, 6)
+        p.setPen(QColor(tema.TEXT2))
+        p.drawText(r, Qt.AlignCenter, texto)
+
+    def _balao(self, p):
+        t, v = self.visiveis[self.alvo]
+        q = self.ponto(self.alvo)
+        p.setPen(QPen(cor("#ffffff", .25), 1))
+        p.drawLine(QPointF(q.x(), 0), QPointF(q.x(), self.height()))
+        p.setPen(QPen(QColor("#0f1f16"), 2.5))
+        p.setBrush(QColor(self.COR))
+        p.drawEllipse(q, 5.5, 5.5)
+        situacao = self.situacoes.get(str(t), "")
+        quando = datetime.fromtimestamp(t).strftime("%d/%m, %H:%M")
+        linhas = f"{v}%", quando + (f", {situacao.lower()}" if situacao else "")
+        forte, leve = QFont(tema.FONTE_FORTE), QFont(tema.FONTE)
+        forte.setPixelSize(15)
+        leve.setPixelSize(12)
+        largura = max(QFontMetricsF(forte).horizontalAdvance(linhas[0]), QFontMetricsF(leve).horizontalAdvance(linhas[1]))+28
+        x = max(6, min(self.width()-largura-6, q.x()-largura/2))
+        y = q.y()-66 if q.y() > 70 else q.y()+16
+        r = QRectF(x, y, largura, 50)
+        p.setPen(QPen(cor("#ffffff", .14), 1))
+        p.setBrush(cor("#181921", .95))
+        p.drawRoundedRect(r, 12, 12)
+        p.setPen(QColor(tema.TEXT1))
+        p.setFont(forte)
+        p.drawText(r.adjusted(0, 7, 0, -23), Qt.AlignCenter, linhas[0])
+        p.setPen(QColor(tema.TEXT2))
+        p.setFont(leve)
+        p.drawText(r.adjusted(0, 26, 0, -7), Qt.AlignCenter, linhas[1])
+
+    def _sem_dados(self, p):
+        meio = (self.height()-(52 if not self.periodos.isHidden() else 0))/2
+        p.drawPixmap(QPointF(self.width()/2-15, meio-52), desenho("grafico", tema.TEXT3, 30))
+        f = QFont(tema.FONTE_FORTE)
+        f.setPixelSize(15)
+        p.setFont(f)
+        p.setPen(QColor(tema.TEXT1))
+        p.drawText(QRectF(0, meio-12, self.width(), 24), Qt.AlignCenter,
+                   "Ainda sem histórico" if self.recente() else "Sem leituras neste período")
+        f = QFont(tema.FONTE)
+        f.setPixelSize(13)
+        p.setFont(f)
+        p.setPen(QColor(tema.TEXT3))
+        p.drawText(QRectF(20, meio+12, self.width()-40, 40), Qt.AlignHCenter | Qt.AlignTop | Qt.TextWordWrap,
+                   "O gráfico aparece alguns minutos depois de conectar." if self.recente() else
+                   "Escolha um período maior.")

@@ -25,23 +25,18 @@ class Teclado(QWidget):
         self.chave = "gb68/regras"
         self.teclas = {}
         self.setStyleSheet(f"""
-            QComboBox, QComboBox QAbstractItemView {{
-                background: {tema.SOLID2}; color: {tema.TEXT1};
-                padding: 6px; border: 1px solid {tema.LINHA3}; border-radius: 5px;
-                selection-background-color: #28583b;
-            }}
-            QPushButton#tecla {{background: {tema.SOLID2}; border: 1px solid {tema.LINHA2};
+            QPushButton#tecla {{background: {tema.SUP3}; border: 1px solid {tema.LINHA2};
                 border-radius: 6px; min-height: 46px; font-size: 12px;}}
-            QPushButton#tecla[alterada="true"] {{color: {tema.ACCENT}; background: #183124;}}
+            QPushButton#tecla[alterada="true"] {{color: {tema.ACCENT}; background: {tema.misturar(tema.PAINEL, tema.ACCENT, .16)};}}
             QPushButton#tecla:hover, QPushButton#tecla:checked {{border: 1px solid {tema.ACCENT};}}
         """)
         col = QVBoxLayout(self)
         col.setContentsMargins(0, 0, 0, 0)
         col.setSpacing(14)
-        self.titulo = rotulo("Teclado", "titulo")
+        self.titulo = rotulo("Teclado", "tituloPainel")
         col.addWidget(self.titulo)
         col.addWidget(rotulo("O perfil vale para todos os teclados no Windows enquanto o "
-                             "OpenPeriferic estiver ativo, inclusive na bandeja.", "valor", True))
+                             "Harkness estiver ativo, inclusive na bandeja.", "valor", True))
         gamer = Painel("Modo Gamer")
         self.gamer = gamer
         gamer.add(rotulo("Segure Caps Lock e use 1 a 0, − ou = para enviar F1 a F12. "
@@ -66,7 +61,6 @@ class Teclado(QWidget):
                 lambda: cfg.setValue("gb68/conexao",self.conexao.currentData()))
         opcoes.addWidget(self.conexao,1)
         self.botao_gamer = QPushButton("Ativar Modo Gamer",objectName="primario")
-        self.botao_gamer.setStyleSheet("QPushButton#primario:disabled {background:#25292c;color:#8b939b;}")
         self.botao_gamer.clicked.connect(self.alternar_gamer)
         opcoes.addWidget(self.botao_gamer)
         self.status_gamer = gamer.add(rotulo("",wrap=True))

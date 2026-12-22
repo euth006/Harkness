@@ -102,7 +102,8 @@ class Painel(unittest.TestCase):
             self.w.mostrar_dispositivo("373b:11cb")
             p=self.w.pagina_disp
             for k,w in zip(("audio","mic","eq"),self.w.paineis_audio):
-                p.abas.botoes[k].click()
+                p.abrir(k)
+                self.assertEqual(self.w.trilha.atual.chave,f"dev:373b:11cb/{k}")
                 self.assertIs(p.pilha.currentWidget(),w)
             self.w.mostrar_dispositivo(self.id)
             self.app.sendPostedEvents(None,QEvent.DeferredDelete)

@@ -54,10 +54,15 @@ class Perifericos(unittest.TestCase):
         app.processEvents()
         for ativo in (False,True):
             j.preferencias.salvar("categorizar",ativo)
-            botoes = [j.lista.itemAt(i).widget() for i in range(j.lista.count())]
-            self.assertTrue(all(b.isHidden()!=ativo for b in botoes if b.objectName()=="categoria"))
-            if not ativo:
-                self.assertTrue(all(not b.isHidden() for b in botoes if b.objectName()!="categoria"))
+            categorias = [r for r in j.trilha.rotulos if r.recolhivel]
+            self.assertEqual(bool(categorias),ativo)
+            self.assertTrue(all(f"dev:{i.id}" in j.trilha.itens for i in j.infos))
+            if ativo:
+                for r in categorias:
+                    r.setChecked(False)
+                    self.assertTrue(r.itens and all(w.isHidden() for w in r.itens))
+                    r.setChecked(True)
+                    self.assertTrue(all(not w.isHidden() for w in r.itens))
         j.abrir_mapa("mouse","25a7:fa7e")
         self.assertTrue(j.mapeamentos.mouse.numeros["Avançar"].text().startswith("04"))
         j.timer.stop()

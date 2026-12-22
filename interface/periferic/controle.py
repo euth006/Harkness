@@ -1,8 +1,10 @@
-"""Interface local para o driver oficial do M719. Sem servidor ou navegador."""
+"""Registro local de adaptadores e transporte de configuração do M719."""
+from functools import lru_cache
 import base64
 import hashlib
 import io
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -38,7 +40,7 @@ def instalar():
     with urlopen(URL, timeout=20) as resposta:
         dados = resposta.read(32 * 1024 * 1024)
     if base64.b64encode(hashlib.sha512(dados).digest()).decode() != HASH:
-        raise ErroDispositivo("O pacote baixado não corresponde à versão do OpenMouse.")
+        raise ErroDispositivo("O pacote baixado não corresponde à versão esperada do protocolo.")
     MODULO.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=MODULO.parent) as pasta:
         with tarfile.open(fileobj=io.BytesIO(dados), mode="r:gz") as arquivo:
@@ -50,12 +52,49 @@ def descritores(canal):
     interfaces = []
     for pagina in (0xff02, 0xff01):
         d = next(x for x in canal.colecoes if x["usage_page"] == pagina)
-        interfaces.append(dict(vendorId=0x25a7, productId=d.get("product_id", 0xfa7e),
-            productName=d.get("product_string") or "M719RGB-PRO",
+        interfaces.append(dict(vendorId=d["vendor_id"], productId=d["product_id"],
+            productName=d.get("product_string") or "",
             collections=[dict(usagePage=pagina, usage=d.get("usage", 0),
                 children=[], outputReports=[], inputReports=[dict(reportId=9),dict(reportId=10)]
                 if pagina == 0xff01 else [], featureReports=[dict(reportId=8)] if pagina == 0xff02 else [])]))
     return interfaces
+
+
+def selecionar(interfaces):
+    if not instalado() or not runtime():
+        return None
+    return _registro(json.dumps(dict(op="select", interfaces=interfaces)))
+
+
+@lru_cache(maxsize=32)
+def _registro(pedido):
+    # Só metadados. Nunca guardar handles, caminhos HID ou o estado do aparelho.
+    # Carregar o registro de adaptadores leva uns 3 s com o PC livre; a folga é para o PC ocupado.
+    proc = subprocess.run([runtime(), str(PASTA / "mouse.mjs")], input=pedido.encode()+b"\n",
+                          capture_output=True, timeout=20, check=True,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return json.loads(proc.stdout)["result"]
+
+
+def canal_hero(itens):
+    nomes = {d["product_string"].strip() for d in itens if d.get("product_string")}
+    if not nomes or not all(re.search(r"\bG502\s+HERO\b", n, re.I) for n in nomes):
+        return None
+    candidatos = [d for d in itens if d.get("path") and d.get("usage_page")==0xff00
+                  and d.get("usage")==2]
+    if len(candidatos)!=1:
+        return None
+    d = candidatos[0]
+    interface = dict(vendorId=d["vendor_id"], productId=d["product_id"],
+                     productName=d.get("product_string") or min(nomes),
+                     collections=[dict(usagePage=d["usage_page"], usage=d["usage"],
+                                       children=[], inputReports=[], outputReports=[], featureReports=[])])
+    try:
+        if selecionar([interface])=="logitech_hidpp":
+            return d
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError):
+        pass
+    return None
 
 
 def executar(canal, op="read", value=None, stage=None):

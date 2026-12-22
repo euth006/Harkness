@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="370" height="176" viewBox="0 0 370 176" stroke-linejoin="round" stroke-linecap="round">
+<path d="M146 26C142.9 22 140.4 11.6 132 8C122.7 4 103.7 2 90 2C76.3 2 58 3.3 50 8C42 12.7 43.8 25.1 42 30C65.1 29.1 122.9 26.9 146 26Z" fill="#babdb6" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M224 26C227.1 22 229.6 11.6 238 8C247.3 4 266.3 2 280 2C293.7 2 312 3.3 320 8C328 12.7 326.2 25.1 328 30C304.9 29.1 247.1 26.9 224 26Z" fill="#babdb6" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M185 24C170 24 155.5 24.3 140 22C124.5 19.7 109 9 92 10C75 11 51.7 15.7 38 28C24.3 40.3 10.3 65 10 84C9.7 103 22.3 129 36 142C49.7 155 75 162 92 162C109 162 122.5 145.7 138 142C153.5 138.3 169.3 140 185 140C200.7 140 216.5 138.3 232 142C247.5 145.7 261 162 278 162C295 162 320.3 155 334 142C347.7 129 360.3 103 360 84C359.7 65 345.7 40.3 332 28C318.3 15.7 295 11 278 10C261 9 245.5 19.7 230 22C214.5 24.3 200 24 185 24Z" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M185 32C170.7 32 157.5 32.2 142 30C126.5 27.8 108.3 18.2 92 19C75.7 19.8 56 24.2 44 35C32 45.8 20.3 67.3 20 84C19.7 100.7 30 123.7 42 135C54 146.3 76.3 152.2 92 152C107.7 151.8 120.5 137.3 136 134C151.5 130.7 168.7 132 185 132C201.3 132 218.5 130.7 234 134C249.5 137.3 262.3 151.8 278 152C293.7 152.2 316 146.3 328 135C340 123.7 350.3 100.7 350 84C349.7 67.3 338 45.8 326 35C314 24.2 294.3 19.8 278 19C261.7 18.2 243.5 27.8 228 30C212.5 32.2 199.3 32 185 32Z" fill="#eeeeec" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M75.5 55C80.2 55 91.8 55 96.5 55C96.5 59.6 96.5 70.9 96.5 75.5C101.1 75.5 112.4 75.5 117 75.5C117 80.2 117 91.8 117 96.5C112.4 96.5 101.1 96.5 96.5 96.5C96.5 101.1 96.5 112.4 96.5 117C91.8 117 80.2 117 75.5 117C75.5 112.4 75.5 101.1 75.5 96.5C70.9 96.5 59.6 96.5 55 96.5C55 91.8 55 80.2 55 75.5C59.6 75.5 70.9 75.5 75.5 75.5C75.5 70.9 75.5 59.6 75.5 55Z" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<ellipse cx="86" cy="86" rx="5.8" ry="5.8" fill="#eeeeec" stroke="#babdb6" stroke-width="1"/>
+<ellipse cx="284" cy="86" rx="50" ry="50" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<ellipse cx="284" cy="59" rx="14" ry="14" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<ellipse cx="311" cy="86" rx="14" ry="14" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<ellipse cx="284" cy="113" rx="14" ry="14" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<ellipse cx="257" cy="86" rx="14" ry="14" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="142" y="92" width="32" height="11" rx="5.5" fill="#ffffff" stroke="#babdb6" stroke-width="1.6" transform="rotate(-32 158 97.5)"/>
+<rect x="180" y="92" width="32" height="11" rx="5.5" fill="#ffffff" stroke="#babdb6" stroke-width="1.6" transform="rotate(-32 196 97.5)"/>
+<ellipse cx="167" cy="122" rx="2" ry="2" fill="#888a85" stroke="none" stroke-width="1.6"/>
+<ellipse cx="179" cy="122" rx="2" ry="2" fill="#888a85" stroke="none" stroke-width="1.6"/>
+<ellipse cx="191" cy="122" rx="2" ry="2" fill="#888a85" stroke="none" stroke-width="1.6"/>
+<ellipse cx="203" cy="122" rx="2" ry="2" fill="#888a85" stroke="none" stroke-width="1.6"/>
+</svg>

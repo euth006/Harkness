@@ -5,7 +5,9 @@ from PySide6.QtCore import QTimer, Qt, Signal
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QPushButton, QSlider, QVBoxLayout, QWidget
 
 from periferic import audio
-from .widgets import Painel, icone, rotulo
+from .icones import BotaoIcone
+from .inicio import topo
+from .widgets import Painel, Vazio, rotulo
 
 
 class Som(QWidget):
@@ -20,23 +22,17 @@ class Som(QWidget):
         v = QVBoxLayout(self)
         v.setContentsMargins(32,28,32,28)
         v.setSpacing(16)
-        v.addWidget(rotulo("Volume", "titulo"))
-        v.addWidget(rotulo("Ajuste uma saída de áudio sem mudar a saída padrão do Windows.", wrap=True))
         p = Painel("Saída de áudio")
+        p.add(rotulo("Ajuste uma saída sem mudar a saída padrão do Windows.", wrap=True))
         v.addWidget(p)
         self.destino = None
         self.combo = QComboBox()
         self.combo.setPlaceholderText("Selecione uma saída")
         self.combo.setAccessibleName("Saída de áudio")
         self.combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-        self.combo.setStyleSheet("""
-        QComboBox, QComboBox QAbstractItemView {background:#202225; color:#eef0f2;
-            padding:8px; border:1px solid #323438; border-radius:6px; selection-background-color:#275439;}
-        """)
         p.add(self.combo)
         h = QHBoxLayout()
-        self.silenciar = QPushButton(objectName="btn")
-        self.silenciar.clicked.connect(lambda: self.aplicar(mudo=not self.mudo))
+        self.silenciar = BotaoIcone("Silenciar", "volume", acao=lambda: self.aplicar(mudo=not self.mudo))
         self.slider = QSlider(Qt.Horizontal)
         self.slider.setAccessibleName("Volume em porcentagem")
         self.slider.setRange(0,100)
@@ -50,7 +46,13 @@ class Som(QWidget):
         self.balanco.setRange(-100,100)
         self.balanco.setToolTip("Equilibra os canais esquerdo e direito no Windows. O centro mantém o mesmo nível.")
         self.balanco.sliderReleased.connect(lambda:self.canais(self.balanco.value()))
-        self.rotulo_balanco=p.add(rotulo("Esquerdo                 Balanço                 Direito"))
+        self.rotulo_balanco=p.add(QWidget(objectName="transparente"))
+        h=QHBoxLayout(self.rotulo_balanco)
+        h.setContentsMargins(0,0,0,0)
+        for i,nome in enumerate(("Esquerdo","Balanço","Direito")):
+            if i:
+                h.addStretch()
+            h.addWidget(rotulo(nome))
         p.add(self.balanco)
         h=QHBoxLayout()
         p.lay.addLayout(h)
@@ -63,10 +65,10 @@ class Som(QWidget):
         padrao.setEnabled(not simulado)
         padrao.clicked.connect(self.padrao)
         h.addWidget(padrao)
+        self.recarregar = BotaoIcone("Atualizar saídas", "girar", "btn", "volta", self.atualizar)
+        h.addWidget(self.recarregar)
+        h.addStretch()
         self.status = p.add(rotulo("", wrap=True))
-        self.recarregar = QPushButton("Atualizar saídas", objectName="btn")
-        self.recarregar.clicked.connect(self.atualizar)
-        v.addWidget(self.recarregar,0,Qt.AlignRight)
         v.addStretch()
         self.combo.currentIndexChanged.connect(self._escolher)
         self.slider.valueChanged.connect(self.ajustar)
@@ -193,7 +195,7 @@ class Som(QWidget):
         self.slider.setValue(valor)
         self.slider.blockSignals(False)
         self.percentual.setText(f"{valor}%")
-        self.silenciar.setIcon(icone("mudo" if self.mudo else "volume"))
+        self.silenciar.trocar("mudo" if self.mudo else "volume")
         self.silenciar.setText("Ativar som" if self.mudo else "Silenciar")
         self.status.setText("Simulação sem alterar o volume do Windows." if self.simulado else
                             "Som silenciado" if self.mudo else "Volume da saída selecionada")
@@ -207,27 +209,35 @@ class Jogos(QWidget):
         v = QVBoxLayout(self)
         v.setContentsMargins(32,28,32,28)
         v.setSpacing(16)
-        v.addWidget(rotulo("Jogos e apps", "titulo"))
-        v.addWidget(rotulo("Salve o volume de uma saída para cada jogo. Ao aplicar, o volume muda "
-                           "para todos os aplicativos que usam essa saída.", wrap=True))
+        v.addLayout(topo("Jogos e apps", "Salve o volume de uma saída para cada jogo. Ao aplicar, o volume muda "
+                         "para todos os aplicativos que usam essa saída.")[0])
         painel = Painel("Perfis de volume")
+        self.vazio = painel.add(Vazio("apps", "Nenhum perfil salvo", "Ajuste o volume de uma saída e use Salvar como para guardar o nível com o nome do jogo."))
         self.lista = painel.add(QListWidget())
-        self.lista.setStyleSheet("QListWidget{background:#101113;border:none;} QListWidget::item{padding:12px;} QListWidget::item:selected{background:#214430;}")
         barra = QHBoxLayout()
         painel.lay.addLayout(barra)
+        self.dependem = []
         for nome, fn in [("Ajustar volume",janela.abrir_som), ("Salvar como…",self.salvar),
                          ("Remover",self.remover), ("Aplicar volume",self.aplicar)]:
             b = QPushButton(nome,objectName="primario" if nome=="Aplicar volume" else "btn")
             b.clicked.connect(fn)
             barra.addWidget(b)
+            if nome in ("Remover","Aplicar volume"):
+                self.dependem.append(b)
+        barra.addStretch()
         v.addWidget(painel)
+        v.addStretch()
         self.perfis = [] if janela.modo_simulado else json.loads(janela._cfg.value("audio/jogos","[]"))
         self.exibir()
 
     def exibir(self):
         self.lista.clear()
         for nome,uid,saida,nivel in self.perfis:
-            self.lista.addItem(f"{nome}    ·    {nivel}%    ·    {saida}")
+            self.lista.addItem(f"{nome}, {nivel}% em {saida}")
+        self.lista.setVisible(bool(self.perfis))
+        self.vazio.setHidden(bool(self.perfis))
+        for b in self.dependem:
+            b.setEnabled(bool(self.perfis))
         if self.perfis:
             self.lista.setCurrentRow(0)
 

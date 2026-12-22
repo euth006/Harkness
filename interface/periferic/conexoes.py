@@ -1,12 +1,23 @@
 """Identidade física separada da rota HID usada na consulta."""
 from collections import defaultdict
+from functools import lru_cache
 from hashlib import sha256
+import re
 import sys
 
 from contrato import Conexao
 
 RADIO = "25a7:fa7e"
 CABO = "25a7:fab0"
+# Um grupo por modelo, com um código por conexão. O primeiro dá nome ao perfil e aos ajustes salvos.
+# Os demais pares vêm do catálogo (dispositivos_db.json).
+MODELOS = ((RADIO, CABO), ("373b:11cb", "373b:11ca"), ("373b:1155", "373b:124f", "373b:1154"),
+           ("373b:1216", "373b:124c"), ("089d:062f", "088d:062e"))
+SONY = {"054c:05c4", "054c:09cc", "054c:0ce6", "054c:0df2"}
+RECEPTOR = re.compile(r"\b(?:dongle|receiver|receptor)\b", re.I)
+LIGACAO = re.compile(r"\b(?:dongle|receiver|receptor|wireless|wired|bluetooth|bt|ble|usb|2[.,]4\s?g(?:hz)?)\b")
+COMUNS = {"mouse", "keyboard", "teclado", "headset", "headphones", "controller", "gamepad", "gaming", "device",
+          "hid", "optical", "composite", "mode", "sem", "fio", "de", "with", "and"}
 
 
 def caminho(d):
@@ -34,7 +45,9 @@ def recipiente(path, barramento="HID"):
 def transporte(pid, itens):
     if any(d.get("bus_type") == 2 or "bth" in caminho(d) for d in itens):
         return Conexao.BLUETOOTH
-    from .drivers import familias
+    from .drivers import familias, marcas
+    if indicada := marcas.conexao(pid):
+        return indicada
     if pid in familias.BIT:
         return Conexao.COM_FIO if familias.BIT[pid][2] else Conexao.SEM_FIO
     if pid in familias.COMPX:
@@ -45,9 +58,9 @@ def transporte(pid, itens):
         return Conexao.COM_FIO if familias.CB[pid] else Conexao.SEM_FIO
     if pid in familias.TELINK:
         return Conexao.SEM_FIO
-    if pid == "373b:11ca":
-        return Conexao.COM_FIO
-    if pid == CABO:
+    if pid in SONY and any(d.get("bus_type") == 1 for d in itens):
+        return Conexao.COM_FIO  # O nome "Wireless Controller" é o mesmo no cabo.
+    if pid in ("373b:11ca", CABO):
         return Conexao.COM_FIO
     if pid in (RADIO, "373b:11cb", "25a7:fa70", "1038:1260", "1038:12ad", "03f0:0696", "03f0:018b", "3142:00c3"):
         return Conexao.SEM_FIO
@@ -130,39 +143,117 @@ def perfis(infos, rotas, memoria):
             info.perfil_id = memoria.setdefault(chave,info.id)
 
 
-def rotas(grupos, radio_ativo, memoria):
-    saida = {}
-    for pid in sorted(grupos, key=lambda x: x == CABO):
-        unidades = separar(grupos[pid])
-        series = {k: next((serie(d) for d in itens if serie(d)), "")
-                  for k, itens in unidades.items()}
-        for chave, itens in sorted(unidades.items()):
-            base = RADIO if pid == CABO else pid
-            serial = series[chave]
-            if list(series.values()).count(serial) != 1:
-                serial = ""
-            token = sha256((pid + str(chave)).encode()).hexdigest()[:16]
-            registro = pid + "/" + token
-            # Havendo série única, a mudança de porta não deve trocar o perfil.
-            assinatura = "serie/" + sha256((base + serial).encode()).hexdigest()[:16]
-            uid = memoria.get(assinatura) if serial else None
-            uid = uid or memoria.get(registro)
-            if pid == CABO and len(unidades) == 1:
-                # Uma troca de porta ou uma resposta transitória do receptor
-                # pode ter deixado um segundo ID salvo. Reavalie a cada busca.
-                receptores = [k for k, (tipo, _) in saida.items() if tipo == RADIO]
-                if len(receptores) == 1:
-                    uid = receptores[0]
+@lru_cache(maxsize=1)
+def equivalentes():
+    """{identificador: identificador principal} dos modelos com um VID/PID por conexão."""
+    from .base import obter
+    saida = {pid: grupo[0] for grupo in MODELOS for pid in grupo}
+    grupos = defaultdict(list)
+    for pid, d in obter()["dispositivos"].items():
+        if pid not in saida and d.get("conexoes") and d.get("modelo"):
+            grupos[pid[:4], d.get("marca"), d["modelo"], d.get("tipo")].append((d["conexoes"][0], pid))
+    for grupo in grupos.values():
+        # Vários códigos com a mesma conexão são revisões do produto, não o mesmo aparelho.
+        if len({c for c, _ in grupo}) > 1:
+            principal = min(grupo)[1]
+            saida.update((pid, principal) for _, pid in grupo)
+    return saida
+
+
+def nome_modelo(nome):
+    """Nome do produto sem as palavras que só descrevem a conexão ou a categoria."""
+    return " ".join(p for p in re.findall(r"[^\W_]+", LIGACAO.sub(" ", nome.casefold())) if p not in COMUNS)
+
+
+def modelo(pid, itens):
+    """O que duas conexões do mesmo produto têm em comum; o próprio pid quando nada é conhecido."""
+    principal = equivalentes().get(pid)
+    if principal:
+        return principal
+    nomes = {nome_modelo(d.get("product_string") or "") for d in itens} - {""}
+    fabricante = {nome_modelo(d.get("manufacturer_string") or "") for d in itens}
+    if len(nomes) != 1 or nomes & fabricante:
+        return pid
+    return "modelo/" + sha256(f"{pid[:4]}/{nomes.pop()}".encode()).hexdigest()[:16]
+
+
+def via(pid, itens):
+    tipo = transporte(pid, itens)
+    if tipo == Conexao.DESCONHECIDA and any(RECEPTOR.search(d.get("product_string") or "") for d in itens):
+        return Conexao.SEM_FIO
+    return tipo
+
+
+ORDEM = {Conexao.SEM_FIO: 0, Conexao.DESCONHECIDA: 0, Conexao.BLUETOOTH: 1, Conexao.COM_FIO: 2}
+
+
+def rotas(grupos, radio_ativo, memoria, juntos=None):
+    """{uid: (pid, itens)}: um uid por aparelho, na conexão em uso (cabo, Bluetooth, receptor).
+
+    `radio_ativo(pid, itens, conhecido)` diz se há outro aparelho falando com o receptor.
+    `juntos` recebe as conexões que ficaram de fora: {uid: [(pid, itens)]}.
+    """
+    unidades, vias = [], defaultdict(set)
+    for pid in grupos:
+        separadas = separar(grupos[pid])
+        series = [next((serie(d) for d in itens if serie(d)), "") for itens in separadas.values()]
+        for (chave, itens), serial in zip(separadas.items(), series):
+            v, m = via(pid, itens), modelo(pid, itens)
+            iguais = [s for s, i in zip(series, separadas.values()) if via(pid, i) == v]
+            unidades.append((pid, str(chave), itens, serial if iguais.count(serial) == 1 else "", v, m))
+            vias[m].add(v)
+    unidades.sort(key=lambda u: (ORDEM[u[4]] if len(vias[u[5]]) > 1 else 0, list(grupos).index(u[0]), u[1]))
+    saida, atuais = {}, {}
+    for pid, chave, itens, serial, v, m in unidades:
+        base = memoria.get(m, pid) if m.startswith("modelo/") else m
+        token = sha256((pid + chave).encode()).hexdigest()[:16]
+        registro = pid + "/" + token
+        # Havendo série única, a mudança de porta não deve trocar o perfil.
+        assinatura = "serie/" + sha256((base + serial).encode()).hexdigest()[:16]
+        lembrado = (memoria.get(assinatura) if serial else None) or memoria.get(registro)
+        if lembrado == pid != base:
+            lembrado = None  # Salvo antes de cabo e receptor serem reconhecidos como o mesmo aparelho.
+        outros = {u: a for u, a in atuais.items() if a[0] == m and a[1] != v}
+        mesmo = next((u for u, a in outros.items() if serial and a[2] == serial), None)
+        if not mesmo:
+            # Um receptor ocioso pode permanecer conectado com o aparelho no cabo.
+            # Já um segundo Bluetooth ou cabo só existe na lista quando está em uso.
+            livres = [u for u, a in outros.items() if a[1] not in (Conexao.BLUETOOTH, Conexao.COM_FIO)
+                      and not radio_ativo(*saida[u], lembrado == u)]
+            mesmo = lembrado if lembrado in livres else livres[0] if len(livres) == 1 else None
+        if mesmo:
+            uid = mesmo
+            if juntos is not None:
+                juntos.setdefault(uid, []).append(saida[uid])
+            if m.startswith("modelo/"):
+                memoria.setdefault(m, uid.split("-")[0])
+        else:
+            uid = lembrado
             if not uid:
-                ocupados = {v for k,v in memoria.items() if k.startswith(pid + "/")}
+                ocupados = {v for k, v in memoria.items() if k.startswith(pid + "/")} - {pid if pid != base else None}
                 uid = base if base not in ocupados else base + "-" + token
             if uid in saida:
-                anterior, colecoes = saida[uid]
-                # Um receptor ocioso pode permanecer conectado com o mouse no cabo.
-                if pid != CABO or anterior != RADIO or radio_ativo(colecoes):
-                    uid = base + "-" + token
-            memoria[registro] = uid
-            if serial:
-                memoria[assinatura] = uid
-            saida[uid] = (pid, itens)
+                uid = base + "-" + token
+        memoria[registro] = uid
+        if serial:
+            memoria[assinatura] = uid
+        saida[uid] = (pid, itens)
+        atuais[uid] = (m, v, serial)
     return saida
+
+
+def endereco_sony(hid, itens):
+    """No cabo, o DualShock 4 e o DualSense informam o mesmo endereço que usam no Bluetooth."""
+    for d in itens:
+        relatorio = {0x05c4: 0x12, 0x09cc: 0x12, 0x0ce6: 9, 0x0df2: 9}.get(d["product_id"])
+        if relatorio and d.get("path") and d.get("usage_page") == 1 and d.get("usage") in (4, 5):
+            dev = hid.device()
+            try:
+                dev.open_path(d["path"])
+                r = bytes(dev.get_feature_report(relatorio, 64))
+                return r[6:0:-1].hex() if len(r) >= 7 and any(r[1:7]) else ""
+            except (OSError, ValueError):
+                return ""
+            finally:
+                dev.close()
+    return ""

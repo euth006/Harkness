@@ -13,7 +13,6 @@ dist/
 *.spec
 .vscode/
 .idea/
-briefing-deepseek/
 interface/periferic/versao.json
 *.pem
 *.key
@@ -21,3 +20,7 @@ interface/periferic/versao.json
 *.p12
 *.local
 Thumbs.db
+*.drawio
+*.drawio.*
+privado/
+backups/

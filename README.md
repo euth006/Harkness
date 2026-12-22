@@ -1,14 +1,26 @@
-# OpenPeriferic
+# Harkness
 
-Aplicativo para Windows que identifica periféricos e permite consultar bateria, remapear botões e ajustar sensibilidade e iluminação em modelos compatíveis. Para desinstalar a Beta, procure OpenPeriferic em Configurações → Aplicativos → Aplicativos instalados.
+Aplicativo para Windows que identifica periféricos e permite consultar bateria, remapear botões e ajustar sensibilidade e iluminação em modelos compatíveis. Para desinstalar a Beta, procure Harkness (OpenPeriferic nas versões mais antigas) em Configurações → Aplicativos → Aplicativos instalados.
 
 ## Compatibilidade multimarcas no Windows
 
-O OpenPeriferic usa os drivers HID do Windows. Teclados, mouses e headsets com interface HID podem informar a bateria por Bluetooth LE, pela propriedade de bateria do Windows ou pelos campos HID de carga. As consultas funcionam sem o OpenMouse Bridge. Na tela Dispositivos, abra o menu do cartão e escolha **Identificação** para conferir a fonte da leitura.
+O Harkness usa os drivers HID do Windows. Teclados, mouses e headsets com interface HID podem informar a bateria por Bluetooth LE, pela propriedade de bateria do Windows ou pelos campos HID de carga. As consultas funcionam sem o OpenMouse Bridge. Na tela Dispositivos, abra o menu do cartão e escolha **Identificação** para conferir a fonte da leitura.
 
 O reconhecimento combina o identificador do fabricante com o nome da família para distinguir, por exemplo, um teclado Razer BlackWidow de um mouse Razer Basilisk e um headset SteelSeries Arctis de um mouse SteelSeries Aerox. O nome reconhecido não habilita gravações. DPI, iluminação e gravação na memória interna dependem de integração específica. O remapeamento por software atua na sessão do Windows.
 
-Em Logitech conectados diretamente, sem porcentagem disponível pelas consultas padrão, o app também tenta HID++ 2.0 em uma interface longa compatível. Os recursos de bateria 0x1004 e 0x1000 são experimentais. A consulta não percorre os dispositivos emparelhados em receptores compartilhados.
+Em mouses e teclados Logitech, o app pergunta ao próprio aparelho o que ele tem, por cabo, Bluetooth ou receptor (Unifying, Nano, Lightspeed e Bolt). Ele lê bateria, DPI, frequência e firmware e informa se há iluminação. No receptor, cada aparelho registrado aparece separado, com o modelo dele. Essas leituras usam HID++ 1.0 e 2.0, foram testadas só com aparelhos simulados e não alteram o periférico. Mudar DPI e cor continua restrito ao G102 e ao G203. Receptores de 27 MHz não são consultados.
+
+Em teclados com firmware QMK/VIA ligados por cabo, como os Keychron, KBDfans e Mode da base, o app lê a versão do protocolo, o número do firmware, as camadas de teclas e a quantidade de macros e informa se há iluminação. Ele não lê o conteúdo das macros nem grava no teclado. Essas leituras também foram testadas só com aparelhos simulados. Por Bluetooth ou receptor o canal VIA não aparece, e o teclado usa só as funções do Windows.
+
+Em mouses, teclados e headsets Razer, o app lê o firmware e, conforme o modelo, bateria, DPI e frequência, por cabo ou pelo receptor. As perguntas seguem a tabela do OpenRazer, um modelo fora dela não recebe nada e nenhum comando de gravação é enviado. A iluminação ainda não é lida. Essas leituras também foram testadas só com aparelhos simulados. Três mouses antigos (DeathAdder 3.5G, DeathAdder 3.5G Black e Orochi 2011) não respondem a consultas e usam só as funções do Windows, assim como os Razer por Bluetooth.
+
+O mesmo vale para outras três marcas, sempre só com perguntas e só com aparelhos simulados até agora:
+
+- **Corsair**: firmware, frequência, DPI dos mouses e bateria dos modelos sem fio. Nos modelos mais antigos a bateria vem em faixas e aparece como estimativa. Os modelos novos podem recusar parte das perguntas enquanto usam a própria memória. O app não muda esse modo, porque isso seria uma gravação. K65, K70, K90 e K95 da primeira geração e o M95 usam comandos fora do HID e ficam só com as funções do Windows.
+- **ASUS**: DPI, estágios, frequência e firmware dos mouses ROG e TUF. A bateria ainda não é lida. O ROG Strix Impact III Wireless usa um receptor compartilhado e ficou de fora.
+- **SteelSeries**: firmware dos mouses Kinzu, Rival e Sensei, e DPI no Rival 310 e no Sensei 310. O Rival 650 não tem leitura conhecida.
+
+Em aparelhos com Iluminação Dinâmica do Windows, a ficha mostra quantas luzes existem e o intervalo de atualização. O app não assume o controle das luzes.
 
 Para obter uma amostra JSON dos periféricos a partir da raiz do projeto, execute no PowerShell
 
@@ -31,7 +43,7 @@ A Beta consulta o GitHub para verificar versões e baixar atualizações confirm
 ## Edições para Windows
 
 - **Preview** é a edição local iniciada pelo VS Code com `python main.py`.
-- **Beta** é a edição executável do [GitHub Releases](https://github.com/euth006/OpenPeriferic/releases). Abra a pré-versão mais recente e baixe OpenPeriferic-Setup.exe em Assets. Os arquivos Source code contêm o projeto Python.
+- **Beta** é a edição executável do [GitHub Releases](https://github.com/euth006/Harkness/releases). Abra a pré-versão mais recente e baixe OpenPeriferic-Setup.exe em Assets. Os arquivos Source code contêm o projeto Python.
 
 A instalação é por usuário. O assistente cria atalhos na área de trabalho e no menu Iniciar. A instalação não altera o projeto do VS Code.
 
@@ -41,9 +53,9 @@ As versões Estável e Beta verificam atualizações ao abrir e a cada 30 minuto
 
 ## Publicação pelo mantenedor
 
-Execute Publicar.cmd na raiz do projeto e autorize o Git para Windows caso solicitado. O script envia os arquivos do projeto para https://github.com/euth006/OpenPeriferic na branch main. Revise as alterações antes de executar. Para publicar novamente, execute o mesmo arquivo ou faça push na main. Para automatizar os envios, abra **PublicarAuto.cmd** na cópia local de desenvolvimento e mantenha a janela aberta. O monitor inclui mudanças pendentes, espera 60 segundos sem alterações e roda os testes antes do envio público. Ctrl+C encerra o monitor. Evite executar os dois scripts ao mesmo tempo. Arquivos novos em interface só entram automaticamente se forem Python ou MJS. Para novos recursos gráficos, use o fluxo manual. Se os testes falharem, a próxima alteração dispara outra tentativa.
+Execute Publicar.cmd na raiz do projeto e autorize o Git para Windows caso solicitado. O script envia os arquivos do projeto para https://github.com/euth006/Harkness na branch main. Revise as alterações antes de executar. Para publicar novamente, execute o mesmo arquivo ou faça push na main. Para automatizar os envios, abra **PublicarAuto.cmd** na cópia local de desenvolvimento e mantenha a janela aberta. O monitor inclui mudanças pendentes, espera 60 segundos sem alterações e roda os testes antes do envio público. Ctrl+C encerra o monitor. Evite executar os dois scripts ao mesmo tempo. Arquivos novos em interface só entram automaticamente se forem Python ou MJS. Para novos recursos gráficos, use o fluxo manual. Se os testes falharem, a próxima alteração dispara outra tentativa.
 
-O fluxo em .github/workflows/publicar.yml testa o projeto, gera o instalador Windows x64 e valida a instalação e publica uma pré-versão v1.0.N-beta conforme o número da execução. A cópia de desenvolvimento usa versão 0.0.0 e consulta o repositório euth006/OpenPeriferic. Os instaladores recebem esses dados na compilação.
+O fluxo em .github/workflows/publicar.yml testa o projeto, gera o instalador Windows x64 e valida a instalação e publica uma pré-versão v1.0.N-beta conforme o número da execução. A cópia de desenvolvimento usa versão 0.0.0 e consulta o repositório euth006/Harkness. Os instaladores recebem esses dados na compilação.
 
 Consulte [recursos, testes e limitações](interface/RECURSOS.md) para as integrações mais recentes.
 
@@ -80,15 +92,28 @@ detalhes. Quando há vários IDs, use o seletor para conferir os dados da varian
 
 O total de compatíveis considera os modelos com pelo menos uma definição completa
 ou parcial. Modelos genéricos e experimentais ficam fora dessa soma. O total de drivers
-conta os módulos distintos citados na base, incluindo o universal. A data representa
+conta os módulos distintos citados na base, incluindo o HarknessU. A data representa
 a definição mais recente. As referências OpenMouse têm status próprio e não entram
 nas estatísticas. O estado atual depende da identificação pelo Windows.
 
-O catálogo conta imagens únicas pelo SHA-256. As ilustrações Piper e os esquemas
-do layout padrão VIA têm origem e licença indicadas na ficha. Os esquemas em cores
+O círculo no topo mostra a compatibilidade entre o aplicativo e a HarknessHIDLib. Um
+modelo conta quando todos os seus identificadores têm um driver no aplicativo e uma
+ficha que o Harkness consegue reconhecer na biblioteca. O driver pode ser somente de
+leitura, então a porcentagem não significa que todos os recursos funcionam. Os modelos
+validados em aparelho real aparecem à parte. Com a tela aberta, o Harkness confere a
+cada minuto se o número mudou e consulta o GitHub no máximo a cada 5 minutos.
+
+Cada modelo informa se é USB, sem fio, Bluetooth ou híbrido. A classificação fica em
+`interface/periferic/transportes.py` e também vai para as fichas da biblioteca.
+
+O catálogo conta imagens únicas pelo SHA-256. As imagens vêm do Piper, do Polychromatic,
+do ckb-next, do layout padrão VIA e dos desenhos 2D próprios em `tools/desenhos`. Nenhum modelo usa foto. Só entram imagens com
+licença que permite publicar, e a origem, a licença e o autor aparecem na ficha.
+Modelos de uma mesma linha podem usar o mesmo desenho, como na fonte original. Os esquemas em cores
 neutras representam a disposição das teclas. Os ícones de categoria e as iniciais das
 marcas são alternativas visuais quando não há arte redistribuível. O gerador
-`tools/gerar_base.py` usa `tools/layout_via.py` e ignora geometrias não suportadas.
+`tools/gerar_base.py` usa `tools/layout_via.py` e `tools/imagens_modelos.py`, e ignora
+geometrias não suportadas.
 
 O áudio usa o Windows Core Audio. Para integrar um novo
 modelo com ajustes próprios, use o protocolo documentado pelo fabricante, associe VID/PID
@@ -115,7 +140,7 @@ A primeira consulta baixa a imagem de `img.openmouse.app` pelo nome de arquivo d
 O app guarda a imagem localmente e usa um símbolo da categoria se ela não estiver disponível.
 As fotos já personalizadas continuam valendo. Para os outros modelos a seleção é automática.
 
-A barra de navegação preserva o símbolo do OpenPeriferic
+A barra de navegação preserva o símbolo do Harkness
 e adaptações vetoriais para Qt dos ícones Lucide indicados no painel original.
 
 ## Ajustes locais do Redragon M719RGB-PRO
@@ -157,11 +182,11 @@ inalterados. Jogos que leem diretamente o dispositivo e programas elevados podem
 o remapeamento. O app salva as regras, sem manter histórico de digitação.
 
 Aplicativo Windows para acompanhar a bateria dos receptores cadastrados.
-Esta reconstrução usa a interface Emerald existente. O protótipo antigo e seus drivers estão arquivados em OpenPeriferic-Emerald.zip.
+Esta reconstrução partiu da interface Emerald.
 
 ## Abrir no VS Code
 
-Abra a pasta OpenPeriferic fora do OneDrive. No terminal PowerShell, na raiz do projeto, execute um comando por vez.
+Abra a pasta Harkness Project fora do OneDrive. No terminal PowerShell, na raiz do projeto, execute um comando por vez.
 
 ```powershell
 .\.venv\Scripts\python.exe main.py
@@ -178,6 +203,16 @@ Na tela Dispositivos, use as setas para percorrer os cartões e a barra lateral 
 Em Configurações, Consultar Bridge faz apenas uma consulta local GET a 127.0.0.1 na porta 17846, caminho /v1/status. Se o serviço responder com um limite entre 5 e 50%, Usar limite copia esse valor para o aplicativo. O programa não instala o Bridge, não altera o serviço nem usa seu canal WebSocket para consultar o hardware. O monitoramento usa hidapi.
 
 Referências visuais do OpenMouse usadas nesta adaptação incluem DevicesHome.tsx, AppSidebar.tsx, home.css, shell.css e tokens.css. A consulta local segue src/features/bridge/bridge.ts.
+
+## Espelhamento do iPhone no Windows
+
+Em **Espelhamento → iPhone • AirPlay**, use uma rede privada compartilhada com o iPhone. Clique em **Verificar AirPlay** para conferir os componentes integrados e as portas TCP locais. Se a porta 5001 estiver ocupada, o receptor padrão tenta uma porta disponível de 5002 a 5010 nas versões compatíveis. Para os outros conflitos, feche o outro espelhador antes de iniciar. A verificação não instala drivers nem altera o firewall.
+
+- **Automático** prefere o receptor padrão do iPhoneMirror (API 18 x64). Se ele falhar ao iniciar ou não responder em 12 segundos, tenta uma vez o UxPlay integrado, quando disponível. Esse prazo não limita o tempo para conectar o iPhone depois que o receptor fica pronto. Ambos usam a mesma janela de captura.
+- **Decodificador** permite solicitar a troca entre Automático, GPU e Software durante a captura integrada, quando o receptor aceita a mudança. O **UxPlay externo**, quando disponível no PATH, tem janela própria. Nele, escolha o decodificador antes de iniciar: Direct3D 11 usa os plugins GStreamer `d3d11h264dec` e `d3d11videosink`; Software usa `avdec_h264`. Se faltar um plugin, volte a Automático.
+- **Perfil AirPlay** combina resolução e FPS compatíveis com a API. Comece em 1920 × 1080 a 60 FPS ou tente 1280 × 720 a 30 FPS. A resolução efetiva depende do aparelho; confira as métricas após conectar. A API não oferece controle do bitrate de origem.
+- **Sem bordas** remove a moldura da prévia e da janela independente nos dois receptores integrados e no USB. F11 alterna a tela cheia. Para remover faixas causadas pela proporção da janela, clique com o botão direito sobre o vídeo e escolha **Ajustar janela ao vídeo**. Isso não recorta o conteúdo transmitido.
+- **Parar espelhamento** pede o encerramento normal. Se a captura não responder, o aplicativo força a parada após 350 ms no AirPlay e no Android ou 1,5 s no iPhone via USB. Clique novamente em **Forçar encerramento** para não esperar. Se o iPhone não reaparecer no Windows após uma parada forçada, reconecte o cabo.
 
 ## Diagnóstico
 
@@ -209,11 +244,11 @@ Compare os valores com o configurador de referência aberto separadamente.
 - Compx 25a7:fa70. Atalho para o remapeamento do Windows.
 - A janela combina eventos USB com inventário a cada 5 segundos e leituras HID em segundo plano. O alerta padrão é de 20% e pode ser ajustado em Configurações. A entrega pelo Windows depende das configurações de notificações.
 - Ajustes opcionais somente no M719 via receptor 25a7:fa7e. A validação em hardware está pendente.
-- A interface e o backend compartilham interface/contrato.py. Os testes usam transporte falso e os vetores do briefing local.
+- A interface e o backend compartilham interface/contrato.py. Os testes usam transporte falso e os vetores de [docs/protocolo-m719-atk.md](docs/protocolo-m719-atk.md).
 
 ## Créditos
 
-OpenPeriferic é uma adaptação independente em Python de [OpenMouse](https://github.com/OpenMouse-Project/openmouse)
+Harkness (anteriormente OpenPeriferic) é uma adaptação independente em Python de [OpenMouse](https://github.com/OpenMouse-Project/openmouse)
 e [mouse-protocol](https://github.com/OpenMouse-Project/mouse-protocol), sob GNU AGPL-3.0.
 Créditos originais de OpenMouse-Project preservados em LICENSE. O link de código ao final da licença identifica o projeto original.
 O código desta adaptação está neste diretório. A fonte DM Sans mantém sua licença SIL OFL em interface/fonts.

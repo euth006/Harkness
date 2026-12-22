@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="340" viewBox="0 0 220 340" stroke-linejoin="round" stroke-linecap="round">
+<path d="M69.5 26C81.2 15.7 98.8 18 112.7 18C126.7 18 142.4 17.3 153.2 26C164 34.7 173.4 52.7 177.5 70C181.6 87.3 175.2 108.3 177.5 130C179.8 151.7 190.1 178 191 200C191.9 222 190.6 244 182.9 262C175.2 280 159.5 299.3 145.1 308C130.7 316.7 113.2 316.7 96.5 314C79.8 311.3 58.7 305 45.2 292C31.7 279 19.6 255.3 15.5 236C11.4 216.7 16.8 192 20.9 176C24.9 160.2 36.2 155.9 39.8 140C43.4 124 37.5 99 42.5 80C47.5 61 57.8 36.3 69.5 26Z" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M74.9 27C84.4 17.5 99.9 19 112.7 19C125.5 19 141.7 18.5 151.8 27C162 35.5 170.1 52.8 173.4 70C176.8 87.2 170.3 108.3 172.1 130C173.9 151.7 183.8 178.7 184.2 200C184.7 221.3 182.2 241.3 174.8 258C167.4 274.7 151.8 292.7 139.7 300C127.5 307.3 113.2 308.3 101.9 302C90.7 295.7 78 279 72.2 262C66.3 245 69 220.3 66.8 200C64.5 179.7 60.5 160.7 58.7 140C56.9 119.3 53.3 94.8 56 76C58.7 57.2 65.5 36.5 74.9 27Z" fill="#eeeeec" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M111.3 20C111.3 24 111.3 34 111.3 38" fill="none" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M111.3 112C111.3 116.9 116.1 127.7 111.3 134C106.6 140.3 91.3 147.3 83 150C74.8 152.6 66.2 150 61.4 150" fill="none" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M111.3 134C118.2 137.6 132.1 148 142.4 150C152.8 152 166.5 146.9 173.4 146" fill="none" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="98.8" y="38" width="25" height="54" rx="12.5" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="102.8" y="42" width="17" height="46" rx="7.1" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="104.8" y="49.2" width="13" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="104.8" y="56.8" width="13" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="104.8" y="64.5" width="13" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="104.8" y="72.2" width="13" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="104.8" y="79.8" width="13" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="104.3" y="97" width="14" height="12" rx="4" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M45.2 112C46 107.7 53.8 108.3 56 112C58.7 116.7 62.3 135 61.4 140C60.6 144.3 52.8 145.8 50.6 142C47.9 137.3 44.3 117 45.2 112Z" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M39.8 146C41.6 140.7 54.4 141 58.7 146C63 151 67.2 170.7 65.4 176C63.6 181.3 52.2 183 47.9 178C43.6 173 38 151.3 39.8 146Z" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<ellipse cx="42.5" cy="226" rx="9" ry="17" fill="#eeeeec" stroke="#babdb6" stroke-width="1.6" transform="rotate(14 42.5 226)"/>
+</svg>

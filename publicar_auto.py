@@ -7,10 +7,10 @@ import sys
 import time
 
 RAIZ = Path(__file__).resolve().parent
-DESTINO = "https://github.com/euth006/OpenPeriferic.git"
+DESTINO = "https://github.com/euth006/Harkness.git"
 ARQUIVOS = (".github/workflows/publicar.yml", ".gitignore", "README.md", "LICENSE",
             "instalador.iss", "main.py", "requirements.txt", "Publicar.cmd", "publicar.ps1",
-            "PublicarAuto.cmd", "publicar_auto.py", "DiagnosticarDongle.cmd",
+            "PublicarAuto.cmd", "publicar_auto.py",
             "DiagnosticarTeclado.cmd")
 ESCOPO = (*ARQUIVOS, "interface")
 
@@ -59,14 +59,14 @@ def publicar(arquivos):
     if captura() != arquivos:
         raise RuntimeError("Arquivos alterados após os testes. Revise o índice do Git.")
     git("-c", "user.name=euth006", "-c", "user.email=euth006@users.noreply.github.com",
-        "commit", "-m", "Atualizar OpenPeriferic Beta")
+        "commit", "-m", "Atualizar Harkness Beta")
     git("push", "origin", "main")
-    print("Envio concluÃ­do. Acompanhe em https://github.com/euth006/OpenPeriferic/actions")
+    print("Envio concluÃ­do. Acompanhe em https://github.com/euth006/Harkness/actions")
 
 
 def monitorar():
     conferir()
-    print("PublicaÃ§Ã£o pÃºblica em euth006/OpenPeriferic apÃ³s 60 s sem alteraÃ§Ãµes e testes aprovados.")
+    print("PublicaÃ§Ã£o pÃºblica em euth006/Harkness apÃ³s 60 s sem alteraÃ§Ãµes e testes aprovados.")
     print("Inclui mudanÃ§as pendentes. Use Ctrl+C para encerrar.")
     anterior = {}
     prazo = None

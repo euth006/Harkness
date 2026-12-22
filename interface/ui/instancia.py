@@ -36,7 +36,7 @@ class Instancia(QObject):
         limite = monotonic() + (20 if reinicio else 0)
         while not self.trava.tryLock(0):
             if self.trava.error() != QLockFile.LockFailedError:
-                raise OSError("Sessão do OpenPeriferic indisponível.")
+                raise OSError("Sessão do Harkness indisponível.")
             if monotonic() >= limite:
                 # O arquivo vazio representa apenas um pedido de ativação.
                 # Vários cliques simultâneos são agrupados em um único pedido.

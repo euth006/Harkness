@@ -1,0 +1,435 @@
+"""Perfis declarativos HarknessHIDLib. Não importa adaptadores nem abre canais HID."""
+from dataclasses import dataclass
+from hashlib import sha256
+from http.client import HTTPException
+import json
+import os
+from pathlib import Path
+import re
+import tempfile
+from threading import Lock
+from time import monotonic
+from urllib.parse import quote
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from . import base
+from .atualizacao import origem
+from .dispositivos import propria
+from .indice import RECURSOS
+from .transportes import NOMES as TRANSPORTES
+
+RAIZ = "https://raw.githubusercontent.com/euth006/HarknessHIDLib/main/"
+LIMITES = (2_000_000, 48_000, 2_000_000)
+LICENCAS = ("Domínio público", "CC0-1.0", "CC-BY-SA-3.0-AT", *(f"CC-BY{sa}-{v}" for sa in ("", "-SA") for v in ("2.0", "2.5", "3.0", "4.0")),
+            "MIT", "ISC", "GPL-2.0-only", "GPL-3.0-only", "GPL-2.0", "GPL-3.0")
+FALHAS = (OSError, HTTPException, ValueError, RecursionError)
+ESTADOS = ("suportada", "ausente", "desconhecida")
+# Consultas sem dados que uma ficha pode pedir. Nenhuma altera o dispositivo.
+CONSULTAS = {"compx-receptor": (3, 4)}
+
+
+def exigir(ok):
+    if not ok:
+        raise ValueError("Dados incompatíveis com o catálogo de perfis.")
+
+
+def campos(d, nomes):
+    exigir(isinstance(d, dict) and d.keys() == set(nomes.split()))
+
+
+def texto(s, padrao=r"[^<>\x00-\x1f]{1,120}"):
+    exigir(isinstance(s, str) and s.strip() and re.fullmatch(padrao, s))
+
+
+def caminho_perfil(m):
+    # Índices anteriores às pastas por modelo não têm "pasta".
+    return "/".join(["profiles", *([m["pasta"]] if "pasta" in m else []), m["id"] + ".json"])
+
+
+def versao(s):
+    texto(s, r"[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}")
+    return tuple(map(int, s.split(".")))
+
+
+def nome_exato(s):
+    # "+" e "-" podem distinguir variantes de um mesmo modelo.
+    return " ".join(s.casefold().split())
+
+
+def unico(pares):
+    obj = dict(pares)
+    exigir(len(obj) == len(pares))
+    return obj
+
+
+def ler(dados, limite):
+    exigir(len(dados) <= limite)
+    return json.loads(dados.decode("utf8"), object_pairs_hook=unico)
+
+
+@dataclass(frozen=True)
+class Alvo:
+    pid: str
+    tipo: str
+    conexao: str
+    interfaces: frozenset
+    nomes: frozenset
+    driver: str
+
+
+def detectar(infos, rotas):
+    """Instantâneo local sem caminhos, números de série ou identificadores de contêiner."""
+    alvos = {}
+    for i in infos:
+        pid, itens = rotas.get(i.id, (None, ()))
+        if i.conflitos or not itens or pid != i.vid_pid:
+            continue
+        interfaces = frozenset((d.get("usage_page"), d.get("usage")) for d in itens)
+        nomes = frozenset(nome_exato(d["product_string"]) for d in itens if d.get("product_string"))
+        alvos[i.id] = Alvo(pid, i.tipo, i.conexao.value, interfaces, nomes, i.driver)
+    return alvos
+
+
+def indice(dados):
+    obj = ler(dados, LIMITES[0])
+    campos(obj, "schema revisao modelos")
+    exigir(type(obj["schema"]) is int and obj["schema"] in (1, 2))
+    exigir(type(obj["revisao"]) is int and 0 < obj["revisao"] < 2**53)
+    modelos = obj["modelos"]
+    exigir(isinstance(modelos, list) and 0 < len(modelos) <= 10000)
+    ids = set()
+    por_pid = {}
+    for m in modelos:
+        v2 = obj["schema"] == 2
+        campos(m, "id tipo sha256 variantes" + (" schema" if v2 else "")
+               + (" pasta" if v2 and "pasta" in m else ""))
+        if "pasta" in m:
+            texto(m["pasta"], r"[A-Za-z0-9](?:[A-Za-z0-9_ %&()+,.\[\]-]{0,98}[A-Za-z0-9_%&()+\[\]-])?")
+        if v2:
+            exigir(type(m["schema"]) is int and m["schema"] == 2)
+        texto(m["id"], r"[a-z0-9][a-z0-9-]{0,63}")
+        texto(m["sha256"], r"[a-f0-9]{64}")
+        exigir(m["id"] not in ids and isinstance(m["tipo"], str) and m["tipo"] in base.TIPOS)
+        ids.add(m["id"])
+        variantes = m["variantes"]
+        exigir(isinstance(variantes, list) and 1 <= len(variantes) <= 32)
+        for v in variantes:
+            campos(v, "pid conexao pagina uso nome" + (" nivel" if v2 else ""))
+            texto(v["pid"], r"[a-f0-9]{4}:[a-f0-9]{4}")
+            if v2:
+                exigir(v["nivel"] in ("generica", "experimental"))
+                if v["nome"] is None:
+                    exigir(v["conexao"] in (None, "com_fio", "sem_fio", "bluetooth"))
+                    # Sem nome, só um canal de fabricante serve de confirmação.
+                    if v["pagina"] is None:
+                        exigir(v["uso"] is None)
+                    else:
+                        exigir(type(v["pagina"]) is int and 0xff00 <= v["pagina"] <= 65535)
+                        exigir(type(v["uso"]) is int and 0 <= v["uso"] <= 65535)
+                    por_pid.setdefault(v["pid"], []).append((m, v))
+                    continue
+            exigir(v["conexao"] in ("com_fio", "sem_fio", "bluetooth"))
+            for k in ("pagina", "uso"):
+                exigir(type(v[k]) is int and 0 <= v[k] <= 65535)
+            texto(v["nome"])
+            por_pid.setdefault(v["pid"], []).append((m, v))
+    return obj["revisao"], por_pid
+
+
+def serve(v, alvo):
+    """Mesma regra de dispositivos.confirmado. Sem nome nem canal, o VID precisa ser da própria marca."""
+    canal = (v["pagina"], v["uso"]) in alvo.interfaces
+    if v["nome"] is None:
+        return canal if v["pagina"] is not None else propria(alvo.pid)
+    return canal and v["conexao"] == alvo.conexao and nome_exato(v["nome"]) in alvo.nomes
+
+
+def escolher(tabela, alvo):
+    pares = [(m, v) for m, v in tabela.get(alvo.pid, ()) if m["tipo"] == alvo.tipo and serve(v, alvo)]
+    return pares[0] if len(pares) == 1 else None
+
+
+def perfil(dados, modelo, revisao, app):
+    exigir(sha256(dados).hexdigest() == modelo["sha256"])
+    p = ler(dados, LIMITES[1])
+    campos(p, "schema revisao id marca modelo minimo imagem variantes"
+           + (" conexoes" if "conexoes" in p else ""))
+    exigir(type(p["schema"]) is int and p["schema"] == modelo.get("schema", 1)
+           and p["schema"] in (1, 2) and p["id"] == modelo["id"])
+    exigir(type(p["revisao"]) is int and p["revisao"] == revisao and versao(p["minimo"]) <= app)
+    texto(p["marca"])
+    texto(p["modelo"])
+    def validar_imagem(img):
+        campos(img, "sha256 licenca origem" + (" autor" if "autor" in img else ""))
+        texto(img["sha256"], r"[a-f0-9]{64}")
+        exigir(img["licenca"] in LICENCAS)
+        if "autor" in img or img["licenca"].startswith("CC-BY"):
+            texto(img.get("autor"))
+        texto(img["origem"], r"https://[^\s<>]{1,300}")
+    if "conexoes" in p:
+        tipos = p["conexoes"]
+        exigir(isinstance(tipos, list) and tipos and all(isinstance(t, str) and t in TRANSPORTES for t in tipos))
+        exigir(len(set(tipos)) == len(tipos))
+    if p["imagem"] is not None:
+        validar_imagem(p["imagem"])
+    variantes = p["variantes"]
+    exigir(isinstance(variantes, list) and len(variantes) == len(modelo["variantes"]))
+    for v, esperado in zip(variantes, modelo["variantes"]):
+        campos(v, "identificacao adaptador recursos" + (" imagem" if p["schema"] == 2 else "")
+               + "".join(" " + k for k in ("familia", "leituras") if p["schema"] == 2 and k in v))
+        # Uma família que este aplicativo não conhece é aceita e fica sem driver.
+        if v.get("familia") is not None:
+            texto(v["familia"], r"[a-z0-9][a-z0-9-]{0,47}")
+        if "leituras" in v:
+            leituras(v["leituras"])
+        exigir(v["identificacao"] == esperado)
+        if esperado["nome"] is not None:
+            exigir(all(type(v["identificacao"][k]) is int for k in ("pagina", "uso")))
+        if v.get("imagem") is not None:
+            exigir(p["imagem"] is None)
+            validar_imagem(v["imagem"])
+        if v["adaptador"] is not None:
+            texto(v["adaptador"], r"[a-z0-9_]{1,48}")
+        recursos = v["recursos"]
+        exigir(isinstance(recursos, dict) and recursos.keys() <= RECURSOS.keys())
+        exigir(all(valor in ESTADOS for valor in recursos.values()))
+    return p
+
+
+def leituras(d):
+    def inteiro(v, minimo, maximo):
+        exigir(type(v) is int and minimo <= v <= maximo)
+    campos(d, "bateria")
+    b = d["bateria"]
+    campos(b, "protocolo ligado consulta nivel carregando")
+    exigir(isinstance(b["protocolo"], str) and b["protocolo"] in CONSULTAS)
+    campos(b["ligado"], "consulta posicao")
+    campos(b["nivel"], "posicao mascara fator")
+    inteiro(b["nivel"]["fator"], 1, 100)
+    exigir(isinstance(b["carregando"], list) and len(b["carregando"]) <= 4)
+    for c in b["carregando"]:
+        campos(c, "posicao mascara")
+    for consulta in (b["consulta"], b["ligado"]["consulta"]):
+        exigir(type(consulta) is int and consulta in CONSULTAS[b["protocolo"]])
+    for c in (b["ligado"], b["nivel"], *b["carregando"]):
+        inteiro(c["posicao"], 0, 9)
+        inteiro(c.get("mascara", 255), 1, 255)
+
+
+def imagem(dados, digest):
+    from PySide6.QtCore import QBuffer, QIODevice
+    from PySide6.QtGui import QImageReader
+    exigir(len(dados) <= LIMITES[2] and sha256(dados).hexdigest() == digest)
+    exigir(dados.startswith(b"\x89PNG\r\n\x1a\n") and dados.endswith(b"\0\0\0\0IEND\xaeB\x60\x82"))
+    buffer = QBuffer()
+    buffer.setData(dados)
+    buffer.open(QIODevice.ReadOnly)
+    leitor = QImageReader(buffer, b"png")
+    leitor.setAutoDetectImageFormat(False)
+    size = leitor.size()
+    exigir(0 < size.width() <= 2048 and 0 < size.height() <= 2048 and not leitor.supportsAnimation())
+    exigir(not leitor.read().isNull())
+    return dados
+
+
+class SemRedirecionar(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        raise ValueError("Redirecionamento de catálogo recusado.")
+
+
+def baixar(caminho, limite):
+    url = RAIZ + quote(caminho)
+    req = Request(url, headers={"User-Agent": "HarknessHIDLib/1"})
+    with build_opener(SemRedirecionar()).open(req, timeout=4) as r:
+        exigir(r.geturl() == url and r.status == 200)
+        dados = r.read(limite + 1)
+        exigir(len(dados) <= limite)
+        return dados
+
+
+def salvar(destino, dados):
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=destino.parent, delete=False) as f:
+        tmp = Path(f.name)
+        try:
+            f.write(dados)
+            f.flush()
+            os.fsync(f.fileno())
+        except OSError:
+            f.close()
+            tmp.unlink(missing_ok=True)
+            raise
+    try:
+        os.replace(tmp, destino)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def local(arquivo, limite):
+    with arquivo.open("rb") as f:
+        dados = f.read(limite+1)
+    exigir(len(dados) <= limite)
+    return dados
+
+
+def pacote(dados):
+    return sha256(dados).hexdigest().encode() + b"\n" + dados
+
+
+def conferir(arquivo, limite):
+    bruto = local(arquivo, limite+65)
+    exigir(len(bruto) >= 65 and pacote(bruto[65:]) == bruto)
+    return bruto[65:]
+
+
+@dataclass(frozen=True)
+class Ficha:
+    modelo: str
+    revisao: int
+    adaptador: str | None
+    recursos: tuple
+    foto: bytes | None
+    credito: str
+    pid: str = ""
+    leituras: dict | None = None
+    familia: str | None = None
+
+
+class Catalogo:
+    """Uma instância por aplicativo, consultada pelos trabalhadores da janela."""
+    def __init__(self, pasta=None, obter=baixar, app=None):
+        self.pasta = pasta or base.PASTA.parent / "HarknessHIDLib"
+        self.obter = obter
+        self.app = versao(app or origem()[1])
+        self.trava = Lock()
+        self.proxima = {}
+        self.encerrado = False
+        self.tabela = None
+        self.revisao = 0
+        self.digest = None
+        self.conferido = float("-inf")
+
+    def atualizar(self):
+        """Traz o índice publicado para a tela da biblioteca, no máximo a cada cinco minutos."""
+        with self.trava:
+            self._indice(not self.encerrado, 300)
+        return self.tabela
+
+    def _rede(self, caminho, limite):
+        exigir(not self.encerrado and monotonic() >= self.proxima.get(caminho, 0))
+        self.proxima[caminho] = monotonic() + 300
+        return self.obter(caminho, limite)
+
+    def _indice(self, online, validade=21600):
+        caminho = "index.json"
+        arquivo = self.pasta / "index.cache"
+        reserva = self.pasta / "index-reserva.cache"
+        if self.tabela is None:
+            self.tabela = {}
+            for fonte in (arquivo, reserva):
+                try:
+                    bruto = conferir(fonte, LIMITES[0])
+                    self.revisao, self.tabela = indice(bruto)
+                    self.digest = sha256(bruto).digest()
+                    break
+                except FALHAS:
+                    continue
+        if not online or monotonic() < max(self.conferido + validade, self.proxima.get(caminho, 0)):
+            return
+        try:
+            bruto = self._rede(caminho, LIMITES[0])
+            digest = sha256(bruto).digest()
+            if digest != self.digest:
+                revisao, tabela = indice(bruto)
+                exigir(revisao > self.revisao)
+                integro = pacote(bruto)
+                salvar(arquivo, integro)
+                self.revisao, self.tabela, self.digest = revisao, tabela, digest
+                salvar(reserva, integro)
+            self.conferido = monotonic()
+        except FALHAS:
+            pass
+
+    def _foto(self, meta, online):
+        if not meta:
+            return None
+        digest = meta["sha256"]
+        caminho = f"images/{digest}.png"
+        arquivo = self.pasta / caminho
+        try:
+            return imagem(local(arquivo, LIMITES[2]), digest)
+        except FALHAS:
+            exigir(online)
+        dados = imagem(self._rede(caminho, LIMITES[2]), digest)
+        salvar(arquivo, dados)
+        return dados
+
+    def _modelo(self, m, identificacao, online):
+        # O recibo conserva a identificação da última revisão íntegra de cada
+        # modelo, mesmo se o índice já avançou e o novo PNG ainda não chegou.
+        caminho = caminho_perfil(m)
+        arquivo = self.pasta / f"profiles/{m['id']}.json.cache"
+
+        def foto_da_variante(p, rede):
+            opcoes = [v for v in p["variantes"] if v["identificacao"] == identificacao]
+            exigir(len(opcoes) == 1)
+            return self._foto(opcoes[0].get("imagem") or p["imagem"], rede)
+        anterior = None
+        try:
+            recibo, bruto = conferir(arquivo, LIMITES[1]+32001).split(b"\n", 1)
+            rev, _ = indice(recibo)
+            antigo = ler(recibo, 32000)["modelos"][0]
+            exigir(antigo["id"] == m["id"] and antigo["tipo"] == m["tipo"] and rev <= self.revisao)
+            if rev == self.revisao:
+                exigir(m == antigo)
+            p = perfil(bruto, antigo, rev, self.app)
+            foto = foto_da_variante(p, online and rev == self.revisao)
+            anterior = (p, foto)
+            if rev == self.revisao:
+                return anterior
+        except FALHAS:
+            pass
+        if online:
+            try:
+                bruto = self._rede(caminho, LIMITES[1])
+                p = perfil(bruto, m, self.revisao, self.app)
+                foto = foto_da_variante(p, True)
+                recibo = json.dumps(dict(schema=p["schema"], revisao=self.revisao, modelos=[m])).encode()
+                exigir(len(recibo) <= 32000)
+                salvar(arquivo, pacote(recibo+b"\n"+bruto))
+                return p, foto
+            except FALHAS:
+                pass
+        return anterior
+
+    def resolver(self, alvos, online=True):
+        if not alvos or self.encerrado:
+            return {}
+        with self.trava:
+            self._indice(online)
+            resultado, vistos = {}, {}
+            for uid, alvo in alvos.items():
+                if self.encerrado:
+                    break
+                par = escolher(self.tabela, alvo)
+                if not par:
+                    continue
+                m, identificacao = par
+                chave = (m["id"], m["variantes"].index(identificacao))
+                if chave not in vistos:
+                    vistos[chave] = self._modelo(m, identificacao, online)
+                pacote = vistos[chave]
+                if pacote is None:
+                    continue
+                p, foto = pacote
+                variantes = [v for v in p["variantes"] if v["identificacao"] == identificacao]
+                if len(variantes) != 1:
+                    continue
+                v = variantes[0]
+                adaptador = alvo.driver if v["adaptador"] == alvo.driver != "HarknessU" else None
+                meta = v.get("imagem") or p["imagem"]
+                credito = " · ".join(meta[k] for k in ("autor", "licenca", "origem") if k in meta) if meta else ""
+                resultado[uid] = Ficha(f'{p["marca"]} {p["modelo"]}', p["revisao"], adaptador,
+                                       tuple(v["recursos"].items()), foto, credito,
+                                       alvo.pid, v.get("leituras"), v.get("familia"))
+            return resultado

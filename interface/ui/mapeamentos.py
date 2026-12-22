@@ -2,20 +2,17 @@
 import json
 from html import escape
 
-from periferic.dispositivos import suporte
 from periferic.drivers import x68, rgb
 from contrato import EstadoDispositivo
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLineEdit, QPushButton, QGridLayout,
                                QVBoxLayout, QWidget, QMessageBox)
 from periferic.remapeamento import DESTINOS, MOUSE, Motor, validar_mouse
+from . import tema
+from .inicio import topo
+from .regua import Selo, selo_compatibilidade
 from .widgets import Painel, rotulo, Segmentado
 
-ESTILO = """
-QComboBox,QLineEdit,QComboBox QAbstractItemView {background:#1b1e21; color:#eef0f2;
-padding:6px; border:1px solid #303437; border-radius:6px; selection-background-color:#265439;}
-QComboBox:disabled {color:#80868b;}
-"""
 TRADUCAO = {"Left click":"Clique esquerdo","Right click":"Clique direito","Middle click":"Clique central",
             "Back":"Voltar","Forward":"Avançar","Three click":"Clique triplo","DPI up":"Aumentar DPI",
             "DPI down":"Reduzir DPI","Mute":"Silenciar","Volume up":"Aumentar volume","Volume down":"Reduzir volume",
@@ -25,7 +22,6 @@ TRADUCAO = {"Left click":"Clique esquerdo","Right click":"Clique direito","Middl
 def combo(nome):
     campo = QComboBox()
     campo.setAccessibleName(nome)
-    campo.setStyleSheet(ESTILO)
     campo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
     campo.setMaxVisibleItems(15)
     return campo
@@ -254,8 +250,10 @@ class Mapeamentos(QWidget):
         v = QVBoxLayout(self)
         v.setContentsMargins(0,0,0,0)
         v.setSpacing(14)
-        v.addWidget(rotulo("Mapeamentos","titulo"))
-        self.abas = Segmentado([("teclado","Teclado"),("mouse","Mouse"),("livro","Biblioteca de drivers")],"teclado")
+        cab,self.frase = topo("Mapeamentos","Remapeie teclas e botões pelo Windows.")
+        self.titulo = cab.itemAt(0).layout().itemAt(0).widget()
+        v.addLayout(cab)
+        self.abas = Segmentado([("teclado","Teclado"),("mouse","Mouse")],"teclado")
         v.addWidget(self.abas,0,Qt.AlignLeft)
         self.tipo = "teclado"
         self.caixas = {}
@@ -268,6 +266,7 @@ class Mapeamentos(QWidget):
         self.rgb = QPushButton("Iluminação do teclado", objectName="btn")
         self.rgb.setCheckable(True)
         self.rgb.toggled.connect(self.exibir_luz)
+        self.rgb.clicked.connect(self.verificar_luz)
         self.rgb.hide()
         v.addWidget(self.rgb, 0, Qt.AlignLeft)
         self.editor_luz = Luz(self, teclado=True)
@@ -300,7 +299,12 @@ class Mapeamentos(QWidget):
 
     def abrir(self,tipo,id=None):
         self.tipo = tipo
+        livro = tipo == "livro"
+        self.abas.setHidden(livro)
         self.abas.definir(tipo)
+        self.titulo.setText("Compatibilidade" if livro else "Mapeamentos")
+        self.frase.setText("Veja o que funciona em cada modelo e confira os dispositivos deste PC." if livro
+                           else "Remapeie teclas e botões pelo Windows.")
         for chave,pagina in self.paginas.items():
             pagina.setVisible(chave == tipo)
         for chave,caixa in self.caixas.items():
@@ -308,6 +312,14 @@ class Mapeamentos(QWidget):
             if id and chave == tipo:
                 caixa.setCurrentIndex(max(0,caixa.findData(id)))
         self.escolher()
+
+    def verificar_luz(self, marcado):
+        if marcado and self.editor_luz.previa:
+            from .recursos import verificar
+            uid = self.caixas["teclado"].currentData()
+            info = next((i for i in self.janela.infos if i.id == uid), None)
+            if info:
+                verificar(self, info, self.janela.estados.get(uid), "iluminacao", "RGB do teclado")
 
     def exibir_luz(self):
         uid = self.caixas["teclado"].currentData()
@@ -351,13 +363,14 @@ class Mapeamentos(QWidget):
 
     def sincronizar(self):
         catalogo = getattr(self.janela.backend,"biblioteca",{})
-        self.luzes = {i.id:self.luzes[i.id] for i in self.janela.infos if i.id in self.luzes}
+        self.luzes = {i.id:self.luzes[i.id] for i in self.janela.infos
+                      if i.id in self.luzes and i.driver == "x68" and not i.conflitos}
         linhas = []
         for info in self.janela.infos:
             recurso = {"mouse":"Botões pelo Windows", "teclado":"Teclas pelo Windows",
                        "headset":"Volume pelo Windows"}.get(info.tipo,"Somente identificação")
             e = self.janela.estados.get(info.id)
-            if info.vid_pid == x68.PID and not info.conflitos:
+            if info.vid_pid == x68.PID and info.driver == "x68" and not info.conflitos:
                 recurso += "  ·  Iluminação RGB por USB (experimental)"
                 self.luzes.setdefault(info.id, EstadoDispositivo(info.id, luz=rgb.painel(x68.NIVEIS)))
             if e and "dpi" in e.capacidades:
@@ -371,10 +384,10 @@ class Mapeamentos(QWidget):
             candidatos = catalogo.get("encontrados",{}).get(info.id,[])
             if candidatos and info.tipo != "headset":
                 recurso += "  ·  Possível driver: " + ", ".join(candidatos)
-            nivel = suporte(info,e).split(" ",1)[-1]
-            cor = {"Parcial":"#67baff","Experimental":"#ffa858","Completa":"#5dde89","Genérica":"#ffdf65","Desconhecida":"#dddddd"}.get(nivel,"#ff7676")
-            linhas.append(f'<b style="color:{cor}">{nivel}</b>   ·   {escape(info.marca)} '
-                          f'{escape(info.nome)}   ·   {escape(info.id.upper())}<br>{escape(recurso)}')
+            tipo,_,nivel,_ = selo_compatibilidade(info,e)
+            cor = Selo.CORES[tipo]
+            linhas.append(f'{escape(info.marca)} '
+                          f'{escape(info.nome)}   {escape(info.id.upper())}<br><span style="color:{cor}">{nivel}</span><br><span style="color:{tema.TEXT3}">{escape(recurso.replace("  ·  ", ", "))}</span>')
         self.dispositivos.setText("<br><br>".join(linhas) or "Nenhum dispositivo HID detectado.")
         self.catalogo.sincronizar()
         for tipo,caixa in self.caixas.items():
