@@ -304,7 +304,7 @@ class PaginaDispositivo(QWidget):
 
     def _aba_botoes(self):
         self.botoes_mouse = Botoes(self)
-        mapear = QPushButton("Abrir mapeamentos do Windows", objectName="btn")
+        mapear = QPushButton("Abrir macros e mapeamentos", objectName="btn")
         mapear.clicked.connect(lambda: self.janela.abrir_mapa("mouse", self.info.id))
         v, self.sub_botoes = self._coluna("botoes", "Botões", " ", self.botoes_mouse.reverter)
         v.addWidget(self.botoes_mouse)

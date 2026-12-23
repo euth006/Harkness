@@ -5,6 +5,17 @@ from .icones import icone
 from .widgets import Painel,rotulo
 
 
+def escrever(campo,texto,seguir=False):
+    """Troca o texto sem tirar o leitor do lugar. Com `seguir`, quem está no fim continua no fim."""
+    if texto==campo.toPlainText() or campo.textCursor().hasSelection():
+        return
+    v,h=campo.verticalScrollBar(),campo.horizontalScrollBar()
+    linha,coluna,fim=v.value(),h.value(),v.value()>=v.maximum()
+    campo.setPlainText(texto)
+    v.setValue(v.maximum() if seguir and fim else linha)
+    h.setValue(coluna)
+
+
 class Tecnico(Painel):
     def __init__(self,pg):
         super().__init__()
@@ -77,9 +88,6 @@ class Tecnico(Painel):
         i=self.pg.info
         self.ultimo.setText(f"{i.vid_pid}   ·   "+self.m.ultimo.get(i.id,"Sem comandos recentes"))
         if not self.log.isHidden():
-            self.log.setPlainText("\n".join(self.linhas()))
-            self.log.verticalScrollBar().setValue(self.log.verticalScrollBar().maximum())
+            escrever(self.log,"\n".join(self.linhas()),seguir=True)
         if not self.bruto.isHidden():
-            texto=json.dumps(self.dados(),ensure_ascii=False,indent=2,default=sorted)
-            if texto!=self.bruto.toPlainText():
-                self.bruto.setPlainText(texto)
+            escrever(self.bruto,json.dumps(self.dados(),ensure_ascii=False,indent=2,default=sorted))

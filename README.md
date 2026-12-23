@@ -81,6 +81,17 @@ os mouses da sessão. O clique esquerdo é preservado. A bandeja oferece pausas 
 para mouse e teclado. Botões que o firmware converte em teclas ou DPI podem não chegar
 ao Windows como botões do mouse. Jogos que usam entrada direta podem ignorar as regras.
 
+### Macros do mouse
+
+Em **Mapeamentos → Mouse → Macros**, clique em **Gravar**, faça a sequência de teclas e cliques
+dentro da área e salve. Depois escolha **Macro · nome** em um botão do perfil do Windows e ative
+o perfil. A macro pode rodar de 1 a 100 vezes, repetir enquanto o botão está pressionado ou ligar
+e desligar a cada clique. Pausar o perfil interrompe a macro e solta todas as teclas.
+
+As macros servem para qualquer mouse cujo botão chegue ao Windows, valem só com o aplicativo
+aberto e não são gravadas no aparelho. Não grave senhas: a sequência fica salva neste computador.
+Alguns jogos proíbem macros ou ignoram a entrada enviada pelo Windows.
+
 No M719, se o driver ler os botões, **Aplicar no mouse** pede confirmação antes de gravar
 uma ação na memória. O aplicativo relê o botão e confere a resposta. Restaurar o perfil
 do Windows não desfaz alterações físicas. Para desfazer uma gravação, reaplique a ação original.

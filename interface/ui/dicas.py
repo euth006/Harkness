@@ -107,7 +107,7 @@ DICAS = {
     "Aplicar no mouse": "Grava a função escolhida no botão físico após confirmação. A mudança pode permanecer ao fechar o programa.",
     "Botão físico": "Escolha o botão que será configurado na memória do mouse.",
     "Ação do driver": "Escolha a função que o driver vai atribuir ao botão físico.",
-    "Abrir mapeamentos do Windows": "Configure um perfil de botões aplicado pelo aplicativo no Windows.",
+    "Abrir macros e mapeamentos": "Grave macros e configure um perfil de botões aplicado pelo aplicativo no Windows.",
     "Restaurar padrão": "Remove os remapeamentos do perfil do Windows para recuperar as funções originais.",
     "Restaurar botões da abertura do painel": "Recupera as funções dos botões lidas quando este painel foi aberto.",
     "Ativar perfil": "Aplica as regras salvas a todos os dispositivos deste tipo no Windows enquanto o perfil estiver ativo.",

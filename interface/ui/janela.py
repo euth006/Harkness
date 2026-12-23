@@ -956,11 +956,26 @@ class Janela(QMainWindow):
         grupo = self.disp.get(uid)
         if not grupo:
             return self.abrir_periferico(uid)
+        if self.lateral.compacta:
+            return self._menu_secoes(uid, grupo)
         if self.pilha.currentWidget() is self.pagina_disp and self.pagina_disp and self.pagina_disp.info.id == uid:
             grupo.abrir(not grupo.aberto)
             self.trilha.acordar()
         else:
             self.mostrar_dispositivo(uid)
+
+    def _menu_secoes(self, uid, grupo):
+        """Com a barra recolhida, as seções do periférico aparecem ao lado do ícone."""
+        antigo = getattr(self, "menu_secoes", None)
+        if antigo:
+            antigo.deleteLater()
+        self.menu_secoes = menu = QMenu(self)
+        for item in grupo.filhos:
+            aba = item.chave.rpartition("/")[2]
+            acao = menu.addAction(item.text(), lambda a=aba: self.mostrar_dispositivo(uid, a))
+            acao.setCheckable(True)
+            acao.setChecked(item.isChecked())
+        menu.popup(grupo.item.mapToGlobal(grupo.item.rect().topRight()))
 
     def _evento(self, ev):
         if ev.tipo in ("estagio_dpi","perfil"):

@@ -3,6 +3,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QPushButton
 
 from contrato import Conexao
+from shiboken6 import isValid
 
 from .widgets import Painel, rotulo
 
@@ -55,7 +56,7 @@ class Informacoes(Painel):
             firmware = next((d.valor for d in dados if d.nome == "Firmware"), None)
             if firmware and atual:
                 atual.firmware = firmware
-            if janela.pagina_disp is not pg:
+            if janela.pagina_disp is not pg or not isValid(self):  # A página pode ter fechado durante a leitura.
                 return
             self.botao.setEnabled(True)
             self.botao.setText("Ler informações")

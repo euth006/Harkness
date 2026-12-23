@@ -8,8 +8,10 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLineEdit, QPushButton, QGridLayout,
                                QVBoxLayout, QWidget, QMessageBox)
 from periferic.remapeamento import DESTINOS, MOUSE, Motor, validar_mouse
+from periferic.macros import PREFIXO
 from . import tema
 from .inicio import topo
+from .macros import Macros
 from .regua import Selo, selo_compatibilidade
 from .widgets import Painel, rotulo, Segmentado
 
@@ -58,6 +60,9 @@ class Mouse(QWidget):
         self.botao.currentIndexChanged.connect(self.carregar_acao)
         self.acao.currentIndexChanged.connect(self.habilitar)
         self.retorno = self.nativo.add(rotulo("",wrap=True))
+        self.macros = Macros(janela)
+        self.macros.mudou.connect(self._macros_mudaram)
+        v.addWidget(self.macros)
         p = Painel("Perfil do Windows")
         v.addWidget(p)
         p.add(rotulo("As regras ficam salvas por modelo. Quando ativas, afetam todos os mouses "
@@ -69,14 +74,11 @@ class Mouse(QWidget):
             self.numeros[nome] = rotulo(nome,"valor")
             h.addWidget(self.numeros[nome],1)
             campo = combo(nome)
-            campo.addItem("Manter função original",None)
-            for acao in DESTINOS:
-                if acao != "Clique " + nome.lower():
-                    campo.addItem(acao,acao)
             self.campos[nome] = campo
             h.addWidget(campo,2)
             p.lay.addLayout(h)
             campo.currentIndexChanged.connect(self.salvar)
+        self._preencher()
         h = QHBoxLayout()
         self.status = rotulo("",wrap=True)
         h.addWidget(self.status,1)
@@ -90,6 +92,27 @@ class Mouse(QWidget):
         self.pausa.triggered.connect(self.parar)
         self.pausa.setEnabled(False)
         v.addStretch()
+
+    def _preencher(self):
+        macros = [PREFIXO+n for n in sorted(self.macros.macros,key=str.casefold)]
+        for nome,campo in self.campos.items():
+            campo.blockSignals(True)
+            campo.clear()
+            campo.addItem("Manter função original",None)
+            for acao in (*macros,*DESTINOS):
+                if acao != "Clique " + nome.lower():
+                    campo.addItem(acao,acao)
+            campo.setCurrentIndex(max(0,campo.findData(self.regras.get(nome))))
+            campo.blockSignals(False)
+
+    def _macros_mudaram(self):
+        self._preencher()
+        self.salvar()
+
+    def aproveitar(self, regras):
+        """Uma macro excluída devolve só o botão dela à função original."""
+        return {a:b for a,b in regras.items()
+                if not str(b).startswith(PREFIXO) or str(b)[len(PREFIXO):] in self.macros.macros}
 
     def selecionar(self, id):
         invader = bool(id and id.startswith("25a7:fa7e"))
@@ -110,7 +133,9 @@ class Mouse(QWidget):
             if not self.janela.modo_simulado and id:
                 try:
                     regras = json.loads(self.janela._cfg.value(self.chave,"{}"))
-                    validar_mouse(regras)
+                    if isinstance(regras,dict):
+                        regras = self.aproveitar(regras)
+                    validar_mouse(regras,self.macros.prontas(regras) if isinstance(regras,dict) else None)
                     self.regras = regras
                 except (ValueError,TypeError):
                     self.janela.aviso("Não foi possível ler o perfil do mouse.",erro=True)
@@ -214,6 +239,7 @@ class Mouse(QWidget):
             atual=self.estado.botoes[self.botao.currentText()]
             self.guia.nota.setText("Memória interna · "+TRADUCAO.get(atual,atual)+" → "+self.acao.currentText()+" · prévia")
         self.pausa.setEnabled(ativo)
+        self.macros.setEnabled(not ativo)
         self.nativo.setEnabled(not ativo and not self.ocupado)
         self.gravar.setEnabled(bool(self.estado and self.acao.currentData() and
             self.acao.currentData() != self.estado.botoes.get(self.botao.currentText())))
@@ -230,7 +256,7 @@ class Mouse(QWidget):
             return self.parar()
         if self.id and not self.janela.modo_simulado:
             try:
-                self.motor.iniciar(self.regras,mouse=True)
+                self.motor.iniciar(self.regras,mouse=True,macros=self.macros.prontas(self.regras))
             except (ValueError,OSError) as exc:
                 self.janela.aviso(str(exc),erro=True)
             self.habilitar()

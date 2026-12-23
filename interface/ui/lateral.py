@@ -5,7 +5,7 @@ Só há um relógio por área, ligado enquanto algo se move. Parada, a barra nã
 from math import exp
 
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPen
 from PySide6.QtWidgets import (QAbstractButton, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                                QSizePolicy, QVBoxLayout, QWidget)
 
@@ -14,6 +14,7 @@ from .icones import BotaoIcone, desenho, icone
 from .movimento import Transicao, permitido
 from .vidro import pintar as vidro
 from .produto import Produto
+from .rolagem import Deslize
 
 ABERTA, FECHADA = 256, 72
 ESQ, DIR = 20, 14
@@ -106,11 +107,6 @@ class Item(QAbstractButton):
             if self.hasFocus() and getattr(self, "_foco", False):
                 p.setPen(QPen(QColor(tema.TEXT2), 1.4))
                 p.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 9, 9)
-            if self.sub and self.compacto:
-                p.setPen(Qt.NoPen)
-                p.setBrush(QColor(tom))
-                p.drawEllipse(QPointF(w/2, h/2), 2.5, 2.5)
-                return
             if self.simbolo and not self.produto:
                 x = (w-18)/2 if self.compacto else 10
                 if self.isDown():
@@ -223,7 +219,7 @@ class Grupo(QWidget):
         v.addWidget(self.caixa)
         self.total = sum(f.height() for f in filhos)
         self.altura = Transicao(self, self._medir, ms=240)
-        self.aberto = False
+        self.aberto = self.compacto = False
         self.abrir(aberto, animar=False)
 
     def _medir(self, v):
@@ -231,11 +227,20 @@ class Grupo(QWidget):
         self.caixa.setVisible(v > 0)
         self.mexeu.emit()
 
+    @property
+    def mostra(self):
+        """Na barra recolhida as seções virariam pontos sem nome e empurrariam os botões para fora."""
+        return self.aberto and not self.compacto
+
+    def compactar(self, sim):
+        self.compacto = sim
+        self.abrir(self.aberto, animar=False)
+
     def abrir(self, sim, animar=True):
         self.aberto = sim
         self.item.setAccessibleDescription("Aberto" if sim else "Fechado")
         self.item.giro.ir(sim, animar)
-        self.altura.ir(self.total if sim else 0, animar)
+        self.altura.ir(self.total if self.mostra else 0, animar)
 
 
 class Trilha(QWidget):
@@ -250,7 +255,7 @@ class Trilha(QWidget):
         self.v.setSpacing(0)
         self.v.setAlignment(Qt.AlignTop)
         self.itens, self.rotulos, self.grupos = {}, [], []
-        self.atual = None
+        self.atual = self.chave = None
         self.sobre = None
         self.y = self.alto = self.onda = None
         self.dono, self.procurar = None, False
@@ -300,7 +305,7 @@ class Trilha(QWidget):
 
     def compactar(self, sim):
         self.v.setContentsMargins(ESQ, 4, 12 if sim else DIR, 10)
-        for w in (*self.itens.values(), *self.rotulos):
+        for w in (*self.itens.values(), *self.rotulos, *self.grupos):
             w.compactar(sim)
         self.acordar()
 
@@ -308,9 +313,9 @@ class Trilha(QWidget):
         for k, i in self.itens.items():
             i.setChecked(k == chave)
         novo = self.itens.get(chave)
-        # A leitura periódica remarca o mesmo item: só um item novo pode mover a rolagem.
-        self.procurar = self.procurar or novo is not self.atual
-        self.atual = novo
+        # A leitura periódica e a lista refeita remarcam a mesma página: só outra página pode mover a rolagem.
+        self.procurar = self.procurar or chave != self.chave
+        self.atual, self.chave = novo, chave
         dono = next((g for g in self.grupos if self.atual in g.filhos), None)
         if dono and dono is not self.dono:
             for g in self.grupos:
@@ -329,7 +334,7 @@ class Trilha(QWidget):
     def alvo(self):
         """Item marcado; se o grupo está fechado, a guia repousa no pai."""
         for g in self.grupos:
-            if self.atual in g.filhos and not g.aberto:
+            if self.atual in g.filhos and not g.mostra:
                 return g.item
         return self.atual
 
@@ -406,6 +411,41 @@ class Trilha(QWidget):
                 c.setAlphaF(.35+.65*v if v > .2 else .1+.45*g)
                 p.setPen(QPen(c, 2, Qt.SolidLine, Qt.RoundCap))
                 p.drawLine(QPointF(3, y), QPointF(5+9*g, y))
+
+
+class Seta(QAbstractButton):
+    """Aviso de que a lista continua para cima ou para baixo. O clique leva até lá."""
+
+    def __init__(self, pai, baixo, acao):
+        super().__init__(pai)
+        self.baixo = baixo
+        nome = "Ver mais botões abaixo" if baixo else "Ver mais botões acima"
+        self.setToolTip(nome)
+        self.setAccessibleName(nome)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.NoFocus)
+        self.clicked.connect(lambda: acao())
+        self.hide()
+
+    def enterEvent(self, e):
+        super().enterEvent(e)
+        self.update()
+
+    def leaveEvent(self, e):
+        super().leaveEvent(e)
+        self.update()
+
+    def paintEvent(self, _):
+        w, h = self.width(), self.height()
+        with QPainter(self) as p:
+            g = QLinearGradient(0, 0 if self.baixo else h, 0, h if self.baixo else 0)
+            g.setColorAt(0, QColor(14, 14, 20, 0))
+            g.setColorAt(.45, QColor(14, 14, 20, 235))
+            g.setColorAt(1, QColor(14, 14, 20, 255))
+            p.fillRect(0, 0, w-1, h, g)
+            p.translate((w+ESQ-DIR)/2, h/2+(4 if self.baixo else -4))
+            p.rotate(90 if self.baixo else -90)
+            p.drawPixmap(QPointF(-7, -7), desenho("expandir", tema.TEXT1 if self.underMouse() else tema.TEXT2, 14))
 
 
 class TrocaArea(QFrame):
@@ -514,6 +554,11 @@ class Lateral(QFrame):
             r.setWidget(t)
             self.trilhas[k], self.rolagens[k] = t, r
         self.rolagens["exp"].hide()
+        self.acima = Seta(self.palco, False, lambda: self._rolar(-1))
+        self.abaixo = Seta(self.palco, True, lambda: self._rolar(1))
+        for r in self.rolagens.values():
+            r.verticalScrollBar().valueChanged.connect(self._setas)
+            r.verticalScrollBar().rangeChanged.connect(self._setas)
         self.passagem = Transicao(self, self._passar, ms=280)
 
         self.pe = QWidget(objectName="transparente")
@@ -568,6 +613,22 @@ class Lateral(QFrame):
         # A posição passa por 0 e 1 também na saída: só o destino diz qual lista deve sumir.
         if f == (self.area == "exp"):
             self.rolagens["per" if self.area == "exp" else "exp"].hide()
+        self.acima.setGeometry(0, 0, w, 30)
+        self.abaixo.setGeometry(0, h-30, w, 30)
+        self._setas()
+
+    def _setas(self, *_):
+        """A barra de rolagem é oculta: sem as setas, um botão fora da área parece ter sumido."""
+        b = self.rolagens[self.area].verticalScrollBar()
+        for seta, sim in ((self.acima, b.value() > b.minimum()), (self.abaixo, b.value() < b.maximum())):
+            seta.setVisible(sim)
+            seta.raise_()
+
+    def _rolar(self, sentido):
+        b = self.rolagens[self.area].verticalScrollBar()
+        deslize = getattr(b, "_deslize", None) or Deslize(b)
+        b._deslize = deslize
+        deslize.somar(sentido*max(36, self.palco.height()-90))
 
     def eventFilter(self, alvo, evento):
         if evento.type() == QEvent.Resize:

@@ -56,13 +56,14 @@ DESTINOS = {"Desativar botão": (), **{k: tuple(CODIGOS[t] for t in teclas)
             for k,teclas in ATALHOS_MOUSE.items()}, **CODIGOS, **{"Clique " + k.lower(): -v for k,v in MOUSE.items()}}
 
 
-def validar_mouse(regras):
+def validar_mouse(regras, macros=None):
+    destinos = {**DESTINOS, **(macros or {})}
     if not isinstance(regras, dict) or any(
-        a not in MOUSE or not isinstance(b,str) or b not in DESTINOS or DESTINOS[b] == -MOUSE[a]
+        a not in MOUSE or not isinstance(b,str) or b not in destinos or destinos[b] == -MOUSE[a]
         for a,b in regras.items()
     ):
         raise ValueError("Perfil de mouse inválido.")
-    return {MOUSE[a]: DESTINOS[b] for a,b in regras.items()}
+    return {MOUSE[a]: destinos[b] for a,b in regras.items()}
 
 
 def botao_mouse(msg, dados):
@@ -86,8 +87,17 @@ class Motor:
         self.gamer = False
         self.caps = False
         self.numeros_normais = set()
+        self.com_macro = set()
 
     def evento(self, origem, solta):
+        macro = self.mapa.get(origem)
+        if hasattr(macro, "acionar"):
+            # Um botão já apertado antes de ativar o perfil precisa ser solto normalmente.
+            if solta and origem not in self.com_macro:
+                return False
+            (self.com_macro.discard if solta else self.com_macro.add)(origem)
+            macro.acionar(solta, self.enviar)
+            return True
         if self.gamer:
             if origem == CODIGOS["Caps"]:
                 self.caps = not solta
@@ -119,15 +129,19 @@ class Motor:
             self.hook = None
         for destino in set(self.pressionadas.values()):
             self.enviar(destino, True)
+        for macro in self.mapa.values():
+            if hasattr(macro, "acionar"):
+                macro.parar()
         self.pressionadas.clear()
+        self.com_macro.clear()
         self.mapa.clear()
         self.gamer = self.caps = False
         self.numeros_normais.clear()
 
-    def iniciar(self, regras, *, mouse=False, gamer=False):
+    def iniciar(self, regras, *, mouse=False, gamer=False, macros=None):
         if sys.platform != "win32":
             raise OSError("Recurso disponível apenas no Windows.")
-        mapa = validar_mouse(regras) if mouse else validar(regras)
+        mapa = validar_mouse(regras, macros) if mouse else validar(regras)
         if gamer and (mouse or mapa):
             raise ValueError("Pause o remapeamento antes de ativar o Modo Gamer.")
         if (not mapa and not gamer) or self.hook:
@@ -180,7 +194,7 @@ class Motor:
                         enviar(n,True)
                 return bool(enviados)
             if scan < 0:
-                flag = {-2:8, -3:32, -4:128, -5:128}[scan]
+                flag = {-1:2, -2:8, -3:32, -4:128, -5:128}[scan]
                 dados = max(0,-scan-3)
                 entrada = Entrada(0, Dados(mouse=Mouse(0,0,dados,flag << int(solta))))
                 return api.SendInput(1,c.byref(entrada),c.sizeof(entrada)) == 1
