@@ -54,6 +54,13 @@ class InfoDispositivo:
     funcoes: tuple[str, ...] = ()  # O que o HarknessU faz pelo Windows neste aparelho.
     perfil_id: str = ""
     outros: tuple[str, ...] = ()  # ContainerID das outras conexões do mesmo aparelho.
+    versao_usb: str = ""  # Declarada pelo que está na porta USB, que pode ser só o receptor.
+
+    @property
+    def dado_usb(self):
+        """(nome, valor) para mostrar. Não é o firmware do aparelho quando há um receptor no meio."""
+        dono = {Conexao.SEM_FIO: " do receptor", Conexao.COM_FIO: " do aparelho"}.get(self.conexao, "")
+        return ("Versão USB" + dono, self.versao_usb) if self.versao_usb else None
 
     @property
     def rota_atual(self):

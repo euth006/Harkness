@@ -180,6 +180,7 @@ class BackendHid:
                                         if d.get("container_id")} - {info.container_id}))
             if uid not in conflitos and (pid in logitech_g203.PIDS or pid == x68.PID):
                 info.conexao = Conexao.COM_FIO
+            info.versao_usb = conexoes.versao_usb(itens)
             conhecidos.append(info)
         bluetooth = self._unir_bluetooth(conhecidos, rotas)
         self._lembrar_conexoes(conhecidos)

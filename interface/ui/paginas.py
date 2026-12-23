@@ -42,6 +42,13 @@ def abas_do(info):
             ("bateria", "Bateria"), ("avancado", "Avançado")]
 
 
+def texto_firmware(info, estado):
+    if estado.online and estado.firmware:
+        return estado.firmware
+    usb = ". {}: {}".format(*info.dado_usb) if info.dado_usb else ""
+    return "Versão do firmware indisponível" + usb
+
+
 class Rolagem(QScrollArea):
     """Página rolável: 28 px no topo, 32 px nos lados e largura de leitura limitada."""
     def __init__(self, conteudo, largura=LARGURA):
@@ -417,7 +424,7 @@ class PaginaDispositivo(QWidget):
         self.s_compat.definir(*selo_compatibilidade(self.info, estado))
         self.resumo_id.setText(f"{self.nome}, {self.info.tipo}, {self.info.vid_pid.upper()}, "
                                f"suporte {suporte(self.info).split(chr(32),1)[-1].lower()}")
-        self.l_fw.setText(estado.firmware if estado.online and estado.firmware else "Versão do firmware indisponível")
+        self.l_fw.setText(texto_firmware(self.info, estado))
         self.diagnostico.setText("Recursos informados pelo driver: " + (", ".join(sorted(caps)) or "nenhum")
                                  + (". Somente leitura: " + ", ".join(sorted(estado.detectados)) if estado.detectados else "")
                                  + "".join(f". {k}: {v}" for k, v in estado.tecnicos.items()))

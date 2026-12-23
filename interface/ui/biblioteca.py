@@ -576,7 +576,7 @@ class Biblioteca(QWidget):
             caps.add("firmware")
         chave = (l.pid,tema.TEXT1,bool(infos),info and info.rota_atual,info and info.driver,
                  frozenset(caps),info and info.funcoes,e and frozenset(e.detectados),e and e.bateria_percent,e and e.firmware,
-                 e and tuple(e.tecnicos.items()))
+                 e and tuple(e.tecnicos.items()),info and info.dado_usb)
         if self.anterior==chave:
             return
         self.anterior = chave
@@ -613,7 +613,7 @@ class Biblioteca(QWidget):
                   ("Firmware compatível",itens("firmware")),("Revisão de hardware",itens("hardware"))]
         if info:
             campos.extend([("Driver em uso",info.driver),("Firmware lido",e.firmware if e and e.firmware else desconhecido),
-                           *(e.tecnicos.items() if e else ())])
+                           *([info.dado_usb] if info.dado_usb else ()),*(e.tecnicos.items() if e else ())])
         for i,(k,s) in enumerate(campos):
             bloco(self.grade,k,s,3+i//2,i%2)
         row = 3+(len(campos)+1)//2

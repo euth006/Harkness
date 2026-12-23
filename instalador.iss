@@ -34,6 +34,11 @@ Source: "LICENSE"; DestDir: "{app}"
 [InstallDelete]
 Type: files; Name: "{autoprograms}\{#Anterior}.lnk"
 Type: files; Name: "{userdesktop}\{#Anterior}.lnk"
+; O programa se chamava OpenPeriferic, e os atalhos daquela época abririam uma versão antiga.
+Type: files; Name: "{autoprograms}\OpenPeriferic.lnk"
+Type: files; Name: "{userdesktop}\OpenPeriferic.lnk"
+Type: files; Name: "{autoprograms}\OpenPeriferic Beta.lnk"
+Type: files; Name: "{userdesktop}\OpenPeriferic Beta.lnk"
 [Icons]
 Name: "{autoprograms}\{#Produto}"; Filename: "{app}\versoes\{#Versao}\OpenPeriferic.exe"; WorkingDir: "{app}\versoes\{#Versao}"
 Name: "{userdesktop}\{#Produto}"; Filename: "{app}\versoes\{#Versao}\OpenPeriferic.exe"; WorkingDir: "{app}\versoes\{#Versao}"

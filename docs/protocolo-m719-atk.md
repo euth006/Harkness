@@ -40,6 +40,15 @@ Notificações reais capturadas no receptor, com o report id na frente:
 09 0a 00 00 00 0a 01 03 e2 00 00 00 00 00 00 00 52   estágio de DPI 4
 ```
 
+Versão do firmware: em 22/12/2026, os comandos de leitura 0x12 (mouse) e 0x1d (receptor), usados pelo OpenMouse em outros modelos Compx, foram recusados pelo M719 no receptor. O byte 1 da resposta volta como 01:
+
+```
+09 12 01 00 ... 00 39
+09 1d 01 00 ... 00 2e
+```
+
+O app mostra no lugar a versão que o receptor declara no descritor USB (3.31), sem chamá-la de firmware do mouse.
+
 ## ATK N9 PRO
 
 - Quadros de 16 bytes no report 0x08, enviados como output report e respondidos como input report (não é feature report), na coleção 0xff02/0x0002, interface 3.
