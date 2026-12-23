@@ -100,10 +100,10 @@ class Biblioteca(unittest.TestCase):
 
 
 class Headset(unittest.TestCase):
-    def consultar(self, pid, *respostas):
+    def consultar(self, pid, *respostas, confirma=len):
         hid = Mock()
         dev = hid.device.return_value
-        dev.write.side_effect = len
+        dev.write.side_effect = confirma
         dev.read.side_effect = respostas
         estado = EstadoDispositivo(pid)
         try:
@@ -127,6 +127,15 @@ class Headset(unittest.TestCase):
         for r in ([6,24],[6,24,255]+[0]*5):
             with self.assertRaises(OSError):
                 self.consultar("1038:1260",r)
+
+    def test_windows_confirma_o_tamanho_do_canal(self):
+        """Medido no Windows 11: um pacote de 2 bytes em um canal de 32 é confirmado como 32."""
+        r = [6,24,75]+[0]*5
+        self.assertEqual(self.consultar("1038:1260",r,confirma=lambda p: 32).bateria_percent,75)
+        self.assertEqual(self.consultar("3142:00c3",[85,101,40,1],confirma=lambda p: 65).bateria_percent,40)
+        for recusado in (-1,0,1):
+            with self.assertRaises(OSError):
+                self.consultar("1038:1260",r,confirma=lambda p: recusado)
 
     def test_cloud(self):
         nivel = [6,255,187,2,0,14,16,58]+[0]*12

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from weakref import WeakKeyDictionary
 
 from contrato import Conexao, EstadoBateria
+from ..base import obter
 from .logitech_g203 import Hidpp, Recusado, opcoes
 
 BOLT = 0xc548
@@ -32,6 +33,12 @@ class Pareado:
 
 def receptor(pid):
     return pid.startswith("046d:") and int(pid[5:], 16) in RECEPTORES
+
+
+def no_cabo(pid):
+    """Pelo rádio só aparece o código do receptor (c5xx). Mouse ou teclado com código próprio no USB está no cabo."""
+    registro = obter()["dispositivos"].get(pid, {})
+    return "046d:c000" <= pid < "046d:c500" and registro.get("protocolo", "").startswith("hidpp")
 
 
 def caminho(itens, *uso):

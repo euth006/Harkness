@@ -5,6 +5,12 @@ from time import monotonic
 from .quadro import pacote, validar
 
 
+def escrever(dev, pacote, aviso="Envio HID incompleto."):
+    """O Windows completa o pacote e confirma o tamanho do canal, que pode ser maior. Menos que o pacote é falha."""
+    if dev.write(pacote) < len(pacote):
+        raise OSError(aviso)
+
+
 class Canal:
     def __init__(self, hid, colecoes, atk):
         self.hid = hid

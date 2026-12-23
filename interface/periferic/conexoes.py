@@ -57,7 +57,7 @@ def versao_usb(itens):
 def transporte(pid, itens):
     if any(d.get("bus_type") == 2 or "bth" in caminho(d) for d in itens):
         return Conexao.BLUETOOTH
-    from .drivers import familias, marcas
+    from .drivers import familias, logitech, marcas
     if indicada := marcas.conexao(pid):
         return indicada
     if pid in familias.BIT:
@@ -70,6 +70,8 @@ def transporte(pid, itens):
         return Conexao.COM_FIO if familias.CB[pid] else Conexao.SEM_FIO
     if pid in familias.TELINK:
         return Conexao.SEM_FIO
+    if logitech.no_cabo(pid) and any(d.get("bus_type") == 1 for d in itens):
+        return Conexao.COM_FIO  # Mouse sem fio usado no cabo: o nome continua "Wireless".
     if pid in SONY and any(d.get("bus_type") == 1 for d in itens):
         return Conexao.COM_FIO  # O nome "Wireless Controller" é o mesmo no cabo.
     if pid in ("373b:11ca", CABO):

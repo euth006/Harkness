@@ -128,10 +128,30 @@ class Expansao(unittest.TestCase):
                 l.gatilhos(2)
             dev.return_value.write.assert_not_called()
             l.bus="USB"
-            dev.return_value.write.return_value=63
+            dev.return_value.write.return_value=48
             l.gatilhos(2)
             l.fechar()
             dev.return_value.write.assert_called_with(bytes(resistencia(0)))
+
+    def test_comandos_cabem_no_canal_do_controle(self):
+        """O Windows confirma o tamanho do canal: 32 no DualShock 4, 48 no DualSense e 64 no Edge."""
+        for pid,canal in ((0x05c4,32),(0x09cc,32),(0x0ce6,48),(0x0df2,64)):
+            with self.subTest(pid=hex(pid)), patch("hid.device") as dev:
+                escrever = dev.return_value.write
+                escrever.return_value = canal
+                l = Leitor(("Sony",pid,b"teste"))
+                l.bus = "USB"
+                l.vibrar(50)
+                self.assertTrue(l.vibrando)
+                l.cor((1,2,3))
+                if canal>32:
+                    l.gatilhos(2)
+                l.fechar()
+                self.assertFalse(l.vibrando)
+                self.assertTrue(all(len(c.args[0])<=canal for c in escrever.call_args_list))
+                escrever.return_value = -1
+                with self.assertRaises(OSError):
+                    l.vibrar(50)
 
     def test_modelos(self):
         self.assertGreater(len(REFERENCIA),700)

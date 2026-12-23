@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from time import monotonic
 from . import rgb as iluminacao
+from ..hid_io import escrever
 
 PIDS = {"046d:c084": "Prodigy", "046d:c092": "LIGHTSYNC", "046d:c09d": "LIGHTSYNC"}
 
@@ -52,8 +53,7 @@ class Hidpp:
         """Lê um registro HID++ 1.0. Não existe caminho para gravar registros."""
         longo = registro > 0xff
         pedido = bytes([0x10, self.numero, 0x83 if longo else 0x81, registro & 0xff, sub, extra, 0])
-        if self.curto.write(pedido) != 7:
-            raise OSError("Falha ao enviar HID++.")
+        escrever(self.curto, pedido, "Falha ao enviar HID++.")
         limite = monotonic() + 0.5
         while r := self._ler(limite):
             if r[:5] == bytes([0x10, self.numero, 0x8f]) + pedido[2:4]:
@@ -65,8 +65,7 @@ class Hidpp:
     def pedir(self, indice, funcao, dados=b""):
         self.seq = self.seq % 15 + 1
         cab = bytes([0x11, self.numero, indice, funcao << 4 | self.seq])
-        if self.dev.write((cab + dados).ljust(20, b"\0")) != 20:
-            raise OSError("Falha ao enviar HID++.")
+        escrever(self.dev, (cab + dados).ljust(20, b"\0"), "Falha ao enviar HID++.")
         limite = monotonic() + 0.35
         while r := self._ler(limite):
             if self.bluetooth and len(r) == 20 and r[:2] == b"\x11\x00":

@@ -2,6 +2,7 @@
 from time import monotonic
 
 from . import familias
+from ..hid_io import escrever
 
 PRAZO = .5  # Segundos de espera por uma resposta.
 
@@ -22,8 +23,7 @@ def trocar(dev, pacote, tamanho, aceita):
     for _ in range(8):
         if not dev.read(tamanho, 1):
             break
-    if dev.write(pacote) != len(pacote):
-        raise OSError("Consulta HID incompleta.")
+    escrever(dev, pacote, "Consulta HID incompleta.")
     limite = monotonic() + PRAZO
     while (tempo := limite - monotonic()) > 0:
         r = bytes(dev.read(tamanho, max(1, int(tempo * 1000))))

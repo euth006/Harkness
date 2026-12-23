@@ -6,6 +6,7 @@ import re
 
 from time import monotonic, sleep
 from . import bateria
+from ..hid_io import escrever
 
 
 # As assinaturas de protocolo são fixas no aplicativo e não vêm do pacote de dados.
@@ -34,8 +35,7 @@ def canal(pid, itens, familia=None):
 
 
 def enviar(dev, pacote):
-    if dev.write(pacote) != len(pacote):
-        raise OSError("Consulta de bateria incompleta.")
+    escrever(dev, pacote, "Consulta de bateria incompleta.")
 
 
 def cloud(dev, comando):

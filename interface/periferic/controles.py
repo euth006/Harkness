@@ -8,6 +8,7 @@ import zlib
 from contrato import EstadoBateria
 from . import virtuais
 from .dispositivos import SONY
+from .hid_io import escrever
 from .inventario import raw_input
 
 DIRECOES = ("↑","↓","←","→")
@@ -204,15 +205,14 @@ class Leitor:
     def enviar_usb(self,relatorio):
         if not self.hid or self.bus!="USB" or self.id not in SONY:
             raise OSError("Comando indisponível nesta conexão.")
-        if self.hid.write(bytes(relatorio))!=len(relatorio):
-            raise OSError("Comando HID incompleto.")
+        escrever(self.hid,bytes(relatorio),"Comando HID incompleto.")
 
     def vibrar(self,n):
         if not 0<=n<=100:
             raise ValueError("Intensidade inválida")
         if self.hid:
             ds4 = self.id in (0x05c4,0x09cc)
-            d = bytearray(32 if ds4 else 63)
+            d = bytearray(32 if ds4 else 48)
             d[0],d[1] = (5,1) if ds4 else (2,3)
             i = 4 if ds4 else 3
             d[i:i+2] = bytes([round(n*255/100)]*2)
@@ -230,7 +230,7 @@ class Leitor:
             d = bytearray(32)
             d[0],d[1],d[6:9] = 5,2,bytes(rgb)
         else:
-            d = bytearray(63)
+            d = bytearray(48)
             d[0],d[2],d[45:48] = 2,4,bytes(rgb)
         self.enviar_usb(d)
 
@@ -257,7 +257,7 @@ def resistencia(n):
     # DualSense Feedback, zonas 3–9. Referência de protocolo Nielk1, Trigger Effect Factories.
     if type(n) is not int or not 0<=n<=4:
         raise ValueError("Resistência inválida")
-    d = bytearray(63)
+    d = bytearray(48)
     d[:2] = bytes([2,12])
     for inicio in (11,22):
         if n:

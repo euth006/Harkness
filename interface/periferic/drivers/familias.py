@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from time import monotonic
 from contrato import Conexao, EstadoBateria
 from . import bateria
+from ..hid_io import escrever
 
 # nome, VID/PID, família, transporte, coleção, tamanhos Windows
 BIT = {"373b:1216": ("VXE R1 NK / ATK NearLink","near",False),
@@ -107,8 +108,7 @@ def bit(dev,cmd,zero,cabo):
         if not dev.read(64,1):
             break
     p=pedido_bit(cmd,zero,cabo)
-    if dev.write(p)!=len(p):
-        raise OSError("Consulta HID incompleta.")
+    escrever(dev,p,"Consulta HID incompleta.")
     limite=monotonic()+.7
     while (tempo:=limite-monotonic())>0:
         r=bytes(dev.read(64,max(1,int(tempo*1000))))
@@ -165,8 +165,7 @@ def sc580(dev,estado):
     for _ in range(8):
         if not dev.read(33,1):
             break
-    if dev.write(p)!=len(p):
-        raise OSError("Consulta CBMouse incompleta.")
+    escrever(dev,p,"Consulta CBMouse incompleta.")
     limite=monotonic()+.8
     while (tempo:=limite-monotonic())>0:
         r=bytes(dev.read(33,max(1,int(tempo*1000))))
@@ -187,8 +186,7 @@ def compx(dev,cmd):
     for _ in range(8):
         if not dev.read(17,1):
             break
-    if dev.write(p)!=len(p):
-        raise OSError("Consulta Compx incompleta.")
+    escrever(dev,p,"Consulta Compx incompleta.")
     limite=monotonic()+.5
     while (tempo:=limite-monotonic())>0:
         r=bytes(dev.read(17,max(1,int(tempo*1000))))
@@ -203,8 +201,7 @@ def ajazz(dev,estado):
     for _ in range(8):
         if not dev.read(128,1):
             break
-    if dev.write(p)!=len(p):
-        raise OSError("Consulta AJAZZ incompleta.")
+    escrever(dev,p,"Consulta AJAZZ incompleta.")
     limite=monotonic()+.5
     while (tempo:=limite-monotonic())>0:
         r=bytes(dev.read(128,max(1,int(tempo*1000))))

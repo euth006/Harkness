@@ -6,6 +6,7 @@ O texto das macros não é lido, porque pode ter senhas.
 from time import monotonic
 
 from . import familias
+from ..hid_io import escrever
 from .logitech import caminho, memoria
 
 CANAL = (0xff60, 0x61)  # Canal que o próprio VIA usa para reconhecer um teclado.
@@ -24,8 +25,7 @@ def pedir(dev, pergunta, tamanho):
     for _ in range(8):
         if not dev.read(32, 1):
             break
-    if dev.write((b"\0" + pergunta).ljust(33, b"\0")) != 33:
-        raise OSError("Consulta VIA incompleta.")
+    escrever(dev, (b"\0" + pergunta).ljust(33, b"\0"), "Consulta VIA incompleta.")
     limite = monotonic() + .5
     while (tempo := limite - monotonic()) > 0:
         r = bytes(dev.read(32, max(1, int(tempo * 1000))))

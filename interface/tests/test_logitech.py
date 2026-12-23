@@ -204,6 +204,26 @@ class Logitech(unittest.TestCase):
             e = b.estado(i.id)
             self.assertEqual((e.bateria_percent, e.dpi), (88, 1600))
 
+    def test_mouse_sem_fio_ligado_no_cabo(self):
+        """O nome diz "Wireless", mas no rádio só aparece o código do receptor."""
+        from periferic import base
+        achados = 0
+        for pid, d in base.obter()["dispositivos"].items():
+            if pid.startswith(("046d:c0", "046d:c3")) and d["protocolo"] == "hidpp20" and "wireless" in d["modelo"].casefold():
+                with self.subTest(pid=pid):
+                    _, b, (i,) = self.abrir(int(pid[5:], 16), {1: Aparelho(G502X)}, receptor=False, nome=d["modelo"])
+                    self.assertEqual((i.driver, i.conexao), ("logitech", Conexao.COM_FIO))
+                    e = b.estado(i.id)
+                    self.assertEqual((e.bateria_percent, e.dpi), (88, 1600))
+                    achados += 1
+        self.assertGreaterEqual(achados, 5)
+
+    def test_nome_wireless_sozinho_nao_prova_o_cabo(self):
+        from periferic import conexoes
+        for pid in ("046d:0ab5", "046d:c539", "046d:c0ff", "03f0:098d"):
+            itens = [dict(product_string="Wireless Device", bus_type=1, path=b"x")]
+            self.assertEqual(conexoes.transporte(pid, itens), Conexao.DESCONHECIDA, pid)
+
     def test_perguntas_fixas_nao_se_repetem(self):
         hid, b, (i,) = self.abrir(0xc53f, {1: Aparelho(G305, 0x4074, 2, "G305")}, vagas=1)
         b.estado(i.id)
