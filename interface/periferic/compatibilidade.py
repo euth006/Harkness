@@ -1,5 +1,5 @@
 """Perfis declarativos HarknessHIDLib. Não importa adaptadores nem abre canais HID."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from hashlib import sha256
 from http.client import HTTPException
 import json
@@ -22,6 +22,7 @@ RAIZ = "https://raw.githubusercontent.com/euth006/HarknessHIDLib/main/"
 LIMITES = (2_000_000, 48_000, 2_000_000)
 LICENCAS = ("Domínio público", "CC0-1.0", "CC-BY-SA-3.0-AT", *(f"CC-BY{sa}-{v}" for sa in ("", "-SA") for v in ("2.0", "2.5", "3.0", "4.0")),
             "MIT", "ISC", "GPL-2.0-only", "GPL-3.0-only", "GPL-2.0", "GPL-3.0")
+ESPECIFICACOES = "especificacoes.json"
 FALHAS = (OSError, HTTPException, ValueError, RecursionError)
 ESTADOS = ("suportada", "ausente", "desconhecida")
 # Consultas sem dados que uma ficha pode pedir. Nenhuma altera o dispositivo.
@@ -216,6 +217,48 @@ def leituras(d):
         inteiro(c.get("mascara", 255), 1, 255)
 
 
+def especificacoes(dados):
+    """DPI, botões e taxas por VID:PID. Só informam: nada daqui autoriza comandos.
+    O que esta versão não conhece é ignorado, para o arquivo poder crescer sem parar os aplicativos antigos.
+    """
+    def inteiros(*v):
+        exigir(0 < len(v) <= 64 and all(type(x) is int and 0 < x <= 1_000_000 for x in v))
+
+    def medida(campo, d):
+        exigir(isinstance(d, dict))
+        texto(d.get("fonte"), r"[a-z0-9-]{1,40}")
+        if campo == "botoes":
+            chaves = ("total",) if "total" in d else ("configuraveis",)
+        elif "valores" in d:
+            exigir(isinstance(d["valores"], list))
+            inteiros(*d["valores"])
+            return {"valores": d["valores"], "fonte": d["fonte"]}
+        else:
+            exigir(campo == "dpi" and "maximo" in d)
+            chaves = tuple(k for k in ("minimo", "maximo", "passo") if k in d)
+            inteiros(*(d[k] for k in chaves))
+            exigir(d.get("minimo", 1) <= d["maximo"])
+        inteiros(*(d.get(k) for k in chaves))
+        return {k: d[k] for k in (*chaves, "fonte")}
+
+    obj = ler(dados, LIMITES[0])
+    exigir(isinstance(obj, dict) and type(obj.get("schema")) is int and obj["schema"] == 1)
+    modelos = obj.get("modelos")
+    exigir(isinstance(modelos, dict) and len(modelos) <= 10000)
+    resultado = {}
+    for pid, campos_modelo in modelos.items():
+        lidos = {}
+        for campo in ("dpi", "botoes", "taxa_hz"):
+            if isinstance(campos_modelo, dict) and campo in campos_modelo:
+                try:
+                    lidos[campo] = medida(campo, campos_modelo[campo])
+                except ValueError:
+                    continue
+        if lidos:
+            resultado[pid] = lidos
+    return resultado
+
+
 def imagem(dados, digest):
     from PySide6.QtCore import QBuffer, QIODevice
     from PySide6.QtGui import QImageReader
@@ -293,6 +336,7 @@ class Ficha:
     pid: str = ""
     leituras: dict | None = None
     familia: str | None = None
+    especificacoes: dict = field(default_factory=dict)
 
 
 class Catalogo:
@@ -308,6 +352,8 @@ class Catalogo:
         self.revisao = 0
         self.digest = None
         self.conferido = float("-inf")
+        self.especificacoes = None
+        self.especificacoes_conferidas = float("-inf")
 
     def atualizar(self):
         """Traz o índice publicado para a tela da biblioteca, no máximo a cada cinco minutos."""
@@ -349,6 +395,23 @@ class Catalogo:
             self.conferido = monotonic()
         except FALHAS:
             pass
+
+    def _especificacoes(self, online):
+        arquivo = self.pasta / "especificacoes.cache"
+        if self.especificacoes is None:
+            try:
+                self.especificacoes = especificacoes(conferir(arquivo, LIMITES[0]))
+            except FALHAS:
+                self.especificacoes = {}
+        if online and monotonic() >= self.especificacoes_conferidas + 21600:
+            try:
+                bruto = self._rede(ESPECIFICACOES, LIMITES[0])
+                self.especificacoes = especificacoes(bruto)
+                self.especificacoes_conferidas = monotonic()
+                salvar(arquivo, pacote(bruto))
+            except FALHAS:
+                pass
+        return self.especificacoes
 
     def _foto(self, meta, online):
         if not meta:
@@ -431,5 +494,6 @@ class Catalogo:
                 credito = " · ".join(meta[k] for k in ("autor", "licenca", "origem") if k in meta) if meta else ""
                 resultado[uid] = Ficha(f'{p["marca"]} {p["modelo"]}', p["revisao"], adaptador,
                                        tuple(v["recursos"].items()), foto, credito,
-                                       alvo.pid, v.get("leituras"), v.get("familia"))
+                                       alvo.pid, v.get("leituras"), v.get("familia"),
+                                       self._especificacoes(online).get(alvo.pid, {}))
             return resultado

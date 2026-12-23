@@ -69,6 +69,8 @@ A aba Avançado mostra o que qualquer aparelho informa, com a origem de cada dad
 3. USB: versão, fabricante e nome do descritor. No sem fio, são os do receptor e o nome do dado diz isso.
 4. HID: botões e teclas simultâneas declarados.
 5. Windows: driver e data de instalação.
-6. Biblioteca: protocolo, conexões e ficha do modelo.
+6. Biblioteca: protocolo, conexões e ficha do modelo. Para mouses, também DPI, botões e taxas de consulta, com o nome da fonte aberta de cada valor.
+
+DPI, botões e taxas da biblioteca vêm de `especificacoes.json`, na HarknessHIDLib. O Harkness baixa o arquivo só quando reconhece um modelo, no máximo a cada 6 horas, e guarda uma cópia para usar sem internet. Esses dados descrevem o modelo, não o que o aparelho respondeu, e não liberam nenhuma gravação. O que a fonte não informa não aparece.
 
 Nada é gravado no aparelho, e números de série não são lidos nem mostrados. O código fica em `periferic/informacoes.py`.

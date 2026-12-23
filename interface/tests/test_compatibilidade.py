@@ -68,7 +68,7 @@ class Compatibilidade(unittest.TestCase):
         self.assertEqual(fichas[self.info.id].foto, self.png)
         self.assertEqual(fichas[self.info.id].adaptador, "logitech_hidpp")
         self.assertEqual(cat.resolver(self.alvos), fichas)
-        self.assertEqual(self.buscas, ["index.json", "profiles/teste.json", self.foto])
+        self.assertEqual(self.buscas, ["index.json", "profiles/teste.json", self.foto, c.ESPECIFICACOES])
         self.arquivos.clear()
         self.assertEqual(self.catalogo().resolver(self.alvos), fichas)
         self.assertNotIn("privado", repr(self.alvos))
@@ -153,7 +153,7 @@ class Compatibilidade(unittest.TestCase):
         self.assertEqual(len(fichas), 2)
         self.assertIsNone(fichas[self.info.id].adaptador)
         self.assertEqual(self.info.driver, "HarknessU")
-        self.assertEqual(len(self.buscas), 3)
+        self.assertEqual(len(self.buscas), 4)  # Uma vez cada arquivo, mesmo com duas unidades.
 
     def test_resposta_tardia(self):
         fila = []
@@ -244,8 +244,54 @@ class Compatibilidade(unittest.TestCase):
         self.com_pasta("Logitech G502 HERO")
         fichas = self.catalogo().resolver(self.alvos)
         self.assertEqual(fichas[self.info.id].foto, self.png)
-        self.assertEqual(self.buscas, ["index.json", "profiles/Logitech G502 HERO/teste.json", self.foto])
+        self.assertEqual(self.buscas, ["index.json", "profiles/Logitech G502 HERO/teste.json", self.foto, c.ESPECIFICACOES])
         self.assertEqual(self.catalogo().resolver(self.alvos, False), fichas)
+
+    DPI = {"minimo": 100, "maximo": 25600, "passo": 50, "fonte": "wikipedia"}
+
+    def publicar(self, campos, **extra):
+        self.arquivos[c.ESPECIFICACOES] = encode({"schema": 1, "fontes": {}, "modelos": {self.info.id: campos}, **extra})
+
+    def lidas(self, cat=None, online=True):
+        return (cat or self.catalogo()).resolver(self.alvos, online)[self.info.id].especificacoes
+
+    def test_especificacoes_do_modelo_e_reserva_sem_rede(self):
+        self.publicar({"dpi": self.DPI, "botoes": {"total": 11, "fonte": "wikipedia"}})
+        self.assertEqual(self.lidas(), {"dpi": self.DPI, "botoes": {"total": 11, "fonte": "wikipedia"}})
+        self.arquivos.clear()
+        self.assertEqual(self.lidas()["dpi"], self.DPI)
+        self.buscas.clear()
+        self.assertEqual(self.lidas(online=False)["dpi"], self.DPI)
+        self.assertFalse(self.buscas)
+
+    def test_sem_especificacoes_a_ficha_continua(self):
+        for dados in (None, b"{", b"[]", encode({"schema": 2, "modelos": {}}), encode({"schema": 1, "modelos": []})):
+            if dados is not None:
+                self.arquivos[c.ESPECIFICACOES] = dados
+            with self.subTest(dados=dados):
+                self.assertEqual(self.lidas(), {})
+
+    def test_arquivo_quebrado_nao_apaga_o_anterior(self):
+        self.publicar({"dpi": self.DPI})
+        self.lidas()
+        self.arquivos[c.ESPECIFICACOES] = b"quebrado"
+        self.assertEqual(self.lidas()["dpi"], self.DPI)
+
+    def test_dado_desconhecido_ou_invalido_nao_derruba_os_outros(self):
+        """O formato pode crescer: uma versão antiga do app ignora o que não conhece."""
+        ruins = ({"maximo": 0}, {"maximo": True}, {"maximo": "800"}, {"minimo": 900, "maximo": 800}, {"valores": []},
+                 {"valores": [800, "x"]}, {"passo": 50}, [], None, 3)
+        for ruim in ruins:
+            if isinstance(ruim, dict):
+                ruim = dict(ruim, fonte="libratbag")
+            self.publicar({"dpi": ruim, "peso_g": {"valor": 80}, "botoes": {"configuraveis": 6, "fonte": "libratbag", "novo": 1}}, novo=1)
+            with self.subTest(ruim=ruim), TemporaryDirectory() as pasta:
+                cat = c.Catalogo(Path(pasta), self.baixar, "1.0.8")
+                self.assertEqual(self.lidas(cat), {"botoes": {"configuraveis": 6, "fonte": "libratbag"}})
+        for fonte in (None, "", "<b>x</b>", 5):
+            self.publicar({"dpi": dict(self.DPI, fonte=fonte)})
+            with self.subTest(fonte=fonte), TemporaryDirectory() as pasta:
+                self.assertEqual(self.lidas(c.Catalogo(Path(pasta), self.baixar, "1.0.8")), {})
 
     def test_leituras_chegam_ate_a_ficha(self):
         from test_leituras import M719

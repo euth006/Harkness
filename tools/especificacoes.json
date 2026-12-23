@@ -1,0 +1,4086 @@
+{
+  "fontes": {
+    "ckb-next": {
+      "licenca": "GPL-2.0",
+      "url": "https://github.com/ckb-next/ckb-next/blob/e22eaf2fba7f93764b4c6d4413bb83eeca75d10a/"
+    },
+    "libratbag": {
+      "licenca": "MIT",
+      "url": "https://github.com/libratbag/libratbag/blob/f77322f9c8fa3d6ef27685628a5bed8080954ac9/"
+    },
+    "openmouse": {
+      "licenca": "AGPL-3.0-or-later",
+      "url": "https://unpkg.com/@openmouse/protocol@0.88.0/"
+    },
+    "openrazer": {
+      "licenca": "GPL-2.0-or-later",
+      "url": "https://github.com/openrazer/openrazer/blob/d2ef6275b0a4b8accc30df10993dd0c2ed7f26dd/"
+    },
+    "wikipedia": {
+      "licenca": "CC-BY-SA-4.0",
+      "url": "https://en.wikipedia.org/w/index.php?title=List_of_Logitech_products&oldid=1384625181"
+    }
+  },
+  "modelos": {
+    "046d:101b": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 8
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1000
+      }
+    },
+    "046d:1028": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 5
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 540
+      }
+    },
+    "046d:400a": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 3
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1000
+      }
+    },
+    "046d:402c": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 2500,
+        "minimo": 250
+      }
+    },
+    "046d:4041": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1600,
+        "minimo": 400
+      }
+    },
+    "046d:404a": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1600,
+        "minimo": 400
+      }
+    },
+    "046d:4053": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 12000,
+        "minimo": 200
+      }
+    },
+    "046d:405d": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 12000,
+        "minimo": 200
+      }
+    },
+    "046d:405e": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 8
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1000
+      }
+    },
+    "046d:4060": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1600,
+        "minimo": 400
+      }
+    },
+    "046d:4063": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1600,
+        "minimo": 400
+      }
+    },
+    "046d:4067": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 12000,
+        "minimo": 200
+      }
+    },
+    "046d:4069": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 4000,
+        "minimo": 400
+      }
+    },
+    "046d:406a": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 4000,
+        "minimo": 400
+      }
+    },
+    "046d:406b": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1000
+      }
+    },
+    "046d:406c": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 12000,
+        "minimo": 200
+      }
+    },
+    "046d:406f": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 8
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 440,
+        "minimo": 320
+      }
+    },
+    "046d:4070": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 12000,
+        "minimo": 200
+      }
+    },
+    "046d:4071": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1600,
+        "minimo": 400
+      }
+    },
+    "046d:4072": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1600,
+        "minimo": 400
+      }
+    },
+    "046d:4074": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 12000,
+        "minimo": 100
+      }
+    },
+    "046d:4079": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 16000,
+        "minimo": 100
+      }
+    },
+    "046d:407b": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 4
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 4000,
+        "minimo": 400
+      }
+    },
+    "046d:407f": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 25600,
+        "minimo": 100
+      }
+    },
+    "046d:4082": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 4000,
+        "minimo": 200
+      }
+    },
+    "046d:4085": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 15
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 16000,
+        "minimo": 100
+      }
+    },
+    "046d:4087": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 16000,
+        "minimo": 100
+      }
+    },
+    "046d:4090": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 4000,
+        "minimo": 200
+      }
+    },
+    "046d:4093": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 5
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 25600,
+        "minimo": 100
+      }
+    },
+    "046d:4099": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 25600,
+        "minimo": 100
+      }
+    },
+    "046d:409d": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 8200,
+        "minimo": 100
+      }
+    },
+    "046d:409f": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 25600,
+        "minimo": 100
+      }
+    },
+    "046d:b012": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1600,
+        "minimo": 400
+      }
+    },
+    "046d:b013": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1600,
+        "minimo": 400
+      }
+    },
+    "046d:b014": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 5
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1000
+      }
+    },
+    "046d:b015": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 8
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1000
+      }
+    },
+    "046d:b017": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1600,
+        "minimo": 400
+      }
+    },
+    "046d:b018": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1600,
+        "minimo": 400
+      }
+    },
+    "046d:b019": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 4000,
+        "minimo": 400
+      }
+    },
+    "046d:b01a": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 4000,
+        "minimo": 400
+      }
+    },
+    "046d:b01b": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1000
+      }
+    },
+    "046d:b01c": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 12000,
+        "minimo": 200
+      }
+    },
+    "046d:b01d": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 8
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 440,
+        "minimo": 320
+      }
+    },
+    "046d:b01e": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1600,
+        "minimo": 400
+      }
+    },
+    "046d:b01f": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1600,
+        "minimo": 400
+      }
+    },
+    "046d:b020": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 4
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 4000,
+        "minimo": 400
+      }
+    },
+    "046d:b023": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 4000,
+        "minimo": 200
+      }
+    },
+    "046d:b024": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 15
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 16000,
+        "minimo": 100
+      }
+    },
+    "046d:b025": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 4000,
+        "minimo": 200
+      }
+    },
+    "046d:b02e": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 8200,
+        "minimo": 100
+      }
+    },
+    "046d:b034": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 8000,
+        "minimo": 200
+      }
+    },
+    "046d:b035": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      }
+    },
+    "046d:b037": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 8000,
+        "minimo": 200
+      }
+    },
+    "046d:b042": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 8
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 8000,
+        "minimo": 200
+      }
+    },
+    "046d:c001": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 3
+      }
+    },
+    "046d:c004": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 3
+      }
+    },
+    "046d:c00b": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 4
+      }
+    },
+    "046d:c00f": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 3
+      }
+    },
+    "046d:c012": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 4
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 800
+      }
+    },
+    "046d:c01b": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 400
+      }
+    },
+    "046d:c01d": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 8
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 800
+      }
+    },
+    "046d:c01e": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 8
+      }
+    },
+    "046d:c024": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 4
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 400
+      }
+    },
+    "046d:c025": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 8
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 400
+      }
+    },
+    "046d:c030": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 3
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 800
+      }
+    },
+    "046d:c032": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 4
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 800
+      }
+    },
+    "046d:c041": {
+      "dpi": {
+        "arquivo": "data/devices/logitech-g5.device",
+        "fonte": "libratbag",
+        "valores": [400, 800, 1600, 2000]
+      }
+    },
+    "046d:c042": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 2000
+      }
+    },
+    "046d:c044": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 5
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1000
+      }
+    },
+    "046d:c048": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "arquivo": "data/devices/logitech-g9.device",
+        "fonte": "libratbag",
+        "valores": [200, 400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200]
+      }
+    },
+    "046d:c049": {
+      "dpi": {
+        "arquivo": "data/devices/logitech-g5-2007.device",
+        "fonte": "libratbag",
+        "valores": [400, 800, 1600, 2000]
+      }
+    },
+    "046d:c05a": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 3
+      }
+    },
+    "046d:c062": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 5
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1100
+      }
+    },
+    "046d:c066": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "arquivo": "data/devices/logitech-g9x-Original.device",
+        "fonte": "libratbag",
+        "maximo": 5700,
+        "minimo": 200,
+        "passo": 50
+      }
+    },
+    "046d:c068": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 10
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 5700,
+        "minimo": 200
+      }
+    },
+    "046d:c069": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1000
+      }
+    },
+    "046d:c06b": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 13
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 5700,
+        "minimo": 200
+      }
+    },
+    "046d:c077": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 4
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 4000,
+        "minimo": 400
+      }
+    },
+    "046d:c07c": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 13
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 8200,
+        "minimo": 200
+      }
+    },
+    "046d:c07d": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 12000,
+        "minimo": 200
+      }
+    },
+    "046d:c07e": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 8
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 4000,
+        "minimo": 240
+      }
+    },
+    "046d:c07f": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 4000,
+        "minimo": 240
+      }
+    },
+    "046d:c080": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 12000,
+        "minimo": 200
+      }
+    },
+    "046d:c081": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 12000,
+        "minimo": 200
+      }
+    },
+    "046d:c082": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 12000,
+        "minimo": 200
+      }
+    },
+    "046d:c083": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 12000,
+        "minimo": 200
+      }
+    },
+    "046d:c084": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 8000,
+        "minimo": 200
+      }
+    },
+    "046d:c085": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 12000,
+        "minimo": 200
+      }
+    },
+    "046d:c086": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 12000,
+        "minimo": 200
+      }
+    },
+    "046d:c087": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 12000,
+        "minimo": 200
+      }
+    },
+    "046d:c088": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 16000,
+        "minimo": 100
+      }
+    },
+    "046d:c08a": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 4
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 4000,
+        "minimo": 400
+      }
+    },
+    "046d:c08b": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 25600,
+        "minimo": 100
+      }
+    },
+    "046d:c08c": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 16000,
+        "minimo": 100
+      }
+    },
+    "046d:c08d": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 25600,
+        "minimo": 100
+      }
+    },
+    "046d:c08e": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 8
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 16000,
+        "minimo": 100
+      }
+    },
+    "046d:c08f": {
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 25600,
+        "minimo": 100
+      }
+    },
+    "046d:c091": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 16000,
+        "minimo": 100
+      }
+    },
+    "046d:c092": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 8000,
+        "minimo": 200
+      }
+    },
+    "046d:c093": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      }
+    },
+    "046d:c094": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 5
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 25600,
+        "minimo": 100
+      }
+    },
+    "046d:c095": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 25600,
+        "minimo": 100
+      }
+    },
+    "046d:c096": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 8200,
+        "minimo": 100
+      }
+    },
+    "046d:c097": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 25600,
+        "minimo": 100
+      }
+    },
+    "046d:c098": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 25600,
+        "minimo": 100
+      }
+    },
+    "046d:c099": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 25600,
+        "minimo": 100
+      }
+    },
+    "046d:c09d": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 6
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 8000,
+        "minimo": 200
+      }
+    },
+    "046d:c245": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 8
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 3600,
+        "minimo": 400
+      }
+    },
+    "046d:c246": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 9
+      },
+      "dpi": {
+        "arquivo": "src/driver-logitech-g300.c",
+        "fonte": "libratbag",
+        "maximo": 2500,
+        "minimo": 250
+      }
+    },
+    "046d:c247": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 5
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 2500,
+        "minimo": 250
+      }
+    },
+    "046d:c249": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 5700,
+        "minimo": 200
+      }
+    },
+    "046d:c24a": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 20
+      },
+      "dpi": {
+        "arquivo": "src/driver-logitech-g600.c",
+        "fonte": "libratbag",
+        "maximo": 8200,
+        "minimo": 200
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-logitech-g600.c",
+        "fonte": "libratbag",
+        "valores": [125, 142, 166, 200, 250, 333, 500, 1000]
+      }
+    },
+    "046d:c24c": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 8
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 4000,
+        "minimo": 200
+      }
+    },
+    "046d:c24e": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 10
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 8200,
+        "minimo": 200
+      }
+    },
+    "046d:c2a0": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 3
+      }
+    },
+    "046d:c2a1": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 3
+      }
+    },
+    "046d:c332": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 11
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 12000,
+        "minimo": 200
+      }
+    },
+    "046d:c518": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 10
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1000
+      }
+    },
+    "046d:c51b": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 5
+      }
+    },
+    "046d:c525": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 7
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 800
+      }
+    },
+    "046d:c542": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 3
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 1000
+      }
+    },
+    "046d:c70e": {
+      "botoes": {
+        "fonte": "wikipedia",
+        "total": 10
+      },
+      "dpi": {
+        "fonte": "wikipedia",
+        "maximo": 800
+      }
+    },
+    "04d9:fa58": {
+      "dpi": {
+        "arquivo": "src/driver-marsgaming/marsgaming-definitions.h",
+        "fonte": "libratbag",
+        "maximo": 16400,
+        "minimo": 50
+      }
+    },
+    "0b05:1816": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-buzzard.device",
+        "configuraveis": 10,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-buzzard.device",
+        "fonte": "libratbag",
+        "maximo": 8200,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1845": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-gladius2.device",
+        "configuraveis": 9,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-gladius2.device",
+        "fonte": "libratbag",
+        "maximo": 12000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1846": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-pugio.device",
+        "configuraveis": 10,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-pugio.device",
+        "fonte": "libratbag",
+        "maximo": 7200,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1847": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-strix-impact.device",
+        "configuraveis": 6,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-strix-impact.device",
+        "fonte": "libratbag",
+        "maximo": 5000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1877": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-gladius2-origin.device",
+        "configuraveis": 8,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-gladius2-origin.device",
+        "fonte": "libratbag",
+        "maximo": 12000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:18b4": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-strix-carry.device",
+        "configuraveis": 8,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-strix-carry.device",
+        "fonte": "libratbag",
+        "maximo": 7200,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:18cd": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-gladius2-origin-pink.device",
+        "configuraveis": 8,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-gladius2-origin-pink.device",
+        "fonte": "libratbag",
+        "maximo": 12000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:18e1": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-strix-impact2.device",
+        "configuraveis": 8,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-strix-impact2.device",
+        "fonte": "libratbag",
+        "maximo": 6200,
+        "minimo": 200,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:18e3": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-chakram.device",
+        "configuraveis": 5,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-chakram.device",
+        "fonte": "libratbag",
+        "maximo": 16000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:18e5": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-chakram.device",
+        "configuraveis": 5,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-chakram.device",
+        "fonte": "libratbag",
+        "maximo": 16000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1947": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-strix-impact2-wireless.device",
+        "configuraveis": 8,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-strix-impact2-wireless.device",
+        "fonte": "libratbag",
+        "maximo": 16000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1949": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-strix-impact2-wireless.device",
+        "configuraveis": 8,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-strix-impact2-wireless.device",
+        "fonte": "libratbag",
+        "maximo": 16000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1958": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-chakram-core.device",
+        "configuraveis": 5,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-chakram-core.device",
+        "fonte": "libratbag",
+        "maximo": 16000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:195c": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-keris.device",
+        "configuraveis": 8,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-keris.device",
+        "fonte": "libratbag",
+        "maximo": 16000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:195e": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-keris-wireless.device",
+        "configuraveis": 8,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-keris-wireless.device",
+        "fonte": "libratbag",
+        "maximo": 16000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1960": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-keris-wireless.device",
+        "configuraveis": 8,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-keris-wireless.device",
+        "fonte": "libratbag",
+        "maximo": 16000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1977": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-spatha-x.device",
+        "configuraveis": 14,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-spatha-x.device",
+        "fonte": "libratbag",
+        "maximo": 19000,
+        "minimo": 100,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1979": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-spatha-x.device",
+        "configuraveis": 14,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-spatha-x.device",
+        "fonte": "libratbag",
+        "maximo": 19000,
+        "minimo": 100,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1a03": {
+      "botoes": {
+        "arquivo": "data/devices/asus-tuf-gaming-m4-air.device",
+        "configuraveis": 6,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-tuf-gaming-m4-air.device",
+        "fonte": "libratbag",
+        "maximo": 16000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1a18": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-chakram-x.device",
+        "configuraveis": 14,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-chakram-x.device",
+        "fonte": "libratbag",
+        "maximo": 36000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1a1a": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-chakram-x.device",
+        "configuraveis": 14,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-chakram-x.device",
+        "fonte": "libratbag",
+        "maximo": 36000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1a66": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-keris-wireless-aimpoint.device",
+        "configuraveis": 7,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-keris-wireless-aimpoint.device",
+        "fonte": "libratbag",
+        "maximo": 36000,
+        "minimo": 100,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1a68": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-keris-wireless-aimpoint.device",
+        "configuraveis": 7,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-keris-wireless-aimpoint.device",
+        "fonte": "libratbag",
+        "maximo": 36000,
+        "minimo": 100,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1a88": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-strix-impact3.device",
+        "configuraveis": 8,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-strix-impact3.device",
+        "fonte": "libratbag",
+        "maximo": 12000,
+        "minimo": 100,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1a92": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-harpe-wireless.device",
+        "configuraveis": 5,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-harpe-wireless.device",
+        "fonte": "libratbag",
+        "maximo": 36000,
+        "minimo": 100,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1a9b": {
+      "botoes": {
+        "arquivo": "data/devices/asus-tuf-gaming-m3-gen-ii.device",
+        "configuraveis": 8,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-tuf-gaming-m3-gen-ii.device",
+        "fonte": "libratbag",
+        "maximo": 8000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1ad7": {
+      "botoes": {
+        "arquivo": "data/devices/asus-rog-strix-impact3-wireless.device",
+        "configuraveis": 8,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-rog-strix-impact3-wireless.device",
+        "fonte": "libratbag",
+        "maximo": 36000,
+        "minimo": 100,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1c56": {
+      "botoes": {
+        "arquivo": "data/devices/asus-tuf-gaming-mini-wl-miku.device",
+        "configuraveis": 8,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-tuf-gaming-mini-wl-miku.device",
+        "fonte": "libratbag",
+        "maximo": 12000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "0b05:1c57": {
+      "botoes": {
+        "arquivo": "data/devices/asus-tuf-gaming-mini-wl-miku.device",
+        "configuraveis": 8,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/asus-tuf-gaming-mini-wl-miku.device",
+        "fonte": "libratbag",
+        "maximo": 12000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/asus.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1366": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-kinzu-v2-pro.device",
+        "configuraveis": 3,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-kinzu-v2-pro.device",
+        "fonte": "libratbag",
+        "valores": [400, 800, 1600, 3200]
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1369": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-sensei-raw.device",
+        "configuraveis": 8,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-sensei-raw.device",
+        "fonte": "libratbag",
+        "maximo": 5670,
+        "minimo": 90,
+        "passo": 90
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1378": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-kinzu-v2.device",
+        "configuraveis": 3,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-kinzu-v2.device",
+        "fonte": "libratbag",
+        "valores": [400, 800, 1600, 3200]
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1384": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "configuraveis": 6,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "fonte": "libratbag",
+        "maximo": 6500,
+        "minimo": 50,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1388": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-kinzu-v3.device",
+        "configuraveis": 3,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-kinzu-v3.device",
+        "fonte": "libratbag",
+        "valores": [250, 500, 1000, 1250, 1500, 1750, 2000, 4000]
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1392": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "configuraveis": 6,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "fonte": "libratbag",
+        "maximo": 6500,
+        "minimo": 50,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1394": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "configuraveis": 6,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "fonte": "libratbag",
+        "maximo": 6500,
+        "minimo": 50,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1702": {
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival-100.device",
+        "fonte": "libratbag",
+        "valores": [250, 500, 1000, 1250, 1500, 1750, 2000, 4000]
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:170a": {
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival-100.device",
+        "fonte": "libratbag",
+        "valores": [250, 500, 1000, 1250, 1500, 1750, 2000, 4000]
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:170b": {
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival-100.device",
+        "fonte": "libratbag",
+        "valores": [250, 500, 1000, 1250, 1500, 1750, 2000, 4000]
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:170c": {
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival-100.device",
+        "fonte": "libratbag",
+        "valores": [250, 500, 1000, 1250, 1500, 1750, 2000, 4000]
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1710": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "configuraveis": 6,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "fonte": "libratbag",
+        "maximo": 6500,
+        "minimo": 50,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1712": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "configuraveis": 6,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "fonte": "libratbag",
+        "maximo": 6500,
+        "minimo": 50,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1714": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "configuraveis": 6,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "fonte": "libratbag",
+        "maximo": 6500,
+        "minimo": 50,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1716": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "configuraveis": 6,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "fonte": "libratbag",
+        "maximo": 6500,
+        "minimo": 50,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1718": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "configuraveis": 6,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "fonte": "libratbag",
+        "maximo": 6500,
+        "minimo": 50,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:171a": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "configuraveis": 6,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "fonte": "libratbag",
+        "maximo": 6500,
+        "minimo": 50,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:171c": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "configuraveis": 6,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival.device",
+        "fonte": "libratbag",
+        "maximo": 6500,
+        "minimo": 50,
+        "passo": 50
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1720": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-rival-310.device",
+        "configuraveis": 6,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival-310.device",
+        "fonte": "libratbag",
+        "maximo": 12000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1722": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-sensei-310.device",
+        "configuraveis": 8,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-sensei-310.device",
+        "fonte": "libratbag",
+        "maximo": 12000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1724": {
+      "botoes": {
+        "arquivo": "data/devices/steelseries-rival-600.device",
+        "configuraveis": 7,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival-600.device",
+        "fonte": "libratbag",
+        "maximo": 12000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1726": {
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival-650-wireless.device",
+        "fonte": "libratbag",
+        "maximo": 12000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:172b": {
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival-650-wireless.device",
+        "fonte": "libratbag",
+        "maximo": 12000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1038:1814": {
+      "dpi": {
+        "arquivo": "data/devices/steelseries-rival-100.device",
+        "fonte": "libratbag",
+        "valores": [250, 500, 1000, 1250, 1500, 1750, 2000, 4000]
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-steelseries.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1532:0013": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 4000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0015": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 5600
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0016": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [450, 900, 1800, 3500]
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:001f": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 5600
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0020": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 1800
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0024": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 6400
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0025": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 6400
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0029": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [450, 900, 1800, 3500]
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:002e": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 5600
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:002f": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 6400
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0032": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 8200
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0034": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 8200
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0036": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 5600
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0037": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 6400
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0038": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 1800
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0039": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 6400
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:003e": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 8200
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:003f": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 8200
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0040": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 8200
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0041": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 5600
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0042": {
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0043": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 10000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0044": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0045": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0046": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      }
+    },
+    "1532:0048": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 8200
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:004c": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      }
+    },
+    "1532:004f": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 2000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0050": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0053": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0054": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 3500
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0059": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:005a": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:005b": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 5000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:005c": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:005e": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 2000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:005f": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 2000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0060": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0064": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0065": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 6400
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0067": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:006a": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 7200
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:006b": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 7200
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:006c": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:006e": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 6400
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0070": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0071": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 6400
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0073": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0078": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:007a": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 20000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:007b": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 20000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:007c": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 20000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:007d": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 20000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0080": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0083": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 16000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0084": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 20000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0085": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 20000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0086": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 20000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:008a": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 8500
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:008c": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 8500
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:008d": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 20000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:008f": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 20000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0090": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 20000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0091": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 20000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000, 2000, 4000, 8000]
+      }
+    },
+    "1532:0095": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 18000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0096": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 18000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0098": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 6400
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:0099": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 26000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:009c": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 14000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:009e": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 30000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:009f": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 30000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000, 2000, 4000, 8000]
+      }
+    },
+    "1532:00a1": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 8500
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00a3": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 8500
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00a5": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 30000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00a6": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 30000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00a7": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 30000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00a8": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 30000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00aa": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 30000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00ab": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 30000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00af": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 30000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00b0": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 30000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00b2": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 30000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000, 2000, 4000, 8000]
+      }
+    },
+    "1532:00b6": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 35000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00b7": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 35000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00b8": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 30000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00b9": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 18000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00be": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 45000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000, 2000, 4000, 8000]
+      }
+    },
+    "1532:00bf": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 45000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000, 2000, 4000, 8000]
+      }
+    },
+    "1532:00c0": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 35000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00c1": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 35000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000, 2000, 4000, 8000]
+      }
+    },
+    "1532:00c2": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 35000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00c3": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 35000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000, 2000, 4000, 8000]
+      }
+    },
+    "1532:00c4": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 26000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00c5": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 26000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00c7": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 30000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1532:00c8": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 30000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1532:00cb": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 35000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00cc": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 35000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00cd": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 35000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00d0": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 30000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1532:00d1": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 30000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1532:00d3": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 18000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00d6": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 35000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00d7": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 35000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00da": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 26000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00db": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 26000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00de": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 35000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00df": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 35000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/device_base.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000]
+      }
+    },
+    "1532:00e5": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 50000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000, 2000, 4000, 8000]
+      }
+    },
+    "1532:00e6": {
+      "dpi": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "maximo": 50000
+      },
+      "taxa_hz": {
+        "arquivo": "daemon/openrazer_daemon/hardware/mouse.py",
+        "fonte": "openrazer",
+        "valores": [125, 500, 1000, 2000, 4000, 8000]
+      }
+    },
+    "1b1c:1b06": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 15,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 8200
+      }
+    },
+    "1b1c:1b12": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 8,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 8200
+      }
+    },
+    "1b1c:1b14": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 8,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 6400
+      }
+    },
+    "1b1c:1b19": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 8,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 8200
+      }
+    },
+    "1b1c:1b1e": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 17,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 12000
+      }
+    },
+    "1b1c:1b22": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 4,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 8000
+      }
+    },
+    "1b1c:1b2e": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 8,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 12000
+      }
+    },
+    "1b1c:1b2f": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 8,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 10000
+      }
+    },
+    "1b1c:1b32": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 8,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 6400
+      }
+    },
+    "1b1c:1b34": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 6,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 16000
+      }
+    },
+    "1b1c:1b35": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 9,
+        "fonte": "ckb-next"
+      }
+    },
+    "1b1c:1b3c": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 6,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 6000
+      }
+    },
+    "1b1c:1b3e": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 17,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 16000
+      }
+    },
+    "1b1c:1b4b": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 9,
+        "fonte": "ckb-next"
+      }
+    },
+    "1b1c:1b4c": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 10,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 18000
+      }
+    },
+    "1b1c:1b51": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 9,
+        "fonte": "ckb-next"
+      }
+    },
+    "1b1c:1b5a": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 8,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 18000
+      }
+    },
+    "1b1c:1b5c": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 10,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 18000
+      }
+    },
+    "1b1c:1b5d": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 7,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 18000
+      }
+    },
+    "1b1c:1b5e": {
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 10000
+      }
+    },
+    "1b1c:1b64": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 9,
+        "fonte": "ckb-next"
+      }
+    },
+    "1b1c:1b70": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 8,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 12400
+      }
+    },
+    "1b1c:1b74": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 7,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 16000
+      }
+    },
+    "1b1c:1b75": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 6,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 12000
+      }
+    },
+    "1b1c:1b7e": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 8,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 18000
+      }
+    },
+    "1b1c:1b7f": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 8,
+        "fonte": "ckb-next"
+      }
+    },
+    "1b1c:1b80": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 8,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 18000
+      }
+    },
+    "1b1c:1b81": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 8,
+        "fonte": "ckb-next"
+      }
+    },
+    "1b1c:1b8b": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 17,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 18000
+      }
+    },
+    "1b1c:1b93": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 6,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 12400
+      }
+    },
+    "1b1c:1bac": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 6,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 18000
+      }
+    },
+    "1b1c:1be3": {
+      "botoes": {
+        "arquivo": "src/gui/keymap.cpp",
+        "configuraveis": 17,
+        "fonte": "ckb-next"
+      },
+      "dpi": {
+        "arquivo": "src/daemon/usb.c",
+        "fonte": "ckb-next",
+        "maximo": 18000
+      }
+    },
+    "1e7d:2dbe": {
+      "taxa_hz": {
+        "arquivo": "src/driver-roccat-kone-pure.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1e7d:2dc2": {
+      "taxa_hz": {
+        "arquivo": "src/driver-roccat-kone-pure.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1e7d:2dcb": {
+      "taxa_hz": {
+        "arquivo": "src/driver-roccat-kone-pure.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1e7d:2e22": {
+      "dpi": {
+        "arquivo": "src/driver-roccat.c",
+        "fonte": "libratbag",
+        "maximo": 8200,
+        "minimo": 200
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-roccat.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1e7d:2e24": {
+      "dpi": {
+        "arquivo": "src/driver-roccat-kone-emp.c",
+        "fonte": "libratbag",
+        "maximo": 12000,
+        "minimo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-roccat-kone-emp.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1ea7:4011": {
+      "taxa_hz": {
+        "arquivo": "src/driver-etekcity.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "258a:0012": {
+      "dpi": {
+        "arquivo": "src/driver-sinowealth-nubwo.c",
+        "fonte": "libratbag",
+        "valores": [1000, 2000, 3000, 5000, 15000]
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-sinowealth-nubwo.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 333, 500, 1000]
+      }
+    },
+    "258a:0033": {
+      "botoes": {
+        "arquivo": "data/devices/glorious-model-d.device",
+        "configuraveis": 6,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "src/driver-sinowealth.c",
+        "fonte": "libratbag",
+        "maximo": 12000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-sinowealth.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "258a:0036": {
+      "botoes": {
+        "arquivo": "data/devices/glorious-model-o.device",
+        "configuraveis": 6,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "src/driver-sinowealth.c",
+        "fonte": "libratbag",
+        "maximo": 12000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-sinowealth.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "25a7:fa7e": {
+      "botoes": {
+        "arquivo": "dist/redragon/m719-pro.js",
+        "fonte": "openmouse",
+        "total": 8
+      },
+      "dpi": {
+        "arquivo": "dist/redragon/m719-pro.js",
+        "fonte": "openmouse",
+        "maximo": 10000,
+        "minimo": 200
+      },
+      "taxa_hz": {
+        "arquivo": "dist/redragon/m719-pro.js",
+        "fonte": "openmouse",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "25a7:fab0": {
+      "botoes": {
+        "arquivo": "dist/redragon/m719-pro.js",
+        "fonte": "openmouse",
+        "total": 8
+      },
+      "dpi": {
+        "arquivo": "dist/redragon/m719-pro.js",
+        "fonte": "openmouse",
+        "maximo": 10000,
+        "minimo": 200
+      },
+      "taxa_hz": {
+        "arquivo": "dist/redragon/m719-pro.js",
+        "fonte": "openmouse",
+        "valores": [125, 250, 500, 1000]
+      }
+    },
+    "28da:3101": {
+      "dpi": {
+        "arquivo": "src/driver-gskill.c",
+        "fonte": "libratbag",
+        "maximo": 8200,
+        "minimo": 100
+      }
+    },
+    "363c:ed1c": {
+      "dpi": {
+        "arquivo": "dist/ajazz/aj200p-products.js",
+        "fonte": "openmouse",
+        "maximo": 80000,
+        "minimo": 1
+      },
+      "taxa_hz": {
+        "arquivo": "dist/ajazz/aj200p-products.js",
+        "fonte": "openmouse",
+        "valores": [125, 250, 500, 1000, 2000, 4000, 8000]
+      }
+    },
+    "3794:a000": {
+      "botoes": {
+        "arquivo": "data/devices/glorious-model-o-eternal.device",
+        "configuraveis": 6,
+        "fonte": "libratbag"
+      },
+      "dpi": {
+        "arquivo": "src/driver-sinowealth.c",
+        "fonte": "libratbag",
+        "maximo": 12000,
+        "minimo": 100,
+        "passo": 100
+      },
+      "taxa_hz": {
+        "arquivo": "src/driver-sinowealth.c",
+        "fonte": "libratbag",
+        "valores": [125, 250, 500, 1000]
+      }
+    }
+  },
+  "schema": 1
+}

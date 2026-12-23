@@ -21,6 +21,7 @@ from periferic import base, compatibilidade as c, ligacao, transportes
 from periferic.dispositivos import propria
 from periferic.drivers.headsets import MODELOS
 from periferic.indice import CATEGORIAS
+from periferic.informacoes import medida
 from ui.imagens import ilustracao
 
 CONEXAO = {"usb": "com_fio", "2.4ghz": "sem_fio", "bluetooth": "bluetooth"}
@@ -43,7 +44,10 @@ LEITURAS = {
         "carregando": [{"posicao": 0, "mascara": 128}, {"posicao": 1, "mascara": 255}],
     }},
 }
-PERMITIDO = re.compile(r"index\.json|profiles/[^/\\]{1,100}/(?:[a-z0-9-]{1,64}\.json|README\.md)|images/[a-f0-9]{64}\.png")
+PERMITIDO = re.compile(r"(?:index|especificacoes)\.json|profiles/[^/\\]{1,100}/(?:[a-z0-9-]{1,64}\.json|README\.md)|images/[a-f0-9]{64}\.png")
+
+
+ESPECIFICACOES = RAIZ / "tools/especificacoes.json"  # Gerado por gerar_especificacoes.py.
 
 
 def codificar(obj):
@@ -93,9 +97,58 @@ def exportar_png(pid, db, arquivos):
     return dict(sha256=digest, licenca=meta["licenca"], origem=url, **autor)
 
 
+def especificacoes():
+    return json.loads(ESPECIFICACOES.read_text("utf-8"))
+
+
+def validar_especificacoes(dados, dispositivos):
+    """Fica fora das fichas porque o app recusa uma ficha com campos que não conhece."""
+    inteiros = lambda v: all(type(x) is int and x > 0 for x in v)
+    c.exigir(dados.keys() == {"schema", "fontes", "modelos"} and dados["schema"] == 1)
+    for f in dados["fontes"].values():
+        c.exigir(f.keys() == {"licenca", "url"} and f["url"].startswith("https://"))
+    for pid, campos in dados["modelos"].items():
+        c.exigir(dispositivos[pid]["tipo"] == "mouse" and campos and campos.keys() <= {"dpi", "botoes", "taxa_hz"})
+        for campo, d in campos.items():
+            c.exigir(d.get("fonte") in dados["fontes"])
+            c.exigir(re.fullmatch(r"[\w@-][\w@./-]*", d.get("arquivo", "a")) and ".." not in d.get("arquivo", ""))
+            v = {k: x for k, x in d.items() if k not in ("fonte", "arquivo")}
+            if campo == "botoes":
+                c.exigir(len(v) == 1 and v.keys() <= {"total", "configuraveis"} and inteiros(v.values()))
+            elif "valores" in v or campo == "taxa_hz":
+                c.exigir(v.keys() == {"valores"} and v["valores"] and inteiros(v["valores"]))
+                c.exigir(v["valores"] == sorted(set(v["valores"])))
+            else:
+                c.exigir("maximo" in v and v.keys() <= {"minimo", "maximo", "passo"} and inteiros(v.values()))
+                c.exigir(v.get("minimo", 1) <= v["maximo"])
+
+
+def linhas_especificacoes(dados, pids):
+    saida = []
+    for campo, titulo, unidade in (("dpi", "DPI", ""), ("botoes", "Botões", ""), ("taxa_hz", "Taxa de resposta", " Hz")):
+        grupos = defaultdict(list)
+        for pid in pids:
+            d = dados["modelos"].get(pid, {}).get(campo)
+            if d:
+                grupos[titulo + (" configuráveis" if "configuraveis" in d else ""), medida(d) + unidade].append(pid)
+        for (nome, valor), quais in grupos.items():
+            onde = "" if len(quais) == len(pids) else " (" + ", ".join(f"`{p.upper()}`" for p in quais) + ")"
+            saida.append(f"**{nome}:** {valor}{onde}  ")
+    return saida
+
+
+def origem_especificacoes(dados, pids):
+    links = {}
+    for pid in pids:
+        for d in dados["modelos"].get(pid, {}).values():
+            links[dados["fontes"][d["fonte"]]["url"] + d.get("arquivo", "")] = d["fonte"]
+    return "Especificações: " + " · ".join(f"[{nome}]({url})" for url, nome in links.items()) if links else None
+
+
 def paginas(arquivos):
     """Página com imagem, conexão e identificadores, que o GitHub mostra ao abrir a pasta do modelo."""
     partes = defaultdict(list)
+    dados = especificacoes()
     for m in json.loads(arquivos["index.json"])["modelos"]:
         p = json.loads(arquivos[c.caminho_perfil(m)])
         imagens = {}
@@ -104,12 +157,16 @@ def paginas(arquivos):
             if img:
                 imagens[img["sha256"]] = img
         nome = f"{p['marca']} {p['modelo']}"
+        pids = [v["identificacao"]["pid"] for v in p["variantes"]]
         texto = [f"# {nome}", ""]
         for digest in imagens:
             texto += [f'<img src="../../images/{digest}.png" alt="{nome}" width="360">', ""]
         texto += [f"**Categoria:** {CATEGORIAS[m['tipo']]}  ",
                   f"**Conexão:** {transportes.descrever(p.get('conexoes', ()))}  ",
-                  "**VID:PID:** " + ", ".join(f"`{v['identificacao']['pid'].upper()}`" for v in p["variantes"]), ""]
+                  *linhas_especificacoes(dados, pids),
+                  "**VID:PID:** " + ", ".join(f"`{pid.upper()}`" for pid in pids), ""]
+        if origem := origem_especificacoes(dados, pids):
+            texto += [origem, ""]
         for img in imagens.values():
             texto.append("Imagem: " + " · ".join([*([img["autor"]] if "autor" in img else []),
                                                   img["licenca"], f"[origem]({img['origem']})"]))
@@ -195,7 +252,7 @@ def validar(arquivos, db, cache):
             alvos[pid] = alvo
     c.exigir(pids == db["dispositivos"].keys() and refs == arquivos.keys())
     def obter(path, limite):
-        c.exigir(len(arquivos[path]) <= limite)
+        c.exigir(path in arquivos and len(arquivos[path]) <= limite)
         return arquivos[path]
     resultado = c.Catalogo(cache, obter, "0.0.0").resolver(alvos)
     c.exigir(resultado.keys() == alvos.keys())
@@ -212,7 +269,9 @@ def main():
     with TemporaryDirectory(dir=saida) as tmp:
         pasta = Path(tmp)
         validar(arquivos, db, pasta / "cache")
+        validar_especificacoes(especificacoes(), db["dispositivos"])
         arquivos |= paginas(arquivos)
+        arquivos["especificacoes.json"] = ESPECIFICACOES.read_bytes()
         raiz = pasta / "HarknessHIDLib"
         zipfile = pasta / "HarknessHIDLib.zip"
         lista = pasta / "HarknessHIDLib-arquivos.txt"

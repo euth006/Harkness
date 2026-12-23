@@ -2,6 +2,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -9,6 +10,8 @@ ARQUIVO = Path(__file__).resolve().parents[2] / "tools/preparar_hidlib.py"
 spec = importlib.util.spec_from_file_location("preparar_hidlib", ARQUIVO)
 p = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(p)
+from contrato import InfoDispositivo
+from periferic.informacoes import coletar
 
 
 class Pastas(unittest.TestCase):
@@ -92,3 +95,57 @@ class Paginas(unittest.TestCase):
         self.assertNotIn("<img", sem)
         self.assertIn("ainda não tem imagem", sem)
         self.assertTrue(all(p.PERMITIDO.fullmatch(k) for k in paginas))
+
+
+class Especificacoes(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dados = p.especificacoes()
+
+    def test_arquivo_real_e_valido_e_so_fala_de_mouses(self):
+        db = json.loads(p.base.EMBUTIDA.read_bytes())["dispositivos"]
+        p.validar_especificacoes(self.dados, db)
+        with self.assertRaises(ValueError):
+            p.validar_especificacoes(self.dados, {k: d | {"tipo": "teclado"} for k, d in db.items()})
+
+    def test_o_aplicativo_le_todos_os_dados(self):
+        lidos = p.c.especificacoes(p.ESPECIFICACOES.read_bytes())
+        self.assertEqual({k: set(v) for k, v in lidos.items()}, {k: set(v) for k, v in self.dados["modelos"].items()})
+        # O painel corta textos longos, e a fonte fica no fim.
+        for pid, campos in lidos.items():
+            ficha = SimpleNamespace(modelo="X", revisao=7, especificacoes=campos)
+            info = InfoDispositivo(pid, "X", "X", "mouse", 1, 2, True)
+            valores = [d.valor for d in coletar(info, [], ficha=ficha) if d.nome != "Ficha do modelo"]
+            self.assertEqual(len(valores), len(campos))
+            self.assertTrue(all(v.endswith(")") for v in valores), valores)
+
+    def test_recusa_valor_sem_fonte_ou_fora_do_formato(self):
+        db = {"1:2": {"tipo": "mouse"}}
+        fontes = {"x": {"licenca": "MIT", "url": "https://exemplo/"}}
+        def conferir(campos):
+            p.validar_especificacoes({"schema": 1, "fontes": fontes, "modelos": {"1:2": campos}}, db)
+        conferir({"dpi": {"minimo": 100, "maximo": 200, "fonte": "x"}})
+        for ruim in ({"dpi": {"maximo": 200}}, {"dpi": {"maximo": 200, "fonte": "y"}}, {"peso": {"fonte": "x"}},
+                     {"dpi": {"minimo": 300, "maximo": 200, "fonte": "x"}}, {"dpi": {"fonte": "x"}},
+                     {"botoes": {"total": 0, "fonte": "x"}}, {"botoes": {"total": 3, "configuraveis": 3, "fonte": "x"}},
+                     {"taxa_hz": {"valores": [1000, 125], "fonte": "x"}},
+                     {"dpi": {"maximo": 200, "fonte": "x", "arquivo": "../a"}}, {}):
+            with self.subTest(ruim), self.assertRaises(ValueError):
+                conferir(ruim)
+
+    def test_pagina_mostra_valores_e_origem(self):
+        texto = "\n".join(p.linhas_especificacoes(self.dados, ["046d:c08b"]))
+        self.assertIn("**DPI:** 100 a 25.600", texto)
+        self.assertIn("**Botões:** 11", texto)
+        self.assertNotIn("Taxa", texto)
+        self.assertIn("[wikipedia](https://en.wikipedia.org/", p.origem_especificacoes(self.dados, ["046d:c08b"]))
+
+    def test_pagina_separa_variantes_diferentes(self):
+        texto = "\n".join(p.linhas_especificacoes(self.dados, ["1532:00c0", "1532:00c1"]))
+        self.assertIn("**DPI:** até 35.000  ", texto)
+        self.assertIn("125, 500 e 1.000 Hz (`1532:00C0`)", texto)
+        self.assertIn("4.000 e 8.000 Hz (`1532:00C1`)", texto)
+
+    def test_modelo_sem_dado_nao_ganha_linha(self):
+        self.assertEqual(p.linhas_especificacoes(self.dados, ["045e:0040"]), [])
+        self.assertIsNone(p.origem_especificacoes(self.dados, ["045e:0040"]))

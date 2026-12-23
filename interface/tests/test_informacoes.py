@@ -74,7 +74,7 @@ class Coleta(unittest.TestCase):
         self.assertEqual(v["Versão do produto"], ("1.1b", "Bluetooth"))
 
     def test_windows_hid_e_biblioteca(self):
-        ficha = SimpleNamespace(modelo="Modelo Y", revisao=7)
+        ficha = SimpleNamespace(modelo="Modelo Y", revisao=7, especificacoes={})
         v = self.valores(aparelho(), [], windows={"Driver do Windows": "ACME 1.2"}, hid={"Botões": "5"},
                          registro={"protocolo": "Compx", "conexoes": ["usb", "2.4ghz"], "layout": "", "hardware": [], "tipo": "mouse"},
                          ficha=ficha)
@@ -83,6 +83,23 @@ class Coleta(unittest.TestCase):
         self.assertEqual(v["Protocolo do modelo"], ("Compx", "Biblioteca"))
         self.assertEqual(v["Conexões do modelo"], ("USB, sem fio 2,4 GHz", "Biblioteca"))
         self.assertEqual(v["Ficha do modelo"], ("Modelo Y, revisão 7", "Biblioteca"))
+
+    def test_especificacoes_da_biblioteca_dizem_a_fonte(self):
+        def ler(estado=None, **campos):
+            campos = {k: dict(v, fonte="wikipedia") for k, v in campos.items()}
+            return self.valores(aparelho(), [], estado, ficha=SimpleNamespace(modelo="Y", revisao=7, especificacoes=campos))
+        v = ler(dpi={"minimo": 100, "maximo": 25600, "passo": 50}, botoes={"total": 11}, taxa_hz={"valores": [125, 1000]})
+        self.assertEqual(v["Faixa de DPI"], ("100 a 25.600 (fonte: Wikipedia)", "Biblioteca"))
+        self.assertEqual(v["Botões do modelo"], ("11 (fonte: Wikipedia)", "Biblioteca"))
+        self.assertEqual(v["Taxas de consulta"], ("125 e 1.000 Hz (fonte: Wikipedia)", "Biblioteca"))
+        v = ler(dpi={"maximo": 35000}, botoes={"configuraveis": 6})
+        self.assertEqual(v["Faixa de DPI"][0], "até 35.000 (fonte: Wikipedia)")
+        self.assertEqual(v["Botões configuráveis do modelo"][0], "6 (fonte: Wikipedia)")
+        self.assertNotIn("Taxas de consulta", v)
+        # O que o próprio aparelho informa continua valendo mais.
+        v = ler(EstadoDispositivo("a", dpi_opcoes=[200, 10000]), dpi={"maximo": 35000}, botoes={"total": 8})
+        self.assertEqual(v["Faixa de DPI"], ("200 a 10.000", "Aparelho"))
+        self.assertEqual(v["Botões do modelo"][1], "Biblioteca")
 
     def test_cadastro_de_outra_categoria_e_ignorado(self):
         r = {"protocolo": "Compx", "conexoes": [], "layout": "", "hardware": [], "tipo": "teclado"}

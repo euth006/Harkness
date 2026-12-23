@@ -13,6 +13,7 @@ from uuid import UUID
 from contrato import Conexao
 from . import conexoes
 
+FONTES = {"openrazer": "OpenRazer", "openmouse": "OpenMouse", "wikipedia": "Wikipedia"}
 CONEXOES = {"usb": "USB", "2.4ghz": "sem fio 2,4 GHz", "bluetooth": "Bluetooth"}
 
 
@@ -57,6 +58,16 @@ def do_bluetooth(itens, lidos):
         yield "Versão do produto", conexoes.bcd(versoes.pop())
 
 
+def medida(d):
+    """Faixa, lista ou quantidade no formato de especificacoes.json."""
+    if "valores" in d:
+        *inicio, fim = map(milhar, d["valores"])
+        return ", ".join(inicio) + " e " + fim if inicio else fim
+    if "maximo" in d:
+        return f"{milhar(d['minimo'])} a {milhar(d['maximo'])}" if "minimo" in d else "até " + milhar(d["maximo"])
+    return str(d.get("total") or d["configuraveis"])
+
+
 def da_biblioteca(info, registro, ficha):
     # O mesmo receptor pode vir com aparelhos de outra categoria.
     if registro and registro["tipo"] == info.tipo:
@@ -65,6 +76,13 @@ def da_biblioteca(info, registro, ficha):
         yield "Layout do modelo", registro["layout"]
         yield "Revisão de hardware do modelo", ", ".join(registro["hardware"])
     if ficha:
+        for campo, nome, unidade in (("dpi", "Faixa de DPI", ""), ("botoes", "Botões do modelo", ""),
+                                     ("taxa_hz", "Taxas de consulta", " Hz")):
+            if d := ficha.especificacoes.get(campo):
+                nome = "Botões configuráveis do modelo" if "configuraveis" in d else nome
+                if len(v := d.get("valores", ())) > 8:
+                    d = {"minimo": min(v), "maximo": max(v), "fonte": d["fonte"]}
+                yield nome, f"{medida(d)}{unidade} (fonte: {FONTES.get(d['fonte'], d['fonte'])})"
         yield "Ficha do modelo", f"{ficha.modelo}, revisão {ficha.revisao}"
 
 
