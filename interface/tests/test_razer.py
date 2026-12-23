@@ -101,6 +101,13 @@ class Razer(unittest.TestCase):
         self.addCleanup(lambda: self.assertEqual(hid.abertos, 0))
         return hid, b, i
 
+    def test_informacoes_pergunta_de_novo(self):
+        hid, b, i = self.abrir(VIPER, estado=5)
+        self.assertIsNone(b.estado(i.id).firmware)
+        hid.estado = 2
+        self.assertIsNone(b.estado(i.id).firmware)  # A leitura comum mantém o que já sabe.
+        self.assertEqual(b.informacoes(i.id, de_novo=True)[0].firmware, "2.5")
+
     def test_mouse_sem_fio(self):
         _, b, i = self.abrir(VIPER, taxa=2)
         self.assertEqual((i.driver, i.familia, i.tipo, i.conexao), ("razer", "razer", "mouse", Conexao.SEM_FIO))

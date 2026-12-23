@@ -5,8 +5,8 @@ import re
 from time import monotonic
 from .sessao import Sessao,caminhos
 from .drivers import bateria
-from .drivers import ficha as leitor, headsets, harknessu, logitech, logitech_g203, x68, familias, marcas, via
-from . import controle, catalogo, conexoes, bateria_windows, ligacao
+from .drivers import ficha as leitor, headsets, harknessu, logitech, logitech_g203, x68, familias, marcas, teclado, via
+from . import base, controle, catalogo, conexoes, bateria_windows, informacoes, ligacao
 
 from contrato import Conexao, ErroDispositivo, EstadoDispositivo, Evento, InfoDispositivo
 from .drivers import atk, atk_serial, redragon_m719
@@ -573,6 +573,32 @@ class BackendHid:
             for callback in tuple(self._ouvintes):
                 callback(evento)
         return estado
+
+    def informacoes(self, id, de_novo=False):
+        """(estado, dados de todas as fontes). O estado é None quando não há driver para o aparelho.
+        `de_novo` esquece o que ficou guardado: o aparelho podia estar dormindo na primeira consulta.
+        """
+        info = self._infos.get(id)
+        if self._fechado or not info:
+            raise ErroDispositivo("Aparelho desconectado.")
+        if de_novo:
+            logitech.esquecer(self._hid)
+        try:
+            estado = self.estado(id)
+        except ErroDispositivo:
+            estado = None
+        itens = self._rotas.get(id, ("", ()))[1]
+        fixos = logitech.memoria(self._hid, "informacoes", id, caminhos(itens))
+        if "hid" not in fixos:
+            fixos["hid"] = informacoes.do_hid(info, itens)
+            fixos["windows"] = informacoes.do_windows(itens)
+        if not fixos.get("bluetooth") and info.conexao == Conexao.BLUETOOTH:
+            try:
+                fixos["bluetooth"] = teclado.identidade(itens)
+            except OSError:
+                pass  # Dormindo ou fora de alcance: a próxima leitura tenta outra vez.
+        return estado, informacoes.coletar(info, itens, estado, registro=base.registro(info.vid_pid),
+                                           ficha=self._fichas.get(id), **fixos)
 
     def assinar_eventos(self, callback):
         self._ouvintes.append(callback)

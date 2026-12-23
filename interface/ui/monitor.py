@@ -124,6 +124,8 @@ class Monitor:
             self.registrar(id,msg,inicio)
             if anterior and e.conexao == anterior.conexao and e.bateria_estado == anterior.bateria_estado:
                 e.tempo_carga=anterior.tempo_carga
+            if anterior and e.conexao == anterior.conexao:
+                e.firmware = e.firmware or anterior.firmware  # Pode ter vindo da leitura completa.
             if e!=anterior or monotonic()-self.j.amostra.get(id,0)>60:
                 self.j.amostra[id] = monotonic()
                 self.j.estados[id]=e

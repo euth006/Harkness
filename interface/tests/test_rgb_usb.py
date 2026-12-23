@@ -99,7 +99,7 @@ class Controles(unittest.TestCase):
             self.assertEqual(list(pg.editor_luz.seletor.botoes), list(teclado_rgb.seletor.botoes))
             pg.editor_luz.seletor.botoes["Off"].click()
             self.assertFalse(pg.editor_luz.br.isEnabled())
-            self.assertEqual(pg.l_fw.text(), "G20 12.03 B0010")
+            self.assertEqual(pg.l_fw.text(), "Firmware: G20 12.03 B0010 · informado pelo aparelho")
             from contrato import EstadoDispositivo
             pg.atualizar(EstadoDispositivo(mouse.id))
             self.assertTrue(pg.editor_luz.previa)

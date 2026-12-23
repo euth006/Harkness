@@ -74,7 +74,32 @@ def ler_gatt(api, h):
         return niveis[0]
 
 
-def bluetooth(itens):
+# Serviço padrão de identificação. O número de série (2a25) fica de fora por identificar a unidade.
+IDENTIDADE = {0x2a29: "Fabricante", 0x2a24: "Modelo de fábrica", 0x2a26: "Firmware", 0x2a27: "Hardware", 0x2a28: "Software"}
+
+
+def identidade_gatt(api, h):
+    lidos = {}
+    for servico in listar(api.BluetoothGATTGetServices, Servico, h):
+        if not servico.uuid.corresponde(0x180a):
+            continue
+        for campo in listar(api.BluetoothGATTGetCharacteristics, Caracteristica, h, c.byref(servico)):
+            nome = next((n for codigo, n in IDENTIDADE.items() if campo.uuid.corresponde(codigo)), None)
+            if not nome or not campo.flags[1]:
+                continue
+            valor, tamanho = (c.c_uint32 * 130)(), c.c_ushort()
+            if api.BluetoothGATTGetCharacteristicValue(h, c.byref(campo), c.sizeof(valor), valor, c.byref(tamanho), 0):
+                continue
+            try:
+                texto = bytes(valor)[4:4 + min(valor[0], 512)].decode().strip("\0 ")
+            except UnicodeDecodeError:
+                continue
+            if texto:
+                lidos.setdefault(nome, texto)
+    return lidos
+
+
+def abrir_ble(itens, ler):
     path = interface_ble(itens)
     if not path:
         return
@@ -84,9 +109,17 @@ def bluetooth(itens):
     if h.value == c.c_void_p(-1).value:
         raise c.WinError(c.get_last_error())
     try:
-        return ler_gatt(c.windll.BluetoothApis, h)
+        return ler(c.windll.BluetoothApis, h)
     finally:
         kernel.CloseHandle(h)
+
+
+def bluetooth(itens):
+    return abrir_ble(itens, ler_gatt)
+
+
+def identidade(itens):
+    return abrir_ble(itens, identidade_gatt)
 
 
 def interfaces_hid():

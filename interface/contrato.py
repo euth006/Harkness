@@ -178,6 +178,11 @@ class BackendSimulado:
 
     def listar(self): return list(self._info)
 
+    def informacoes(self, id, de_novo=False):
+        from periferic.informacoes import coletar
+        estado = self.estado(id)
+        return estado, coletar(next(i for i in self._info if i.id == id), (), estado)
+
     def estado(self, id):
         if id not in self._est:
             raise ErroDispositivo("Sem driver para este dispositivo.")

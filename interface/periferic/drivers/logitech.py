@@ -212,6 +212,11 @@ def memoria(hid, *chave):
     return _memoria.setdefault(hid, {}).setdefault(chave, {})
 
 
+def esquecer(hid):
+    """A próxima leitura de cada aparelho volta a perguntar tudo."""
+    _memoria.pop(hid, None)
+
+
 def antigo(canal, estado):
     """HID++ 1.0: a bateria fica em um registro do próprio aparelho."""
     try:

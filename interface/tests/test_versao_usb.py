@@ -59,10 +59,10 @@ class VersaoUsb(unittest.TestCase):
             pg = w.pagina_disp
             w.estados[uid].conexao, w.estados[uid].firmware = Conexao.SEM_FIO, None
             pg.atualizar(w.estados[uid])
-            self.assertEqual(pg.l_fw.text(), "Versão do firmware indisponível. Versão USB do receptor: 3.31")
+            self.assertEqual(pg.l_fw.text(), "Versão: 3.31 · receptor, via USB")
             w.estados[uid].firmware = "2.10"
             pg.atualizar(w.estados[uid])
-            self.assertEqual(pg.l_fw.text(), "2.10")
+            self.assertEqual(pg.l_fw.text(), "Firmware: 2.10 · informado pelo aparelho")
             from ui.biblioteca import Biblioteca
             b = Biblioteca(SimpleNamespace(infos=[info], estados=w.estados))
             self.addCleanup(b.close)

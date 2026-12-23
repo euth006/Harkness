@@ -46,7 +46,8 @@ class Tecnico(Painel):
         itens = getattr(self.pg.janela.backend,"_rotas",{}).get(i.id,(None,()))[1]
         dados={"modelo":f"{i.marca} {i.nome}","vid_pid":i.vid_pid,"simulado":self.pg.janela.modo_simulado,
                 "diagnostico":analisar(i,e,itens,self.pg.janela.modo_simulado),
-                "leitura":asdict(e) if e else None,"registros":self.linhas()}
+                "leitura":asdict(e) if e else None,"registros":self.linhas(),
+                "informacoes":[d._asdict() for d in self.pg.informacoes.dados]}
         if not self.pg.janela.modo_simulado:
             backend=self.pg.janela.backend
             rota=getattr(backend,"_rotas",{}).get(i.id)

@@ -1,0 +1,76 @@
+"""Painel com tudo o que o aparelho informa e a origem de cada dado."""
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QPushButton
+
+from contrato import Conexao
+
+from .widgets import Painel, rotulo
+
+
+def dica(info, estado, dados):
+    """O que falta e o que a pessoa pode fazer. Vazia quando o firmware foi lido."""
+    if estado is not None and not estado.online:
+        return "O aparelho não respondeu. Ligue-o, use-o por um instante e leia de novo."
+    if any(d.nome == "Firmware" for d in dados):
+        return ""
+    partes = ["O aparelho não informou o firmware."]
+    if info.versao_usb and info.conexao == Conexao.SEM_FIO:
+        partes.append("A versão USB é do receptor, não do aparelho.")
+    if info.conexao in (Conexao.SEM_FIO, Conexao.BLUETOOTH):
+        partes.append("Se ele tiver cabo USB, ligue-o: a versão pode aparecer.")
+    return " ".join(partes)
+
+
+class Informacoes(Painel):
+    def __init__(self, pg):
+        super().__init__()
+        self.pg, self.rota, self.dados = pg, None, []
+        linha = QHBoxLayout()
+        linha.addWidget(rotulo("Informações do aparelho", "h2"), 1)
+        self.botao = QPushButton("Ler informações", objectName="btn")
+        self.botao.clicked.connect(lambda: self.ler(True))
+        linha.addWidget(self.botao)
+        self.lay.addLayout(linha)
+        self.grade = QGridLayout()
+        self.grade.setHorizontalSpacing(24)
+        self.grade.setVerticalSpacing(8)
+        self.lay.addLayout(self.grade)
+        self.l_dica = self.add(rotulo("", "meta", True))
+        self.l_dica.hide()
+
+    def conferir(self):
+        """Lê uma vez por conexão, e só com a aba aberta."""
+        if self.pg.aba == "avancado" and self.rota != self.pg.info.rota_atual and self.botao.isEnabled():
+            self.ler()
+
+    def ler(self, de_novo=False):
+        pg, janela, id = self.pg, self.pg.janela, self.pg.info.id
+        rota = self.rota = pg.info.rota_atual
+        self.botao.setEnabled(False)
+        self.botao.setText("Lendo…")
+
+        def fim(lido=None):
+            estado, dados = lido or (None, [])
+            atual = janela.estados.get(id)
+            firmware = next((d.valor for d in dados if d.nome == "Firmware"), None)
+            if firmware and atual:
+                atual.firmware = firmware
+            if janela.pagina_disp is not pg:
+                return
+            self.botao.setEnabled(True)
+            self.botao.setText("Ler informações")
+            if rota == pg.info.rota_atual:
+                self.mostrar(estado, dados, lido is None)
+            pg.atualizar(atual)  # Se a conexão mudou durante a leitura, começa outra.
+        janela.executar(lambda: janela.backend.informacoes(id, de_novo=de_novo), fim, fim)
+
+    def mostrar(self, estado, dados, falhou):
+        from .biblioteca import bloco, limpar
+        self.dados = dados
+        limpar(self.grade)
+        for i, d in enumerate(dados):
+            bloco(self.grade, f"{d.nome} · {d.origem}", d.valor, i // 2, i % 2)
+        texto = "O aparelho não respondeu. Reconecte-o e leia de novo." if falhou else dica(self.pg.info, estado, dados)
+        self.l_dica.setText(texto)
+        self.l_dica.setVisible(bool(texto))
+        self.l_dica.setTextFormat(Qt.PlainText)

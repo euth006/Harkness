@@ -8,7 +8,7 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QCheckBox, QColorDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QMessageBox,
                                QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget)
 
-from contrato import NOME_CONEXAO, EstadoBateria
+from contrato import NOME_CONEXAO, Conexao, EstadoBateria
 from periferic.controle import M719
 from periferic.drivers import logitech_g203, rgb
 
@@ -43,10 +43,13 @@ def abas_do(info):
 
 
 def texto_firmware(info, estado):
+    """A origem acompanha o número: no sem fio, a versão USB é a do receptor."""
     if estado.online and estado.firmware:
-        return estado.firmware
-    usb = ". {}: {}".format(*info.dado_usb) if info.dado_usb else ""
-    return "Versão do firmware indisponível" + usb
+        return f"Firmware: {estado.firmware} · informado pelo aparelho"
+    if info.versao_usb:
+        dono = {Conexao.SEM_FIO: "receptor, ", Conexao.COM_FIO: "aparelho, "}.get(info.conexao, "")
+        return f"Versão: {info.versao_usb} · {dono}via USB"
+    return "Versão do firmware indisponível"
 
 
 class Rolagem(QScrollArea):
@@ -125,6 +128,7 @@ class PaginaDispositivo(QWidget):
         else:
             self.pilha.setCurrentWidget(self.paginas[aba])
         self._pendentes()
+        self.informacoes.conferir()
         self.mudou.emit(aba)
 
     def _abrir_audio(self, aba):
@@ -321,6 +325,9 @@ class PaginaDispositivo(QWidget):
         self.l_fw = painel.add(rotulo("", "meta", True))
         self.diagnostico = painel.add(rotulo("", wrap=True))
         v.addWidget(painel)
+        from .informacoes import Informacoes
+        self.informacoes = Informacoes(self)
+        v.addWidget(self.informacoes)
         from .diagnostico import Tecnico
         self.tecnico = Tecnico(self)
         v.addWidget(self.tecnico)
@@ -425,6 +432,7 @@ class PaginaDispositivo(QWidget):
         self.resumo_id.setText(f"{self.nome}, {self.info.tipo}, {self.info.vid_pid.upper()}, "
                                f"suporte {suporte(self.info).split(chr(32),1)[-1].lower()}")
         self.l_fw.setText(texto_firmware(self.info, estado))
+        self.informacoes.conferir()
         self.diagnostico.setText("Recursos informados pelo driver: " + (", ".join(sorted(caps)) or "nenhum")
                                  + (". Somente leitura: " + ", ".join(sorted(estado.detectados)) if estado.detectados else "")
                                  + "".join(f". {k}: {v}" for k, v in estado.tecnicos.items()))

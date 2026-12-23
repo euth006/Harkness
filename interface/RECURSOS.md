@@ -58,3 +58,16 @@ Remove-Item Env:QT_QPA_PLATFORM
 ```
 
 Os testes automatizados não certificam todos os layouts, versões de Windows, controles ou firmwares. Permanecem futuros os perfis automáticos de jogo, macros, assistente de firmware, logotipos oficiais e integração específica dos teclados internos de cada fabricante.
+
+## Informações do aparelho
+
+A aba Avançado mostra o que qualquer aparelho informa, com a origem de cada dado. A primeira fonte que responde fica com o dado:
+
+1. Aparelho: driver da marca (firmware, faixa de DPI, taxas de consulta).
+2. Bluetooth: serviço padrão 180A do Bluetooth LE (fabricante, modelo, firmware, hardware, software).
+3. USB: versão, fabricante e nome do descritor. No sem fio, são os do receptor e o nome do dado diz isso.
+4. HID: botões e teclas simultâneas declarados.
+5. Windows: driver e data de instalação.
+6. Biblioteca: protocolo, conexões e ficha do modelo.
+
+Nada é gravado no aparelho, e números de série não são lidos nem mostrados. O código fica em `periferic/informacoes.py`.

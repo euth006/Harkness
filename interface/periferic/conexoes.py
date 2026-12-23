@@ -42,13 +42,16 @@ def recipiente(path, barramento="HID"):
     return ""
 
 
+def bcd(v):
+    return f"{v >> 8:x}.{v & 255:02x}"
+
+
 def versao_usb(itens):
     """Número de versão do descritor USB, que o Windows já guarda; vazio se faltar ou se houver mais de um."""
     versoes = {d["release_number"] for d in itens if d.get("release_number") and d.get("bus_type") != 2}
     if len(versoes) != 1:
         return ""
-    v = versoes.pop()
-    return f"{v >> 8:x}.{v & 255:02x}"
+    return bcd(versoes.pop())
 
 
 def transporte(pid, itens):
