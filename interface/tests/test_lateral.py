@@ -21,9 +21,13 @@ def girar(s):
 
 
 class Recolhida(unittest.TestCase):
+    categorizar = True  # O padrão do aplicativo. A preferência salva neste PC não pode decidir o teste.
+
     @classmethod
     def setUpClass(cls):
         cls.j = Janela(BackendSimulado(), True)
+        cls.j.categorizar = cls.categorizar
+        cls.j._refazer_lateral()
         cls.j.resize(1280, 820)
         cls.j.show()
         cls.j.pool.waitForDone()
@@ -105,6 +109,10 @@ class Recolhida(unittest.TestCase):
         self.j._refazer_lateral()
         girar(.5)
         self.assertEqual(barra.value(), antes)
+
+
+class RecolhidaSemCategorias(Recolhida):
+    categorizar = False
 
 
 if __name__ == "__main__":

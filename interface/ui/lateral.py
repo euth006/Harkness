@@ -263,6 +263,9 @@ class Trilha(QWidget):
         self.relogio.timeout.connect(self._passo)
 
     def limpar(self):
+        # A lista refeita encolhe por um instante, e a rolagem iria para o topo: a altura fica presa até ela se montar.
+        self.setMinimumHeight(self.height())
+        QTimer.singleShot(0, self, lambda: self.setMinimumHeight(0))
         while self.v.count():
             w = self.v.takeAt(0).widget()
             if w:
