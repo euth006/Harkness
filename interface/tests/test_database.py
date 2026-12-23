@@ -53,6 +53,23 @@ class Biblioteca(unittest.TestCase):
                 self.assertFalse(ilustracao(chave, self.original["versao"]).isNull(), chave)
         ilustracao.cache_clear()
 
+    def test_headsets_que_o_libratbag_chama_de_mouse(self):
+        from periferic import ligacao
+        from periferic.backend import BackendHid
+        d = self.original["dispositivos"]
+        self.assertFalse([p for p, x in d.items() if "headset" in x["modelo"].casefold() and x["tipo"] != "headset"])
+        for pid, nome in (("046d:0a89", "G635 Gaming Headset"), ("046d:0ab5", "G733 Gaming Headset"),
+                          ("046d:0afe", "G733 Gaming Headset"), ("046d:0a89", "")):
+            with self.subTest(pid=pid, nome=nome):
+                self.assertEqual(d[pid]["tipo"], "headset")
+                # O driver Logitech só conversa com mouses e teclados.
+                self.assertIsNone(ligacao.driver_do_cadastro(pid, d[pid]))
+                hid = Mock()
+                hid.enumerate.return_value = [dict(vendor_id=0x046d, product_id=int(pid[5:], 16), bus_type=1,
+                    path=b"teste", usage_page=0xff43, usage=0x202, product_string=nome)]
+                info = BackendHid(hid).listar()[0]
+                self.assertEqual((info.tipo, info.conflitos), ("headset", ()))
+
     def test_perfis(self):
         a, b = [InfoDispositivo(str(n),"A","Modelo","mouse",1,n,False) for n in (1,2)]
         rotas = {i.id: ("", [{"serial_number":"AB92736"}]) for i in (a,b)}

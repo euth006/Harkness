@@ -28,7 +28,7 @@ def driver_do_cadastro(pid, d):
         return d["driver"]
     # Os Logitech HID++ 1.0 só são lidos quando estão pareados a um receptor.
     pareado = pid[:4] == "046d" and 0x1000 <= int(pid[5:], 16) < 0x5000
-    if d["protocolo"] == "hidpp20" or (d["protocolo"] == "hidpp10" and pareado):
+    if d["tipo"] in ("mouse", "teclado") and d["protocolo"] == "hidpp20" or (d["protocolo"] == "hidpp10" and pareado):
         return "logitech"
     nome = familia_do_cadastro(pid, d)
     if nome in marcas.MARCAS and not marcas.MARCAS[nome].conhecido(pid):

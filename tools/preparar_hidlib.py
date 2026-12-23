@@ -33,7 +33,7 @@ ESPECIAIS = {
     "3151:502d": (1, 6, "ATTACK SHARK X68 HE"),
 }
 # Aumente a cada publicação, pois o app só aceita um índice com revisão maior.
-REVISAO = 7
+REVISAO = 8
 # Somente leituras conferidas em um aparelho real.
 LEITURAS = {
     "25a7:fa7e": {"bateria": {

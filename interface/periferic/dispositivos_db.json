@@ -3630,7 +3630,7 @@
   "046d:0a89": {
    "marca": "Logitech",
    "modelo": "Logitech G635",
-   "tipo": "mouse",
+   "tipo": "headset",
    "origem": "libratbag:data/devices/logitech-g635.device",
    "protocolo": "hidpp20",
    "layout": "",
@@ -3678,7 +3678,7 @@
   "046d:0ab5": {
    "marca": "Logitech",
    "modelo": "Logitech G733 Gaming Headset",
-   "tipo": "mouse",
+   "tipo": "headset",
    "origem": "libratbag:data/devices/logitech-g733.device",
    "protocolo": "hidpp20",
    "layout": "",
@@ -3726,7 +3726,7 @@
   "046d:0afe": {
    "marca": "Logitech",
    "modelo": "Logitech G733 Gaming Headset",
-   "tipo": "mouse",
+   "tipo": "headset",
    "origem": "libratbag:data/devices/logitech-g733.device",
    "protocolo": "hidpp20",
    "layout": "",

@@ -89,6 +89,8 @@ for n in sorted(z.namelist()):
     nome = d.get("Name","").strip()
     if not tipo or not nome or "receiver" in nome.lower():
         continue
+    if re.search(r"headset|\bG635\b",nome,re.I):
+        tipo = "headset"  # O libratbag não tem essa categoria e marca os headsets HID++ como mouse.
     if nome.lower().startswith(("sinowealth", "openinput")):
         continue
     marca = {"ASUSTeK":"ASUS", "G5":"Logitech","G9x":"Logitech","MX518":"Logitech",
