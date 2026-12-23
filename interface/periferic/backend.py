@@ -6,12 +6,12 @@ from time import monotonic
 from .sessao import Sessao,caminhos
 from .drivers import bateria
 from .drivers import ficha as leitor, headsets, harknessu, logitech, logitech_g203, x68, familias, marcas, teclado, via
-from . import base, controle, catalogo, conexoes, bateria_windows, informacoes, ligacao
+from . import base, controle, controles, catalogo, conexoes, bateria_windows, informacoes, ligacao, virtuais
 
 from contrato import Conexao, ErroDispositivo, EstadoDispositivo, Evento, InfoDispositivo
 from .drivers import atk, atk_serial, redragon_m719
 from .hid_io import Canal
-from .dispositivos import identificar, classificar
+from .dispositivos import SONY, identificar, classificar
 from .inventario import X68, completar_produto, generico, raw_input
 
 
@@ -161,6 +161,14 @@ class BackendHid:
                 usage_page=1, usage=2 if info.tipo == "mouse" else 6, product_string=pareado.nome)]
             classificar(info, descritores, info.driver not in ("HarknessU","familias"))
             info.familia, info.funcoes = familia, harknessu.funcoes(info.tipo)
+            if info.tipo == "controle":
+                sony = info.vid == 0x054c and info.pid in SONY
+                info.virtual = next(filter(None, (virtuais.barramento(conexoes.caminho(d)) for d in itens)), "")
+                if info.virtual:
+                    modelo = SONY[info.pid] if sony else "Xbox 360" if info.vid_pid == "045e:028e" else ""
+                    info.marca, info.nome = "", f"Controle virtual {modelo}".strip()
+                elif sony:
+                    info.driver, info.suportado = "controles", True
             if uid in conflitos:
                 info.conflitos = ("Driver específico bloqueado por conflito com a categoria HID.",)
                 info.confianca = "baixa"
@@ -493,6 +501,18 @@ class BackendHid:
                         logitech.preencher(hidpp, "mouse", estado, logitech.memoria(self._hid, canal["path"], id, 0))
                 except (OSError, ValueError):
                     estado.avisos.append("Sem resposta no canal HID++ do G502 HERO.")
+            return estado
+        info = self._infos.get(id)
+        if info and info.driver == "controles":
+            estado = EstadoDispositivo(id, conexao=info.conexao)
+            with self._leituras[hash(id) % len(self._leituras)]:
+                if self._fechado:
+                    raise ErroDispositivo("Backend encerrado.")
+                try:
+                    controles.consultar(self._hid, self._rotas[id][1], estado)
+                except (OSError, ValueError) as exc:
+                    estado.online = False
+                    estado.avisos.append(str(exc))
             return estado
         rota = self._universais.get(id)
         if rota:

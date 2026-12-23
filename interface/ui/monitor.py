@@ -114,7 +114,7 @@ class Monitor:
                 return
             anterior = self.j.estados.get(id)
             intervalo = 10 if not e.capacidades else 1.2 if e.online else 2.8
-            if any(i.id == id and i.tipo in ("teclado","mouse","headset")
+            if any(i.id == id and i.tipo in ("teclado","mouse","headset","controle")
                    and i.id.split("-")[0] not in ("25a7:fa7e","373b:11cb") for i in self.j.infos):
                 intervalo = 30 if e.bateria_percent is None else 15
             self.espera[id] = monotonic()+intervalo

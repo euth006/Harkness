@@ -587,11 +587,11 @@ class Janela(QMainWindow):
             return
         if info.tipo == "controle":
             self.abrir_controles()
-            if info.vid==0x054c:
-                for i in range(self.controles.lista.count()):
-                    if self.controles.lista.itemData(i)[1]==info.pid:
-                        self.controles.lista.setCurrentIndex(i)
-                        break
+            for i in range(self.controles.lista.count()):
+                _,pid,path,virtual = self.controles.lista.itemData(i)
+                if (pid,virtual)==(info.pid,info.virtual) if info.vid==0x054c else path is None:
+                    self.controles.lista.setCurrentIndex(i)
+                    break
         elif info.tipo == "microfone":
             self.abrir_microfone(self.entrada_microfone(info))
         elif info.tipo == "teclado":
@@ -884,7 +884,7 @@ class Janela(QMainWindow):
                 uid = bytes(m.id())
                 linhas.append(("mic:"+uid.hex(), m.description(), "microfone", "", m.description(),
                                lambda uid=uid: self.abrir_microfone(uid), None))
-            for nome, indice, _ in slots:
+            for nome, indice, *_ in slots:
                 linhas.append((f"slot:{indice}", nome, "controle", "", nome, lambda n=indice: self.abrir_slot(n), None))
             for s in extras:
                 foto, _ = fotos().carregar(s.id, s.nome, "headset")

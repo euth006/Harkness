@@ -9,6 +9,7 @@ from periferic.controles import Leitor,listar,zona,PS,BOTOES,DIRECOES
 from periferic.remapeamento import CODIGOS
 from .icones import BotaoIcone
 from .inicio import topo
+from .regua import MiniRegua,cor_carga
 from .widgets import Painel,Vazio,rotulo
 from . import tema
 
@@ -75,6 +76,21 @@ class Controles(QWidget):
         v.addWidget(self.vazio)
         self.p = p = Painel("Teste de botões e analógicos")
         v.addWidget(p)
+        self.bateria = p.add(QWidget(objectName="transparente"))
+        h = QHBoxLayout(self.bateria)
+        h.setContentsMargins(0,0,0,0)
+        h.setSpacing(16)
+        h.addWidget(rotulo("Bateria"))
+        self.l_bateria = rotulo("","valor")
+        h.addWidget(self.l_bateria)
+        self.regua = MiniRegua()
+        h.addWidget(self.regua,1)
+        h = QHBoxLayout()
+        p.lay.addLayout(h)
+        self.l_virtual = rotulo("","meta",True)
+        h.addWidget(self.l_virtual,1)
+        self.completo = botao(h,"Ler dados completos",self.completar)
+        self.completo.setToolTip("O controle passa a enviar bateria e touchpad por Bluetooth até ser desligado.")
         self.dados = p.add(rotulo("Aguardando leitura","valor",True))
         from .dualsense import DualSense
         self.dual=p.add(DualSense())
@@ -184,6 +200,10 @@ class Controles(QWidget):
         self.status.setText("Aguardando relatório de entrada compatível…")
         self.dados.clear()
         self.xy.hide()
+        self.completo.hide()
+        self.mostrar_carga(None)
+        self.l_virtual.setText(self.sobre_virtual(item))
+        self.l_virtual.setVisible(bool(self.l_virtual.text()))
         try:
             self.perfis = json.loads(self.j._cfg.value(self.chave,"{}"))
             if not isinstance(self.perfis,dict):
@@ -194,6 +214,30 @@ class Controles(QWidget):
         self.p.show()
         self.timer.setTimerType(Qt.PreciseTimer)
         self.timer.start(15)
+
+    def sobre_virtual(self,item):
+        """Diz qual controle os jogos recebem quando um programa cria um virtual."""
+        if item[3]:
+            return f"Controle virtual criado pelo driver {item[3]}. É este que os jogos recebem. A bateria aparece no controle físico."
+        driver = next((i[3] for i in self.ultima if i[3]),"")
+        return f"O driver {driver} está com um controle virtual ligado. Os jogos podem receber o virtual em vez deste." if driver else ""
+
+    def mostrar_carga(self,carga):
+        texto = str(carga or "")
+        self.bateria.setVisible(bool(texto))
+        if texto:
+            self.l_bateria.setText(texto)
+            self.regua.setVisible(carga.percent is not None)
+            if carga.percent!=self.regua.percent:
+                self.regua.definir(carga.percent,cor_carga(carga.percent))
+
+    def completar(self):
+        self.completo.hide()
+        self.falhas = 0
+        try:
+            self.leitor.completar()
+        except (OSError,ValueError) as exc:
+            self.j.aviso(str(exc),erro=True)
 
     def atualizar_perfis(self,nome=""):
         self.perfil.clear()
@@ -304,8 +348,13 @@ class Controles(QWidget):
                 self.dual.hide()
                 self.xy.hide()
                 self.dados.clear()
+                self.mostrar_carga(None)
+                if self.leitor.basico:
+                    self.status.setText("Este controle está no modo básico do Bluetooth, que não informa bateria nem touchpad.")
+                    self.completo.show()
             return
         self.falhas = 0
+        self.completo.hide()
         bus,carga,botoes,xy,g = leitura
         ds=self.leitor.id in (0x0ce6,0x0df2)
         self.xy.setVisible(not ds)
@@ -317,7 +366,8 @@ class Controles(QWidget):
         self.intensidade.setVisible(usb or self.leitor.hid is None)
         for w in (self.gatilho,self.acionar):
             w.setVisible(self.j.experimentais and usb and self.leitor.id in (0x0ce6,0x0df2))
-        self.status.setText("   ·   ".join(x for x in [self.leitor.nome,bus,carga] if x))
+        self.status.setText("   ·   ".join(x for x in [self.leitor.nome,bus] if x))
+        self.mostrar_carga(carga)
         self.dados.setText(f"Gatilhos   {g[0]} / {g[1]}       Botões   "+(" + ".join(botoes) or "—"))
         z = self.xy.zona = self.z.value()/100
         self.xy.pontos = [zona(*xy[:2],z),zona(*xy[2:],z)]

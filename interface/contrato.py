@@ -54,6 +54,7 @@ class InfoDispositivo:
     funcoes: tuple[str, ...] = ()  # O que o HarknessU faz pelo Windows neste aparelho.
     perfil_id: str = ""
     outros: tuple[str, ...] = ()  # ContainerID das outras conexões do mesmo aparelho.
+    virtual: str = ""  # Driver que criou este controle por programa; vazio quando ele é físico.
     versao_usb: str = ""  # Declarada pelo que está na porta USB, que pode ser só o receptor.
 
     @property
