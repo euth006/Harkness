@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLineEdit, QPushButton, Q
                                QVBoxLayout, QWidget, QMessageBox)
 from periferic.remapeamento import DESTINOS, MOUSE, Motor, validar_mouse
 from periferic.macros import PREFIXO
-from . import tema
+from . import experimental, tema
 from .inicio import topo
 from .macros import Macros
 from .regua import Selo, selo_compatibilidade
@@ -99,7 +99,7 @@ class Mouse(QWidget):
             campo.blockSignals(True)
             campo.clear()
             campo.addItem("Manter função original",None)
-            for acao in (*macros,*DESTINOS):
+            for acao in (*macros,*([experimental.MUDO] if experimental.microfone_virtual else []),*DESTINOS):
                 if acao != "Clique " + nome.lower():
                     campo.addItem(acao,acao)
             campo.setCurrentIndex(max(0,campo.findData(self.regras.get(nome))))
@@ -109,10 +109,16 @@ class Mouse(QWidget):
         self._preencher()
         self.salvar()
 
+    def prontas(self, regras):
+        prontas = self.macros.prontas(regras)
+        if experimental.microfone_virtual and experimental.MUDO in regras.values():
+            prontas[experimental.MUDO] = experimental.microfone_virtual.AcaoMudo(lambda: self.janela.microfone.virtual.alternar_mudo())
+        return prontas
+
     def aproveitar(self, regras):
-        """Uma macro excluída devolve só o botão dela à função original."""
-        return {a:b for a,b in regras.items()
-                if not str(b).startswith(PREFIXO) or str(b)[len(PREFIXO):] in self.macros.macros}
+        """Uma ação que não existe mais devolve só o botão dela à função original."""
+        return {a:b for a,b in regras.items() if (b != experimental.MUDO or experimental.microfone_virtual) and (
+                not str(b).startswith(PREFIXO) or str(b)[len(PREFIXO):] in self.macros.macros)}
 
     def selecionar(self, id):
         invader = bool(id and id.startswith("25a7:fa7e"))
@@ -135,7 +141,7 @@ class Mouse(QWidget):
                     regras = json.loads(self.janela._cfg.value(self.chave,"{}"))
                     if isinstance(regras,dict):
                         regras = self.aproveitar(regras)
-                    validar_mouse(regras,self.macros.prontas(regras) if isinstance(regras,dict) else None)
+                    validar_mouse(regras,self.prontas(regras) if isinstance(regras,dict) else None)
                     self.regras = regras
                 except (ValueError,TypeError):
                     self.janela.aviso("Não foi possível ler o perfil do mouse.",erro=True)
@@ -256,7 +262,7 @@ class Mouse(QWidget):
             return self.parar()
         if self.id and not self.janela.modo_simulado:
             try:
-                self.motor.iniciar(self.regras,mouse=True,macros=self.macros.prontas(self.regras))
+                self.motor.iniciar(self.regras,mouse=True,macros=self.prontas(self.regras))
             except (ValueError,OSError) as exc:
                 self.janela.aviso(str(exc),erro=True)
             self.habilitar()

@@ -12,6 +12,7 @@
   "HeadsetControl": "https://github.com/Sapd/HeadsetControl/tree/daba7f23f2a831d7c12ed0607d55abdec5b1de40/",
   "OpenPeriferic": "interface/periferic/",
   "BatteryHub": "https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/tree/2c90c5c0b35dce82df7c3b0258453d1f63767e13/",
+  "web": "https://",
   "harkness": "https://github.com/euth006/HarknessHIDLib/tree/main/third_party/image_sources/harkness/"
  },
  "dispositivos": {
@@ -453,6 +454,30 @@
    ],
    "atualizado": "2026-12-20"
   },
+  "03f0:048c": {
+   "marca": "HyperX",
+   "modelo": "QuadCast S",
+   "tipo": "microfone",
+   "origem": "web:github.com/lavrovpy/macmic/pull/6",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
   "03f0:050c": {
    "marca": "HP",
    "modelo": "5219 Wireless Keyboard",
@@ -597,6 +622,30 @@
    ],
    "atualizado": "2026-12-20"
   },
+  "03f0:098c": {
+   "marca": "HyperX",
+   "modelo": "DuoCast",
+   "tipo": "microfone",
+   "origem": "web:github.com/lavrovpy/macmic/pull/6",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
   "03f0:098d": {
    "marca": "HyperX",
    "modelo": "Cloud Alpha Wireless",
@@ -621,6 +670,30 @@
    ],
    "atualizado": "2026-12-20"
   },
+  "03f0:0b8b": {
+   "marca": "HyperX",
+   "modelo": "SoloCast",
+   "tipo": "microfone",
+   "origem": "web:github.com/alsa-project/alsa-ucm-conf/blob/master/ucm2/USB-Audio/USB-Audio.conf",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
   "03f0:0d4a": {
    "marca": "HP",
    "modelo": "SK-2025 Keyboard",
@@ -644,6 +717,30 @@
     "BLE"
    ],
    "atualizado": "2026-12-20"
+  },
+  "03f0:0f8b": {
+   "marca": "HyperX",
+   "modelo": "QuadCast S",
+   "tipo": "microfone",
+   "origem": "web:github.com/lavrovpy/macmic/pull/6",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
   },
   "03f0:1024": {
    "marca": "HP",
@@ -12384,6 +12481,30 @@
    ],
    "atualizado": "2026-12-21"
   },
+  "0909:001c": {
+   "marca": "Audio-Technica",
+   "modelo": "AT2020USB+",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
   "0951:16c4": {
    "marca": "Kingston",
    "modelo": "Hyperx Cloud Flight wireless headset",
@@ -12407,6 +12528,54 @@
     "BLE"
    ],
    "atualizado": "2026-12-20"
+  },
+  "0951:16df": {
+   "marca": "HyperX",
+   "modelo": "QuadCast",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "0951:171f": {
+   "marca": "HyperX",
+   "modelo": "QuadCast S",
+   "tipo": "microfone",
+   "origem": "web:github.com/Ors1mer/QuadcastRGB",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
   },
   "0b05:1816": {
    "marca": "ASUS",
@@ -13113,6 +13282,54 @@
     "BLE"
    ],
    "atualizado": "2026-12-20"
+  },
+  "0c60:000b": {
+   "marca": "Apogee",
+   "modelo": "MiC",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "0d8c:0005": {
+   "marca": "Blue",
+   "modelo": "Snowball",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
   },
   "1038:1260": {
    "marca": "SteelSeries",
@@ -13841,6 +14058,54 @@
     "BLE"
    ],
    "atualizado": "2026-12-20"
+  },
+  "14ed:1000": {
+   "marca": "Shure",
+   "modelo": "MV5",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "14ed:1002": {
+   "marca": "Shure",
+   "modelo": "MV51",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
   },
   "1532:0013": {
    "marca": "Razer",
@@ -19140,6 +19405,30 @@
    ],
    "atualizado": "2026-12-20"
   },
+  "1532:0511": {
+   "marca": "Razer",
+   "modelo": "Seiren X",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
   "1532:0520": {
    "marca": "Razer",
    "modelo": "Razer Kraken Tournament Edition",
@@ -19206,6 +19495,30 @@
    ],
    "atualizado": "2026-12-20"
   },
+  "1532:056f": {
+   "marca": "Razer",
+   "modelo": "Seiren V3 Chroma",
+   "tipo": "microfone",
+   "origem": "web:github.com/openrazer/openrazer/issues/2640",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
   "1532:0a24": {
    "marca": "Razer",
    "modelo": "Razer BlackWidow V3 Tenkeyless",
@@ -19249,6 +19562,366 @@
     "BLE"
    ],
    "atualizado": "2026-12-20"
+  },
+  "17a0:0001": {
+   "marca": "Samson",
+   "modelo": "C01U",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "17a0:0002": {
+   "marca": "Samson",
+   "modelo": "Q1U",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "17a0:0100": {
+   "marca": "Samson",
+   "modelo": "C03U",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "17a0:0101": {
+   "marca": "Samson",
+   "modelo": "UB1",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "17a0:0120": {
+   "marca": "Samson",
+   "modelo": "Meteorite",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "17a0:0130": {
+   "marca": "Samson",
+   "modelo": "Go Mic Direct",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "17a0:0240": {
+   "marca": "Samson",
+   "modelo": "Go Mic Connect",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "17a0:0241": {
+   "marca": "Samson",
+   "modelo": "G-Track Pro",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "17a0:0301": {
+   "marca": "Samson",
+   "modelo": "Q2U",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "17a0:0302": {
+   "marca": "Samson",
+   "modelo": "Go Mic",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "17a0:0303": {
+   "marca": "Samson",
+   "modelo": "C01U Pro",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "17a0:0304": {
+   "marca": "Samson",
+   "modelo": "Q2U",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "17a0:0305": {
+   "marca": "Samson",
+   "modelo": "Go Mic",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "17a0:0310": {
+   "marca": "Samson",
+   "modelo": "Meteor",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "17a0:0311": {
+   "marca": "Samson",
+   "modelo": "Satellite",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
   },
   "17ef:6007": {
    "marca": "Lenovo",
@@ -19543,6 +20216,54 @@
     "BLE"
    ],
    "atualizado": "2026-12-20"
+  },
+  "19f7:0001": {
+   "marca": "RODE",
+   "modelo": "Podcaster",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "19f7:0035": {
+   "marca": "RODE",
+   "modelo": "NT-USB+",
+   "tipo": "microfone",
+   "origem": "web:lkml.iu.edu/hypermail/linux/kernel/2401.3/00800.html",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
   },
   "1b1c:1b02": {
    "marca": "Corsair",
@@ -22656,6 +23377,30 @@
    ],
    "atualizado": "2026-12-20"
   },
+  "3142:00a8": {
+   "marca": "FIFINE",
+   "modelo": "AmpliGame A8",
+   "tipo": "microfone",
+   "origem": "web:linux-hardware.org/?id=usb%3A3142-00a8",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
   "3142:00c3": {
    "marca": "FIFINE",
    "modelo": "HT6",
@@ -22679,6 +23424,66 @@
     "HID"
    ],
    "atualizado": "2026-12-20"
+  },
+  "3142:a008": {
+   "marca": "FIFINE",
+   "modelo": "AmpliGame AM8",
+   "tipo": "microfone",
+   "origem": "web:goughlui.com/2024/08/12/review-fifine-ampligame-am8-rgb-usb-xlr-dynamic-mic/",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": {
+    "arquivo": "harkness-fifine-am8.svg",
+    "origem": "harkness:harkness-fifine-am8.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "666a742f2c17036983b75766e094debe5e75d3d4d5b886b726b5fde413f78129",
+    "autor": "Harkness"
+   },
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
+  "3142:a010": {
+   "marca": "FIFINE",
+   "modelo": "AmpliGame AM8",
+   "tipo": "microfone",
+   "origem": "web:github.com/Austrum-lab/fifine-am8",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": {
+    "arquivo": "harkness-fifine-am8.svg",
+    "origem": "harkness:harkness-fifine-am8.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "666a742f2c17036983b75766e094debe5e75d3d4d5b886b726b5fde413f78129",
+    "autor": "Harkness"
+   },
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
   },
   "3151:502d": {
    "marca": "Attack Shark",
@@ -28110,6 +28915,30 @@
    ],
    "atualizado": "2026-12-20"
   },
+  "a014:b014": {
+   "marca": "Insignia",
+   "modelo": "NS-PAUM50",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
+  },
   "a06b:0004": {
    "marca": "Wuque Studio",
    "modelo": "mammoth75x",
@@ -28169,6 +28998,30 @@
     "BLE"
    ],
    "atualizado": "2026-12-20"
+  },
+  "b58e:9e84": {
+   "marca": "Blue",
+   "modelo": "Yeti",
+   "tipo": "microfone",
+   "origem": "usbids:usb.ids",
+   "protocolo": "HID",
+   "layout": "",
+   "matriz": null,
+   "imagem": null,
+   "conexoes": [
+    "usb"
+   ],
+   "hardware": [],
+   "firmware": [],
+   "driver": "HarknessU",
+   "nivel": "generica",
+   "recursos": [],
+   "bateria": [
+    "Windows",
+    "HID",
+    "BLE"
+   ],
+   "atualizado": "2026-12-23"
   },
   "f2e7:1226": {
    "marca": "Feker",

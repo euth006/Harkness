@@ -669,6 +669,8 @@ class Janela(QMainWindow):
         if sys.platform == "win32" and hasattr(self, "mudanca_usb"):
             from ctypes.wintypes import MSG
             msg = MSG.from_address(int(mensagem))
+            if msg.message == 0x312 and self.microfone.virtual:  # WM_HOTKEY
+                self.microfone.virtual.tecla_apertada(msg.wParam)
             if msg.message == movimento.WM_SETTINGCHANGE:
                 movimento.reler_windows()
             if msg.message == 0x219 and msg.wParam in (7,0x8000,0x8004):
@@ -840,6 +842,7 @@ class Janela(QMainWindow):
                 self.pagina_disp.info = next(i for i in self.infos if i.id == estado.id)
                 self.pagina_disp.atualizar(estado)
         self.monitor_bandeja.atualizar()
+        self.microfone.mostrar_aparelho()
 
         if not self.modo_simulado:
             self._alertas()
@@ -1062,7 +1065,7 @@ class Janela(QMainWindow):
         self.monitor_bandeja.parar()
         self.bandeja.hide()
         self.atualizador.parar()
-        self.microfone.parar()
+        self.microfone.encerrar()
         self.controles.revisao.stop()
         self.controles.parar()
         self.mapeamentos.mouse.parar()

@@ -6,7 +6,7 @@ from time import monotonic
 from .sessao import Sessao,caminhos
 from .drivers import bateria
 from .drivers import ficha as leitor, headsets, harknessu, logitech, logitech_g203, x68, familias, marcas, teclado, via
-from . import base, controle, controles, catalogo, conexoes, bateria_windows, informacoes, ligacao, virtuais
+from . import base, controle, controles, catalogo, conexoes, bateria_windows, informacoes, ligacao, microfones, virtuais
 
 from contrato import Conexao, ErroDispositivo, EstadoDispositivo, Evento, InfoDispositivo
 from .drivers import atk, atk_serial, redragon_m719
@@ -216,6 +216,8 @@ class BackendHid:
         if acpi:
             from .inventario import teclado_acpi
             conhecidos.append(teclado_acpi())
+        if self.inventario_windows:
+            conhecidos.extend(microfones.do_windows(conhecidos))
         return conhecidos
 
     def _abrir_receptores(self, rotas):

@@ -164,6 +164,33 @@ for pid,marca,nome,cabo in [
               "AJ200P" if marca=="Ajazz" else "Compx",transporte=["usb" if cabo else "2.4ghz"])
     candidatos[pid][-1].update(driver="familias",nivel="experimental",recursos=["bateria"],
                               bateria=["HID"],atualizado="2026-12-21")
+# O usb.ids lista estes códigos com nomes longos ou só com o código da peça.
+for pid,marca,nome in [
+    ("0909:001c","Audio-Technica","AT2020USB+"),("0951:16df","HyperX","QuadCast"),("0c60:000b","Apogee","MiC"),
+    ("0d8c:0005","Blue","Snowball"),("b58e:9e84","Blue","Yeti"),("14ed:1000","Shure","MV5"),("14ed:1002","Shure","MV51"),
+    ("1532:0511","Razer","Seiren X"),("17a0:0001","Samson","C01U"),("17a0:0002","Samson","Q1U"),
+    ("17a0:0100","Samson","C03U"),("17a0:0101","Samson","UB1"),("17a0:0120","Samson","Meteorite"),
+    ("17a0:0130","Samson","Go Mic Direct"),("17a0:0240","Samson","Go Mic Connect"),("17a0:0241","Samson","G-Track Pro"),
+    ("17a0:0301","Samson","Q2U"),("17a0:0302","Samson","Go Mic"),("17a0:0303","Samson","C01U Pro"),
+    ("17a0:0304","Samson","Q2U"),("17a0:0305","Samson","Go Mic"),("17a0:0310","Samson","Meteor"),
+    ("17a0:0311","Samson","Satellite"),("19f7:0001","RODE","Podcaster"),("a014:b014","Insignia","NS-PAUM50")]:
+    adicionar(pid,marca,nome,"microfone","usbids:usb.ids",transporte=["usb"])
+    candidatos[pid][-1]["atualizado"]="2026-12-23"
+# Códigos que ainda não estão no usb.ids, cada um com a página que o informa.
+fontes["web"]="https://"
+for pid,marca,nome,pagina in [
+    ("3142:a008","FIFINE","AmpliGame AM8","goughlui.com/2024/08/12/review-fifine-ampligame-am8-rgb-usb-xlr-dynamic-mic/"),
+    ("3142:a010","FIFINE","AmpliGame AM8","github.com/Austrum-lab/fifine-am8"),
+    ("3142:00a8","FIFINE","AmpliGame A8","linux-hardware.org/?id=usb%3A3142-00a8"),
+    ("0951:171f","HyperX","QuadCast S","github.com/Ors1mer/QuadcastRGB"),
+    ("03f0:0f8b","HyperX","QuadCast S","github.com/lavrovpy/macmic/pull/6"),
+    ("03f0:048c","HyperX","QuadCast S","github.com/lavrovpy/macmic/pull/6"),
+    ("03f0:098c","HyperX","DuoCast","github.com/lavrovpy/macmic/pull/6"),
+    ("03f0:0b8b","HyperX","SoloCast","github.com/alsa-project/alsa-ucm-conf/blob/master/ucm2/USB-Audio/USB-Audio.conf"),
+    ("1532:056f","Razer","Seiren V3 Chroma","github.com/openrazer/openrazer/issues/2640"),
+    ("19f7:0035","RODE","NT-USB+","lkml.iu.edu/hypermail/linux/kernel/2401.3/00800.html")]:
+    adicionar(pid,marca,nome,"microfone","web:"+pagina,transporte=["usb"])
+    candidatos[pid][-1]["atualizado"]="2026-12-23"
 z = arquivos["usbids"]
 fabricantes = {"0300":"Ajazz","045e":"Microsoft","054c":"Sony","05ac":"Apple","0951":"Kingston",
     "0b05":"ASUS","0db0":"MSI","1462":"MSI","1377":"Sennheiser","24ae":"Rapoo","2dc8":"8BitDo",

@@ -6,6 +6,10 @@ import os
 import signal
 import sys
 
+if __name__ == "__main__" and "--motor-voz" in sys.argv:
+    from periferic.voz_processo import principal
+    sys.exit(principal(sys.argv[sys.argv.index("--motor-voz")+1]))
+
 if __name__ == "__main__" and sys.platform == "win32" and "--simulado" not in sys.argv:
     from elevacao import solicitar
     if solicitar(__file__):

@@ -219,8 +219,8 @@ class Razer(unittest.TestCase):
     def test_todos_os_razer_da_base(self):
         lidos = 0
         for pid, d in self.db.items():
-            if not pid.startswith("1532:"):
-                continue
+            if not pid.startswith("1532:") or d["tipo"] == "microfone":
+                continue  # O OpenRazer não atende os microfones, que ficam com o HarknessU.
             with self.subTest(pid=pid, modelo=d["modelo"]):
                 hid, b, i = self.abrir(pid)
                 esperado = "HarknessU" if pid in SEM_CONSULTA else "razer"

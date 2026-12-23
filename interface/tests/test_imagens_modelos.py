@@ -69,7 +69,7 @@ class ImagensDosModelos(unittest.TestCase):
                 self.assertEqual(recorte, pid == "25a7:fa7e")
 
     def test_desenhos_proprios_sao_brancos_e_diferentes(self):
-        self.assertEqual(len(set(desenhos.MODELOS.values())), 75)
+        self.assertEqual(len(set(desenhos.MODELOS.values())), 76)
         vistos = {}
         for pid, nome in desenhos.MODELOS.items():
             with self.subTest(pid=pid, desenho=nome):

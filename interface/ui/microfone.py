@@ -1,8 +1,14 @@
 """Monitor local opcional. O microfone só é aberto por ação explícita."""
 import json
+from base64 import b64decode
 from PySide6.QtCore import Qt,QTimer
 from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QComboBox,QSlider,QCheckBox,QPushButton,QProgressBar
-from periferic.voz import PRESETS,Voz
+from contrato import NOME_CONEXAO
+from periferic.microfones import VIRTUAL
+from periferic.voz import PRESETS
+from . import experimental
+from .motor_voz import MotorVoz
+from .produto import Produto
 from .widgets import Painel,rotulo
 
 
@@ -10,11 +16,33 @@ class Microfone(QWidget):
     def __init__(self,j):
         super().__init__()
         self.j = j
-        self.fonte = self.saida = None
-        self.timer = QTimer(self)
-        self.timer.timeout.connect(self.ler)
+        self.testando = False
+        self.motor = MotorVoz(self)
+        self.motor.teste.connect(self.atualizar_teste)
+        self.motor.caiu.connect(lambda: self.testando and self.parar("O teste foi interrompido. Inicie de novo."))
         v = QVBoxLayout(self)
         v.setContentsMargins(0,0,0,0)
+        self.aparelho = Painel()
+        linha = QHBoxLayout()
+        linha.setSpacing(24)
+        self.aparelho.lay.addLayout(linha)
+        self.lugar_arte = QVBoxLayout()
+        linha.addLayout(self.lugar_arte)
+        self.arte = None
+        textos = QVBoxLayout()
+        linha.addLayout(textos,1)
+        textos.addStretch()
+        self.nome_aparelho = rotulo("","tituloPainel",True)
+        self.dados_aparelho = rotulo("","meta",True)
+        textos.addWidget(self.nome_aparelho)
+        textos.addWidget(self.dados_aparelho)
+        textos.addStretch()
+        self.aparelho.hide()
+        v.addWidget(self.aparelho)
+        self.virtual = None
+        if experimental.microfone_virtual:
+            self.virtual = experimental.microfone_virtual.MicrofoneVirtual(j,self.motor)
+            v.addWidget(self.virtual)
         p = Painel("Entrada e monitoramento")
         p.add(rotulo("Teste local. O áudio não é salvo nem enviado a outros aplicativos.",wrap=True))
         v.addWidget(p)
@@ -29,7 +57,7 @@ class Microfone(QWidget):
             from PySide6.QtMultimedia import QMediaDevices
             self.dispositivos = QMediaDevices(self)
             self.dispositivos.audioInputsChanged.connect(self.listar_entradas)
-        self.entrada.currentIndexChanged.connect(lambda *_:self.nivel_windows())
+        self.entrada.currentIndexChanged.connect(lambda *_:(self.nivel_windows(),self.mostrar_aparelho()))
         self.entrada_real=p.add(QSlider(Qt.Horizontal))
         self.entrada_real.setRange(0,100)
         self.entrada_real.setToolTip("Sensibilidade da entrada no Windows. Afeta os programas que usam este microfone.")
@@ -38,6 +66,13 @@ class Microfone(QWidget):
         self.mudo.setToolTip("Desativa ou reativa a entrada selecionada para todos os programas.")
         self.mudo.clicked.connect(lambda v:self.nivel_windows(mudo=v))
         self.ouvir = p.add(QCheckBox("Ouvir na saída padrão · use fones de ouvido para evitar retorno"))
+        self.ouvir.setToolTip("Reproduz a sua voz nos fones durante o teste.")
+        self.rapido = p.add(QCheckBox("Atraso mínimo · os outros programas ficam sem som e sem microfone durante o teste"))
+        self.rapido.setToolTip("Usa o microfone e os fones direto, sem passar pelo misturador do Windows. Desmarque para ouvir junto com jogos e chamadas.")
+        self.rapido.setChecked(j._cfg.value("audio/atraso_minimo","1") == "1")
+        self.rapido.toggled.connect(lambda v:(j._cfg.setValue("audio/atraso_minimo","1" if v else "0"),self.enviar()))
+        self.ouvir.toggled.connect(lambda v:(self.rapido.setEnabled(v),self.enviar()))
+        self.rapido.setEnabled(False)
         def controle(titulo,padrao,dica):
             label=p.add(rotulo(""))
             slider=p.add(QSlider(Qt.Horizontal))
@@ -48,13 +83,14 @@ class Microfone(QWidget):
             return slider
         self.ganho=controle("Nível de entrada do teste",100,"Ajusta o nível captado pelo teste.")
         self.volume=controle("Volume do retorno local",15,"Ajusta o volume da sua voz nos fones durante o teste.")
-        self.ganho.valueChanged.connect(lambda v:self.fonte and self.fonte.setVolume(v/100))
-        self.volume.valueChanged.connect(lambda v:self.saida and self.saida.setVolume(v/100))
+        for item in (self.ganho,self.volume):
+            item.valueChanged.connect(self.enviar)
         self.nivel = p.add(QProgressBar())
         self.nivel.setRange(0,32768)
         self.nivel.setTextVisible(False)
         self.nivel.setFixedHeight(8)
         self.status = p.add(rotulo("Microfone desligado",wrap=True))
+        self.status.setToolTip("O atraso é medido no computador, da captura até a saída. Fones sem fio somam o atraso do próprio rádio.")
         linha = QHBoxLayout()
         p.lay.addLayout(linha)
         self.botao = QPushButton("Iniciar teste",objectName="primario")
@@ -105,7 +141,9 @@ class Microfone(QWidget):
             slider.valueChanged.connect(lambda x,t=valor,u=unidade:t.setText(str(x)+u))
             valor.setText(str(slider.value())+unidade)
             self.controles.append(slider)
+            slider.valueChanged.connect(self.enviar)
         self.auto = fx.add(QCheckBox("Ganho automático"))
+        self.auto.toggled.connect(self.enviar)
         salvar = QPushButton("Salvar neste perfil",objectName="btn")
         fx.lay.addWidget(salvar,0,Qt.AlignLeft)
         salvar.clicked.connect(self.salvar)
@@ -113,6 +151,31 @@ class Microfone(QWidget):
         self.perfil.currentTextChanged.connect(self.carregar)
         self.carregar()
         v.addStretch()
+
+    def mostrar_aparelho(self,uid=None):
+        """Desenho e nome do microfone escolhido, enquanto ele está conectado."""
+        mic = self.entrada.currentData()
+        uid = uid or (bytes(mic.id()) if mic else None)
+        info = next((i for i in getattr(self.j,"infos",()) if uid and i.tipo=="microfone"
+                     and self.j.entrada_microfone(i)==uid),None)
+        self.aparelho.setVisible(info is not None)
+        nome = f"{info.marca} {info.nome}".strip() if info else ""
+        if not info or self.arte and (self.arte.id,self.arte.nome)==(info.id,nome):
+            return
+        if self.arte:
+            self.arte.deleteLater()
+        self.arte = Produto(info.id,tipo="microfone",nome=nome,maximo=190)
+        self.arte.setFixedSize(150,210)
+        self.lugar_arte.addWidget(self.arte)
+        self.nome_aparelho.setText(nome)
+        self.dados_aparelho.setText(f"Conectado   ·   {NOME_CONEXAO[info.conexao]}   ·   {info.vid_pid.upper()}")
+
+    def encerrar(self):
+        """Na saída do aplicativo: retira o microfone virtual do Windows."""
+        self.parar()
+        if self.virtual and self.virtual.chave.ligado:
+            self.virtual.desligar()
+        self.motor.fechar()
 
     def nivel_windows(self,nivel=None,mudo=None):
         from periferic.audio import volume
@@ -158,23 +221,29 @@ class Microfone(QWidget):
     def listar_entradas(self):
         if self.j.modo_simulado:
             return
-        self.entradas = list(self.dispositivos.audioInputs())
         from periferic.audio import listar
         try:
             self.fisicas = listar(1)
         except OSError:
             self.fisicas = []
-        if self.fonte and self.entrada.currentData() not in self.entradas:
+        if self.virtual:
+            self.virtual.mostrar_entradas(self.fisicas)
+        # O Harkness Microphone é uma saída da voz: captar dele criaria um eco sem fim.
+        virtuais = {m.id.encode() for m in self.fisicas if m.usb == VIRTUAL}
+        self.fisicas = [m for m in self.fisicas if m.usb != VIRTUAL]
+        self.entradas = [m for m in self.dispositivos.audioInputs() if bytes(m.id()) not in virtuais]
+        if self.testando and self.entrada.currentData() not in self.entradas:
             self.parar("Microfone desconectado.")
-        if not self.fonte:
+        if not self.testando:
             self.preencher()
         self.j._refazer_lateral()
+        self.j._som_mudou()  # Muitos microfones só aparecem aqui, sem aviso HID.
 
     def showEvent(self,e):
         self.preencher()
 
     def preencher(self):
-        if self.fonte:
+        if self.testando:
             return
         self.entrada.clear()
         for mic in self.entradas:
@@ -194,25 +263,28 @@ class Microfone(QWidget):
         self.parar()
 
     def gravar_teste(self):
-        if self.fonte or self.j.modo_simulado:
+        if self.testando or self.j.modo_simulado:
             return
+        self.amostra.clear()
+        self.gravando=True
         self.alternar()
-        if self.fonte:
-            self.amostra.clear()
-            self.gravando=True
-            self.status.setText("Gravando por até 5 segundos…")
-            self.fim_gravacao.start()
+        if self.testando:
+            self.status.setText("Abrindo o microfone para gravar…")
 
     def ouvir_teste(self):
-        from PySide6.QtMultimedia import QAudioSink,QMediaDevices
+        from PySide6.QtMultimedia import QAudioFormat,QAudioSink,QMediaDevices
         from PySide6.QtCore import QBuffer,QIODevice
         saida=QMediaDevices.defaultAudioOutput()
-        if not saida.isFormatSupported(self.formato_teste):
+        formato=QAudioFormat()  # O motor sempre entrega neste formato.
+        formato.setSampleFormat(QAudioFormat.Int16)
+        formato.setChannelCount(1)
+        formato.setSampleRate(48000)
+        if not saida.isFormatSupported(formato):
             return self.status.setText("A saída padrão não suporta o formato desta amostra.")
         if self.reproducao:
             self.reproducao.stop()
             self.reproducao.deleteLater()
-        self.reproducao=QAudioSink(saida,self.formato_teste,self)
+        self.reproducao=QAudioSink(saida,formato,self)
         self.memoria=QBuffer(self.reproducao)
         self.memoria.setData(bytes(self.amostra))
         self.memoria.open(QIODevice.ReadOnly)
@@ -220,85 +292,57 @@ class Microfone(QWidget):
         self.reproducao.start(self.memoria)
 
     def alternar(self):
-        if self.fonte:
+        if self.testando:
             return self.parar()
         if self.j.modo_simulado or not self.entrada.currentData():
-            return
-        from PySide6.QtMultimedia import QAudioFormat,QAudioSource,QAudioSink,QMediaDevices
-        mic = self.entrada.currentData()
-        saida = QMediaDevices.defaultAudioOutput()
-        formato = QAudioFormat()
-        formato.setSampleFormat(QAudioFormat.Int16)
-        for canais,taxa in [(c,t) for c in (1,2) for t in (48000,44100,16000)]:
-            formato.setChannelCount(canais)
-            formato.setSampleRate(taxa)
-            if mic.isFormatSupported(formato) and (not self.ouvir.isChecked() or saida.isFormatSupported(formato)):
-                break
-        else:
-            self.status.setText("Formato de áudio de 16 bits indisponível. Tente sem monitoramento.")
+            self.gravando = False
             return
         if self.reproducao:
             self.reproducao.stop()
-        self.formato_atual=formato
-        self.canais = canais
-        self.fx = Voz(taxa)
-        self.fonte = QAudioSource(mic,formato,self)
-        self.fonte.setVolume(self.ganho.value()/100)
-        self.leitura = self.fonte.start()
-        if not self.leitura:
-            return self.parar("Não foi possível abrir o microfone. Confira as permissões do Windows.")
-        if self.ouvir.isChecked():
-            self.saida = QAudioSink(saida,formato,self)
-            self.saida.setVolume(self.volume.value()/100)
-            self.escrita = self.saida.start()
-            if not self.escrita:
-                return self.parar("Saída de áudio indisponível.")
+        self.testando = True
+        self.enviar()
         self.gravar.setEnabled(False)
         self.reproduzir.setEnabled(False)
         self.entrada.setEnabled(False)
-        self.ouvir.setEnabled(False)
         self.botao.setText("Parar teste")
         self.botao.setToolTip("")
-        self.status.setText(f"Microfone ativo   ·   {taxa} Hz   ·   Processamento local")
-        self.timer.start(15)
+        self.status.setText("Abrindo o microfone…")
 
-    def ler(self):
-        if self.fonte.error().value or (self.saida and self.saida.error().value not in (0,3)):
-            return self.parar("Fluxo interrompido. Confira os dispositivos de áudio.")
-        quadro = 2*self.canais
-        n = min(8192,self.fonte.bytesAvailable())//quadro*quadro
-        if n:
-            dados = bytes(self.leitura.read(n))
-            dados = dados[:len(dados)//quadro*quadro]
-            if self.canais == 2:
-                from array import array
-                amostras = array("h", dados)
-                dados = array("h", ((a+b)//2 for a,b in zip(amostras[::2],amostras[1::2]))).tobytes()
-            pcm,pico = self.fx.processar(dados,self.ajustes())
-            self.nivel.setValue(pico)
-            if self.saida or self.gravando:
-                if self.canais == 2:
-                    pcm = array("h", (v for x in array("h",pcm) for v in (x,x))).tobytes()
-                if self.gravando:
-                    self.formato_teste=self.formato_atual
-                    self.amostra.extend(pcm)
-                if self.saida:
-                    self.escrita.write(pcm)
+    def enviar(self,*_):
+        """Manda ao motor de áudio o que está na tela. Só o microfone escolhido é aberto."""
+        if not self.testando:
+            return
+        self.motor.definir(teste={
+            "entrada":bytes(self.entrada.currentData().id()).decode(),"reserva":"",
+            "saida":"" if self.ouvir.isChecked() else None,"exclusivo":self.rapido.isChecked(),
+            "volume":self.volume.value()/100,"ganho":self.ganho.value()/100,"ajustes":self.ajustes(),"gravar":self.gravando})
+
+    def atualizar_teste(self,dados):
+        if not self.testando:
+            return
+        if "erro" in dados:
+            return self.parar(dados["erro"])
+        self.nivel.setValue(dados.get("pico",0))
+        if self.gravando and "pcm" in dados:
+            self.amostra.extend(b64decode(dados["pcm"]))
+            if not self.fim_gravacao.isActive():
+                self.fim_gravacao.start()
+        partes = ["Gravando por até 5 segundos" if self.gravando else "Microfone ativo"]
+        if "atraso" in dados:
+            partes.append(f"Atraso de {dados['atraso']:.0f} ms")
+            if self.rapido.isChecked() and not dados["exclusivo"]:
+                partes.append("Este aparelho não aceitou o atraso mínimo")
+        self.status.setText("   ·   ".join(partes))
 
     def parar(self,msg="Microfone desligado"):
-        self.timer.stop()
         self.fim_gravacao.stop()
         self.gravando=False
         self.gravar.setEnabled(self.entrada.count()>0 and not self.j.modo_simulado)
         self.reproduzir.setEnabled(bool(self.amostra))
-        for item in (self.fonte,self.saida):
-            if item:
-                item.stop()
-                item.deleteLater()
-        self.fonte = self.saida = None
+        self.testando = False
+        self.motor.definir(teste=None)
         self.nivel.setValue(0)
         self.entrada.setEnabled(True)
-        self.ouvir.setEnabled(True)
         self.botao.setText("Iniciar teste")
         self.botao.setToolTip("Inicia a captura local para testar a voz e o retorno. O áudio não é salvo.")
         self.status.setText(msg)

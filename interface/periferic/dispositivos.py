@@ -8,12 +8,14 @@ MARCAS = {0x046d:"Logitech",0x1532:"Razer",0x1038:"SteelSeries",0x1b1c:"Corsair"
           0x054c:"Sony",0x045e:"Microsoft",0x0b05:"ASUS",0x03f0:"HP",0x413c:"Dell",
           0x17ef:"Lenovo",0x0951:"Kingston",0x04d9:"Holtek",0x2516:"Cooler Master",
           0x0300:"Ajazz",0x1377:"Sennheiser",0x24ae:"Rapoo",0x2dc8:"8BitDo",0x1462:"MSI",
-          0x3434:"Keychron",0x1e7d:"ROCCAT",0x31e3:"Glorious"}
+          0x3434:"Keychron",0x1e7d:"ROCCAT",0x31e3:"Glorious",0x3142:"FIFINE",0x14ed:"Shure",
+          0x17a0:"Samson",0x19f7:"RODE",0xb58e:"Blue",0x0909:"Audio-Technica"}
 
 # Fabricantes que usam o próprio VID: o VID/PID já define o produto. Os demais VIDs são de
 # chips vendidos a várias marcas ou não têm registro, então dependem do nome ou do canal.
 PROPRIAS = frozenset({0x046d,0x1532,0x1038,0x1b1c,0x054c,0x045e,0x0b05,0x03f0,0x413c,0x17ef,0x05ac,
-                      0x0951,0x2516,0x1395,0x24ae,0x2dc8,0x3434,0x1e7d})
+                      0x0951,0x2516,0x1395,0x24ae,0x2dc8,0x3434,0x1e7d,
+                      0x3142,0x14ed,0x17a0,0x19f7,0xb58e,0x0909})
 
 # Famílias com interfaces auxiliares de mouse ou teclado. A marca e o nome
 # precisam concordar. Esta classificação nunca habilita escrita no dispositivo.
@@ -109,7 +111,8 @@ def classificar(info, itens, dedicado=False):
     if not certo and not (uso and uso in usos):
         return
     info.tipo = d["tipo"]
-    if exato or not especificos:
+    # Vários microfones se apresentam só como "Microphone" ou com o nome do chip de som.
+    if exato or not especificos or certo and d["tipo"] == "microfone":
         info.nome = d["modelo"]
     info.marca = "" if info.nome.casefold().startswith(d["marca"].casefold()) else d["marca"]
     info.confianca = "alta" if exato else "média"

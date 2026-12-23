@@ -2,6 +2,7 @@
 from contextlib import contextmanager, ExitStack
 import ctypes as c
 from dataclasses import dataclass
+import re
 import sys
 from uuid import UUID
 
@@ -88,10 +89,10 @@ class Saida:
     padrao: bool
     container_id: str = ""
     barramento: str = ""
+    usb: str = ""  # VID:PID do aparelho que fornece este som; vazio fora do USB.
 
 
 def associar(info, dispositivos, saidas):
-    import re
     from .conexoes import normalizar_container
 
     chave = normalizar_container(info.container_id)
@@ -111,6 +112,21 @@ def associar(info, dispositivos, saidas):
     candidatas = [s.id for s in saidas if s.headset and not (chave and normalizar_container(s.container_id))
                   and f" {modelo} " in f" {palavras(s.nome)} "]
     return candidatas[0] if len(candidatas) == 1 else None
+
+
+def codigo_usb(instancia):
+    m = re.match(r"USB\\VID_([0-9A-F]{4})&PID_([0-9A-F]{4})", instancia, re.I)
+    return f"{m[1]}:{m[2]}".lower() if m else ""
+
+
+def origem_usb(uid):
+    """Código do aparelho USB por trás da entrada ou saída, sem abrir o som."""
+    cm = c.windll.cfgmgr32
+    dev, pai, texto = U(), U(), c.create_unicode_buffer(512)
+    if (cm.CM_Locate_DevNodeW(c.byref(dev), "SWD\\MMDEVAPI\\" + uid, 0) or cm.CM_Get_Parent(c.byref(pai), dev, 0)
+            or cm.CM_Get_Device_IDW(pai, texto, len(texto), 0)):
+        return ""
+    return codigo_usb(texto.value)
 
 
 def listar(fluxo=0):
@@ -138,7 +154,8 @@ def listar(fluxo=0):
                     container = None
                 saidas.append(Saida(uid, nome, not virtual and (fone or "atk n9 pro" in nome.casefold()),
                                     uid == padrao, container or "",
-                                    propriedade(store, "a45c254e-df1c-4efd-8020-67d146a850e0", 24) or ""))
+                                    propriedade(store, "a45c254e-df1c-4efd-8020-67d146a850e0", 24) or "",
+                                    origem_usb(uid)))
             except OSError:
                 continue
         return sorted(saidas, key=lambda item: not item.padrao)

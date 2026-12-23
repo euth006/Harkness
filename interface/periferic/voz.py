@@ -1,5 +1,6 @@
 """Processamento de PCM mono de 16 bits em blocos, sem armazenamento de áudio."""
 from array import array
+from collections import deque
 from math import exp,pi,sqrt
 
 PRESETS = {"Discord":(-48,-16,3,-2,2,True),"Streaming":(-52,-15,3,1,2,False),"Comunicação":(-46,-17,3,-2,2,True),"Jogos":(-39,-16,4,-3,3,True),
@@ -11,6 +12,7 @@ class Voz:
         self.taxa = taxa
         self.grave = self.medio = 0.
         self.ganho = self.auto = 1.
+        self.blocos = deque()
         self.a = 1-exp(-2*pi*220/taxa)
         self.b = 1-exp(-2*pi*3400/taxa)
 
@@ -19,7 +21,11 @@ class Voz:
         if not amostras:
             return b"",0
         gate,limite,razao,grave,agudo,auto = ajustes
-        rms = sqrt(sum(x*x for x in amostras)/len(amostras))/32768
+        # O volume vale para pelo menos 15 ms: em blocos menores, uma voz grave pareceria oscilar.
+        self.blocos.append((sum(x*x for x in amostras),len(amostras)))
+        while sum(n for _,n in self.blocos)-self.blocos[0][1]>=self.taxa*.015:
+            self.blocos.popleft()
+        rms = sqrt(sum(e for e,_ in self.blocos)/sum(n for _,n in self.blocos))/32768
         segundos = len(amostras)/self.taxa
         aberto = rms>=10**(gate/20)
         alvo = max(.5,min(3,.13/max(.001,rms))) if aberto and auto else 1.
