@@ -3961,10 +3961,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "logitech-g602.svg",
-    "origem": "piper:data/svgs/logitech-g602.svg",
-    "licenca": "GPL-2.0",
-    "sha256": "8e0fa7b1adfc09bb55fa0911bacc7447c0f045570cd8dddcab1d9fb4595c71ee"
+    "arquivo": "harkness-logitech-g602.svg",
+    "origem": "harkness:harkness-logitech-g602.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "3de2bc089abd14b841a8fa6307055cf28222c81ac23776390f8c711a4ff0265e",
+    "autor": "Harkness"
    },
    "conexoes": [
     "usb"
@@ -4387,10 +4388,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "logitech-mx-ergo.svg",
-    "origem": "piper:data/svgs/logitech-mx-ergo.svg",
-    "licenca": "GPL-2.0",
-    "sha256": "5e95e6c86b5243ab63f8aeae1536d2c307902bc3ab5c2fbc40c26c2855ba1996"
+    "arquivo": "harkness-logitech-mx-ergo.svg",
+    "origem": "harkness:harkness-logitech-mx-ergo.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "85cf329fcb9d75a0811e8927324b08a9db370243be49fd39482e9d84faaccd14",
+    "autor": "Harkness"
    },
    "conexoes": [
     "usb"
@@ -4503,10 +4505,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "logitech-g-pro.svg",
-    "origem": "piper:data/svgs/logitech-g-pro.svg",
-    "licenca": "GPL-2.0",
-    "sha256": "7f118e947bda0fc7d16ba61a450d408ae547aee0e430bd1abfab31ca212f8b56"
+    "arquivo": "harkness-logitech-g305.svg",
+    "origem": "harkness:harkness-logitech-g305.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "45f5bfda75568faaab2ec32c422aa02c0b607670091ff4282c9dfe8ee2ecda7b",
+    "autor": "Harkness"
    },
    "conexoes": [
     "usb"
@@ -4561,10 +4564,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "logitech-mx-vertical.svg",
-    "origem": "piper:data/svgs/logitech-mx-vertical.svg",
-    "licenca": "GPL-2.0",
-    "sha256": "fc8380223116557292eb1d962339a74deace836198877443846ccf38b1a3d39e"
+    "arquivo": "harkness-logitech-mx-vertical.svg",
+    "origem": "harkness:harkness-logitech-mx-vertical.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "5e00f423a60abd3c03c2bc3e5915e1aa3aca89c0e48285944744e98958b1c6fc",
+    "autor": "Harkness"
    },
    "conexoes": [
     "usb"
@@ -4648,10 +4652,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "logitech-g604.svg",
-    "origem": "piper:data/svgs/logitech-g604.svg",
-    "licenca": "GPL-2.0",
-    "sha256": "0173da256e18d2a8d7f9391e6476a881518b0204fded8b86b8a65394bba46345"
+    "arquivo": "harkness-logitech-g604.svg",
+    "origem": "harkness:harkness-logitech-g604.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "810f05f64103e3bcc9caf48f246aa9dd1b5d6ec34401d72b4d758792cd139802",
+    "autor": "Harkness"
    },
    "conexoes": [
     "usb"
@@ -5184,10 +5189,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "logitech-mx-ergo.svg",
-    "origem": "piper:data/svgs/logitech-mx-ergo.svg",
-    "licenca": "GPL-2.0",
-    "sha256": "5e95e6c86b5243ab63f8aeae1536d2c307902bc3ab5c2fbc40c26c2855ba1996"
+    "arquivo": "harkness-logitech-mx-ergo.svg",
+    "origem": "harkness:harkness-logitech-mx-ergo.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "85cf329fcb9d75a0811e8927324b08a9db370243be49fd39482e9d84faaccd14",
+    "autor": "Harkness"
    },
    "conexoes": [
     "bluetooth"
@@ -5271,10 +5277,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "logitech-mx-vertical.svg",
-    "origem": "piper:data/svgs/logitech-mx-vertical.svg",
-    "licenca": "GPL-2.0",
-    "sha256": "fc8380223116557292eb1d962339a74deace836198877443846ccf38b1a3d39e"
+    "arquivo": "harkness-logitech-mx-vertical.svg",
+    "origem": "harkness:harkness-logitech-mx-vertical.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "5e00f423a60abd3c03c2bc3e5915e1aa3aca89c0e48285944744e98958b1c6fc",
+    "autor": "Harkness"
    },
    "conexoes": [
     "bluetooth"
@@ -5329,10 +5336,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "logitech-g604.svg",
-    "origem": "piper:data/svgs/logitech-g604.svg",
-    "licenca": "GPL-2.0",
-    "sha256": "0173da256e18d2a8d7f9391e6476a881518b0204fded8b86b8a65394bba46345"
+    "arquivo": "harkness-logitech-g604.svg",
+    "origem": "harkness:harkness-logitech-g604.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "810f05f64103e3bcc9caf48f246aa9dd1b5d6ec34401d72b4d758792cd139802",
+    "autor": "Harkness"
    },
    "conexoes": [
     "bluetooth"
@@ -7101,10 +7109,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "logitech-mx-vertical.svg",
-    "origem": "piper:data/svgs/logitech-mx-vertical.svg",
-    "licenca": "GPL-2.0",
-    "sha256": "fc8380223116557292eb1d962339a74deace836198877443846ccf38b1a3d39e"
+    "arquivo": "harkness-logitech-mx-vertical.svg",
+    "origem": "harkness:harkness-logitech-mx-vertical.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "5e00f423a60abd3c03c2bc3e5915e1aa3aca89c0e48285944744e98958b1c6fc",
+    "autor": "Harkness"
    },
    "conexoes": [
     "usb"
@@ -7362,10 +7371,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "logitech-g-pro.svg",
-    "origem": "piper:data/svgs/logitech-g-pro.svg",
-    "licenca": "GPL-2.0",
-    "sha256": "7f118e947bda0fc7d16ba61a450d408ae547aee0e430bd1abfab31ca212f8b56"
+    "arquivo": "harkness-logitech-g203.svg",
+    "origem": "harkness:harkness-logitech-g203.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "2dc1a759430e663286732aaaf4b6c1ef12b1f09e59ccc628157bc399a886536f",
+    "autor": "Harkness"
    },
    "conexoes": [
     "usb"
@@ -7507,10 +7517,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "logitech-mx-vertical.svg",
-    "origem": "piper:data/svgs/logitech-mx-vertical.svg",
-    "licenca": "GPL-2.0",
-    "sha256": "fc8380223116557292eb1d962339a74deace836198877443846ccf38b1a3d39e"
+    "arquivo": "harkness-logitech-mx-vertical.svg",
+    "origem": "harkness:harkness-logitech-mx-vertical.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "5e00f423a60abd3c03c2bc3e5915e1aa3aca89c0e48285944744e98958b1c6fc",
+    "autor": "Harkness"
    },
    "conexoes": [
     "usb"
@@ -7739,10 +7750,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "logitech-g-pro.svg",
-    "origem": "piper:data/svgs/logitech-g-pro.svg",
-    "licenca": "GPL-2.0",
-    "sha256": "7f118e947bda0fc7d16ba61a450d408ae547aee0e430bd1abfab31ca212f8b56"
+    "arquivo": "harkness-logitech-g203.svg",
+    "origem": "harkness:harkness-logitech-g203.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "2dc1a759430e663286732aaaf4b6c1ef12b1f09e59ccc628157bc399a886536f",
+    "autor": "Harkness"
    },
    "conexoes": [
     "usb"
@@ -7971,10 +7983,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "logitech-g-pro.svg",
-    "origem": "piper:data/svgs/logitech-g-pro.svg",
-    "licenca": "GPL-2.0",
-    "sha256": "7f118e947bda0fc7d16ba61a450d408ae547aee0e430bd1abfab31ca212f8b56"
+    "arquivo": "harkness-logitech-g203.svg",
+    "origem": "harkness:harkness-logitech-g203.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "2dc1a759430e663286732aaaf4b6c1ef12b1f09e59ccc628157bc399a886536f",
+    "autor": "Harkness"
    },
    "conexoes": [
     "usb"
@@ -9511,7 +9524,7 @@
     "arquivo": "harkness-logitech-g910.svg",
     "origem": "harkness:harkness-logitech-g910.svg",
     "licenca": "CC-BY-4.0",
-    "sha256": "20608a050c447f314c3442378b03dbdd5b823693b35156d423d9cf68ba12caef",
+    "sha256": "0da9f73bee380efa93115816d23a9b6bbcc16212d9f0242cfce59efb11e81ead",
     "autor": "Harkness"
    },
    "conexoes": [
@@ -9570,7 +9583,7 @@
     "arquivo": "harkness-logitech-g910.svg",
     "origem": "harkness:harkness-logitech-g910.svg",
     "licenca": "CC-BY-4.0",
-    "sha256": "20608a050c447f314c3442378b03dbdd5b823693b35156d423d9cf68ba12caef",
+    "sha256": "0da9f73bee380efa93115816d23a9b6bbcc16212d9f0242cfce59efb11e81ead",
     "autor": "Harkness"
    },
    "conexoes": [
@@ -12205,7 +12218,7 @@
     "arquivo": "harkness-apple-magic-mouse-2.svg",
     "origem": "harkness:harkness-apple-magic-mouse-2.svg",
     "licenca": "CC-BY-4.0",
-    "sha256": "5d4a2b873e6c59cf24f1f556fabc56214cddb816ca8d1ddcebada6a3df9dbc32",
+    "sha256": "d94a86d58634951772503b930390adb1a4c52739d731936fe7cfc973840d36f0",
     "autor": "Harkness"
    },
    "conexoes": [
@@ -12313,7 +12326,7 @@
     "arquivo": "harkness-apple-mighty-mouse.svg",
     "origem": "harkness:harkness-apple-mighty-mouse.svg",
     "licenca": "CC-BY-4.0",
-    "sha256": "7415f6c0e83de40da687e0f0fcc64dfc71dc46c3049b6cba6c787b853ff9c4f6",
+    "sha256": "98efba4ea2808291d00d9ab6bda64d623f8196c3e997d55841f456dcfcba6100",
     "autor": "Harkness"
    },
    "conexoes": [
@@ -12367,7 +12380,7 @@
     "arquivo": "harkness-apple-magic-mouse.svg",
     "origem": "harkness:harkness-apple-magic-mouse.svg",
     "licenca": "CC-BY-4.0",
-    "sha256": "13ffbb56720ac56ced37b85138f288d1bd23f2cf04f162ba162729499ddf276f",
+    "sha256": "6c5ee9f24f2054c64b1408a8d3aec7d42f09774d7fe29fdd42c6dbc2b29853d1",
     "autor": "Harkness"
    },
    "conexoes": [
@@ -14617,7 +14630,7 @@
     "arquivo": "harkness-razer-deathadder-chroma.svg",
     "origem": "harkness:harkness-razer-deathadder-chroma.svg",
     "licenca": "CC-BY-4.0",
-    "sha256": "49ffb4c34235ee8cf35a44b2dd5a975e20cb4c16a73047fb8db41e34f41c8a61",
+    "sha256": "9ffdcf1106e807c6bad7e1cd1fd401cf75f9e52be42f5c8ad353ddceff7fcd8c",
     "autor": "Harkness"
    },
    "conexoes": [],
@@ -14642,10 +14655,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "razer-mamba.svg",
-    "origem": "polychromatic:data/devicemaps/mamba.svg",
-    "licenca": "GPL-3.0",
-    "sha256": "f1d146ad6e06f314672062c7912f813cbe4ce94dba6e68f2e72410c9f79f9d63"
+    "arquivo": "harkness-razer-mamba-2015.svg",
+    "origem": "harkness:harkness-razer-mamba-2015.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "d7f806bbc16f3826a5335ef7a8baf2f038320b648d58da43f07135814d6d3f79",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -14669,10 +14683,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "razer-mamba.svg",
-    "origem": "polychromatic:data/devicemaps/mamba.svg",
-    "licenca": "GPL-3.0",
-    "sha256": "f1d146ad6e06f314672062c7912f813cbe4ce94dba6e68f2e72410c9f79f9d63"
+    "arquivo": "harkness-razer-mamba-2015.svg",
+    "origem": "harkness:harkness-razer-mamba-2015.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "d7f806bbc16f3826a5335ef7a8baf2f038320b648d58da43f07135814d6d3f79",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -14943,7 +14958,7 @@
     "arquivo": "harkness-razer-deathadder-elite.svg",
     "origem": "harkness:harkness-razer-deathadder-elite.svg",
     "licenca": "CC-BY-4.0",
-    "sha256": "86311bfa9aed43c503c540cc9dc72dc8efa07936d4083812ca93eaab029b409e",
+    "sha256": "79a65a09ecf3c8310c5bd0ab2ee1375f3d27bb1c31c3169e9aed1c551b33980d",
     "autor": "Harkness"
    },
    "conexoes": [],
@@ -15144,10 +15159,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "razer-mamba_elite.svg",
-    "origem": "polychromatic:data/devicemaps/mamba_elite.svg",
-    "licenca": "GPL-3.0",
-    "sha256": "d23cb41f3a99713932c551ab5f2b925d22326c07e3a0080590d0ed1d509a3ceb"
+    "arquivo": "harkness-razer-mamba-elite.svg",
+    "origem": "harkness:harkness-razer-mamba-elite.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "6f2cd93f141792a66fdf1c51571a14674033ace8b6c937129416521b8ace5fb4",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -15258,7 +15274,13 @@
    "protocolo": "HID",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-razer-viper.svg",
+    "origem": "harkness:harkness-razer-viper.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "a30249b88ca06d7277426c1c49a20d2086b440152f80951252d1cf326cd18fcf",
+    "autor": "Harkness"
+   },
    "conexoes": [],
    "hardware": [],
    "firmware": [],
@@ -15424,7 +15446,13 @@
    "protocolo": "HID",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-razer-deathadder-v2.svg",
+    "origem": "harkness:harkness-razer-deathadder-v2.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "5d36bd0de49d73ae897c895188d53d9acd01cab33dc9108576b702309136abbb",
+    "autor": "Harkness"
+   },
    "conexoes": [],
    "hardware": [],
    "firmware": [],
@@ -15446,7 +15474,13 @@
    "protocolo": "HID",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-razer-basilisk-v2.svg",
+    "origem": "harkness:harkness-razer-basilisk-v2.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "088162bb65ce4db1b5ad8e118f4d30a6e763edb718eb2ec499ac9c41d5807235",
+    "autor": "Harkness"
+   },
    "conexoes": [],
    "hardware": [],
    "firmware": [],
@@ -15490,7 +15524,13 @@
    "protocolo": "HID",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-razer-viper-mini.svg",
+    "origem": "harkness:harkness-razer-viper-mini.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "dc2e66a92ae5bf0429a67e3bffa685e744809e1878cfa809d300795b7b3ae64b",
+    "autor": "Harkness"
+   },
    "conexoes": [],
    "hardware": [],
    "firmware": [],
@@ -15689,10 +15729,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "razer-basilisk_v3.svg",
-    "origem": "polychromatic:data/devicemaps/basilisk_v3.svg",
-    "licenca": "GPL-3.0",
-    "sha256": "8dc32634d27b93d8d3bff46c48d92cb4fb9d0f6f235f4ee744c590dc32614ca2"
+    "arquivo": "harkness-razer-basilisk-v3.svg",
+    "origem": "harkness:harkness-razer-basilisk-v3.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "8621e7091b865733e82fd79db381d0e6efae44a060f0f951ca8d3b5c405d4b1f",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -15803,7 +15844,13 @@
    "protocolo": "HID",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-razer-cobra.svg",
+    "origem": "harkness:harkness-razer-cobra.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "019b8eebf9f30dcf228b84ce542d17ec41b625f3e89f8c71ee809292ddd1b798",
+    "autor": "Harkness"
+   },
    "conexoes": [],
    "hardware": [],
    "firmware": [],
@@ -16001,7 +16048,13 @@
    "protocolo": "HID",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-razer-deathadder-v3.svg",
+    "origem": "harkness:harkness-razer-deathadder-v3.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "dca707314a861b4a700f9f236212cebb945063a10fb31e784051cc56873cbf7b",
+    "autor": "Harkness"
+   },
    "conexoes": [],
    "hardware": [],
    "firmware": [],
@@ -16155,7 +16208,13 @@
    "protocolo": "HID",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-razer-viper-v3-pro.svg",
+    "origem": "harkness:harkness-razer-viper-v3-pro.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "450972d0c6a2b6fca6dd3d3952d9b8eb610029ba0e2e3c53202b7c88bc1d3403",
+    "autor": "Harkness"
+   },
    "conexoes": [],
    "hardware": [],
    "firmware": [],
@@ -16177,7 +16236,13 @@
    "protocolo": "HID",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-razer-viper-v3-pro.svg",
+    "origem": "harkness:harkness-razer-viper-v3-pro.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "450972d0c6a2b6fca6dd3d3952d9b8eb610029ba0e2e3c53202b7c88bc1d3403",
+    "autor": "Harkness"
+   },
    "conexoes": [],
    "hardware": [],
    "firmware": [],
@@ -20431,10 +20496,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-m65.png",
-    "origem": "ckb-next:src/gui/resources/overlay_m65.png",
-    "licenca": "GPL-2.0",
-    "sha256": "ad0acae0702ad95313181a0afe1375109169941b226fd4401aaa648a6978e1cf"
+    "arquivo": "harkness-corsair-m65.svg",
+    "origem": "harkness:harkness-corsair-m65.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "1a52a8bc792be6052429ebc48eb44c9f9a797761ebfcea8f899ff47ae2a2a4a9",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -20485,10 +20551,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-sabre.png",
-    "origem": "ckb-next:src/gui/resources/overlay_sabre.png",
-    "licenca": "GPL-2.0",
-    "sha256": "fbd737be47a201697365ef1473305fb58ba583f146d002dffdd26e5b7de97a00"
+    "arquivo": "harkness-corsair-sabre.svg",
+    "origem": "harkness:harkness-corsair-sabre.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "cc0a2fa8a43b124e99f2f9f8b91d6581523889174828b19d19749a10cf0a3302",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -20566,10 +20633,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-sabre.png",
-    "origem": "ckb-next:src/gui/resources/overlay_sabre.png",
-    "licenca": "GPL-2.0",
-    "sha256": "fbd737be47a201697365ef1473305fb58ba583f146d002dffdd26e5b7de97a00"
+    "arquivo": "harkness-corsair-sabre.svg",
+    "origem": "harkness:harkness-corsair-sabre.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "cc0a2fa8a43b124e99f2f9f8b91d6581523889174828b19d19749a10cf0a3302",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -20593,10 +20661,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-scimitar.png",
-    "origem": "ckb-next:src/gui/resources/overlay_scimitar.png",
-    "licenca": "GPL-2.0",
-    "sha256": "8ed3d6f2552a2036405cbef41df5cb34bfe816fd7158e9727cdb2014adbeb28b"
+    "arquivo": "harkness-corsair-scimitar.svg",
+    "origem": "harkness:harkness-corsair-scimitar.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "9c798b0c81d237a803c18b183b00f39ed807d60b084fd8c8285dac3d6ab0eab6",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -20647,10 +20716,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-katar.png",
-    "origem": "ckb-next:src/gui/resources/overlay_katar.png",
-    "licenca": "GPL-2.0",
-    "sha256": "4b9e9083a944e440d17cfce3648f5ea63f25378b8f4fdc1e987e376c1273be8e"
+    "arquivo": "harkness-corsair-katar.svg",
+    "origem": "harkness:harkness-corsair-katar.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "30be55abc6574d90d94edba8d017502eadeef4b1de9863a980e977cf997c7ece",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -20701,10 +20771,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-m65.png",
-    "origem": "ckb-next:src/gui/resources/overlay_m65.png",
-    "licenca": "GPL-2.0",
-    "sha256": "ad0acae0702ad95313181a0afe1375109169941b226fd4401aaa648a6978e1cf"
+    "arquivo": "harkness-corsair-m65.svg",
+    "origem": "harkness:harkness-corsair-m65.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "1a52a8bc792be6052429ebc48eb44c9f9a797761ebfcea8f899ff47ae2a2a4a9",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -20728,10 +20799,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-sabre.png",
-    "origem": "ckb-next:src/gui/resources/overlay_sabre.png",
-    "licenca": "GPL-2.0",
-    "sha256": "fbd737be47a201697365ef1473305fb58ba583f146d002dffdd26e5b7de97a00"
+    "arquivo": "harkness-corsair-sabre.svg",
+    "origem": "harkness:harkness-corsair-sabre.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "cc0a2fa8a43b124e99f2f9f8b91d6581523889174828b19d19749a10cf0a3302",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -20755,10 +20827,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-sabre.png",
-    "origem": "ckb-next:src/gui/resources/overlay_sabre.png",
-    "licenca": "GPL-2.0",
-    "sha256": "fbd737be47a201697365ef1473305fb58ba583f146d002dffdd26e5b7de97a00"
+    "arquivo": "harkness-corsair-sabre.svg",
+    "origem": "harkness:harkness-corsair-sabre.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "cc0a2fa8a43b124e99f2f9f8b91d6581523889174828b19d19749a10cf0a3302",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -20836,10 +20909,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-darkcore.png",
-    "origem": "ckb-next:src/gui/resources/overlay_darkcore.png",
-    "licenca": "GPL-2.0",
-    "sha256": "c22426e24bcd1c67785863e4565e556a001d059cd847ade6dc1c93b6a7783bee"
+    "arquivo": "harkness-corsair-dark-core.svg",
+    "origem": "harkness:harkness-corsair-dark-core.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "9694df13c7e687ca46db681dfe18ae316eba870496c22a3b151d1a7347e277b9",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -20998,10 +21072,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-harpoon.png",
-    "origem": "ckb-next:src/gui/resources/overlay_harpoon.png",
-    "licenca": "GPL-2.0",
-    "sha256": "3f5bd18066283d93b0081272da40d9736ef7e045d9dfbed45e34d053e1d7d686"
+    "arquivo": "harkness-corsair-harpoon.svg",
+    "origem": "harkness:harkness-corsair-harpoon.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "47e0669fc5d52a9817924c47a05190e9e738fefdc78c4d67093b32d515e1ba31",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -21052,10 +21127,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-scimitar.png",
-    "origem": "ckb-next:src/gui/resources/overlay_scimitar.png",
-    "licenca": "GPL-2.0",
-    "sha256": "8ed3d6f2552a2036405cbef41df5cb34bfe816fd7158e9727cdb2014adbeb28b"
+    "arquivo": "harkness-corsair-scimitar.svg",
+    "origem": "harkness:harkness-corsair-scimitar.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "9c798b0c81d237a803c18b183b00f39ed807d60b084fd8c8285dac3d6ab0eab6",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -21268,10 +21344,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-darkcore.png",
-    "origem": "ckb-next:src/gui/resources/overlay_darkcore.png",
-    "licenca": "GPL-2.0",
-    "sha256": "c22426e24bcd1c67785863e4565e556a001d059cd847ade6dc1c93b6a7783bee"
+    "arquivo": "harkness-corsair-dark-core.svg",
+    "origem": "harkness:harkness-corsair-dark-core.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "9694df13c7e687ca46db681dfe18ae316eba870496c22a3b151d1a7347e277b9",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -21376,10 +21453,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-darkcore.png",
-    "origem": "ckb-next:src/gui/resources/overlay_darkcore.png",
-    "licenca": "GPL-2.0",
-    "sha256": "c22426e24bcd1c67785863e4565e556a001d059cd847ade6dc1c93b6a7783bee"
+    "arquivo": "harkness-corsair-dark-core.svg",
+    "origem": "harkness:harkness-corsair-dark-core.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "9694df13c7e687ca46db681dfe18ae316eba870496c22a3b151d1a7347e277b9",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -21430,10 +21508,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-m65.png",
-    "origem": "ckb-next:src/gui/resources/overlay_m65.png",
-    "licenca": "GPL-2.0",
-    "sha256": "ad0acae0702ad95313181a0afe1375109169941b226fd4401aaa648a6978e1cf"
+    "arquivo": "harkness-corsair-m65-elite.svg",
+    "origem": "harkness:harkness-corsair-m65-elite.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "0c64a7940069fc0bdee49f3a00f404b951f1670a30c7e0b6da76aedf3b106606",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -21511,10 +21590,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-harpoon.png",
-    "origem": "ckb-next:src/gui/resources/overlay_harpoon.png",
-    "licenca": "GPL-2.0",
-    "sha256": "3f5bd18066283d93b0081272da40d9736ef7e045d9dfbed45e34d053e1d7d686"
+    "arquivo": "harkness-corsair-harpoon-wireless.svg",
+    "origem": "harkness:harkness-corsair-harpoon-wireless.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "762a8ebe9b1f6884d719ad9d59547b83fa604cbb6343ef5adcb1732df8cd7330",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -21538,10 +21618,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-darkcore.png",
-    "origem": "ckb-next:src/gui/resources/overlay_darkcore.png",
-    "licenca": "GPL-2.0",
-    "sha256": "c22426e24bcd1c67785863e4565e556a001d059cd847ade6dc1c93b6a7783bee"
+    "arquivo": "harkness-corsair-dark-core.svg",
+    "origem": "harkness:harkness-corsair-dark-core.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "9694df13c7e687ca46db681dfe18ae316eba870496c22a3b151d1a7347e277b9",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -21700,10 +21781,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-harpoon.png",
-    "origem": "ckb-next:src/gui/resources/overlay_harpoon.png",
-    "licenca": "GPL-2.0",
-    "sha256": "3f5bd18066283d93b0081272da40d9736ef7e045d9dfbed45e34d053e1d7d686"
+    "arquivo": "harkness-corsair-harpoon.svg",
+    "origem": "harkness:harkness-corsair-harpoon.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "47e0669fc5d52a9817924c47a05190e9e738fefdc78c4d67093b32d515e1ba31",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -21771,10 +21853,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-darkcore_rgb_pro.png",
-    "origem": "ckb-next:src/gui/resources/overlay_darkcore_rgb_pro.png",
-    "licenca": "GPL-2.0",
-    "sha256": "d77ffccfa3f65234e7eacc37f1073b8116be207395e9e63a8c706ae34f718ec4"
+    "arquivo": "harkness-corsair-dark-core-pro.svg",
+    "origem": "harkness:harkness-corsair-dark-core-pro.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "7ef16422a7f315ab9b7d3495207d80d8c08ab48162134119a86d3d481eaac3ae",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -21798,10 +21881,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-darkcore_rgb_pro.png",
-    "origem": "ckb-next:src/gui/resources/overlay_darkcore_rgb_pro.png",
-    "licenca": "GPL-2.0",
-    "sha256": "d77ffccfa3f65234e7eacc37f1073b8116be207395e9e63a8c706ae34f718ec4"
+    "arquivo": "harkness-corsair-dark-core-pro.svg",
+    "origem": "harkness:harkness-corsair-dark-core-pro.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "7ef16422a7f315ab9b7d3495207d80d8c08ab48162134119a86d3d481eaac3ae",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -21825,10 +21909,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-darkcore_rgb_pro.png",
-    "origem": "ckb-next:src/gui/resources/overlay_darkcore_rgb_pro.png",
-    "licenca": "GPL-2.0",
-    "sha256": "d77ffccfa3f65234e7eacc37f1073b8116be207395e9e63a8c706ae34f718ec4"
+    "arquivo": "harkness-corsair-dark-core-pro.svg",
+    "origem": "harkness:harkness-corsair-dark-core-pro.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "7ef16422a7f315ab9b7d3495207d80d8c08ab48162134119a86d3d481eaac3ae",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -21852,10 +21937,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-darkcore_rgb_pro.png",
-    "origem": "ckb-next:src/gui/resources/overlay_darkcore_rgb_pro.png",
-    "licenca": "GPL-2.0",
-    "sha256": "d77ffccfa3f65234e7eacc37f1073b8116be207395e9e63a8c706ae34f718ec4"
+    "arquivo": "harkness-corsair-dark-core-pro.svg",
+    "origem": "harkness:harkness-corsair-dark-core-pro.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "7ef16422a7f315ab9b7d3495207d80d8c08ab48162134119a86d3d481eaac3ae",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -21933,10 +22019,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-scimitar.png",
-    "origem": "ckb-next:src/gui/resources/overlay_scimitar.png",
-    "licenca": "GPL-2.0",
-    "sha256": "8ed3d6f2552a2036405cbef41df5cb34bfe816fd7158e9727cdb2014adbeb28b"
+    "arquivo": "harkness-corsair-scimitar.svg",
+    "origem": "harkness:harkness-corsair-scimitar.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "9c798b0c81d237a803c18b183b00f39ed807d60b084fd8c8285dac3d6ab0eab6",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -22041,10 +22128,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-katar.png",
-    "origem": "ckb-next:src/gui/resources/overlay_katar.png",
-    "licenca": "GPL-2.0",
-    "sha256": "4b9e9083a944e440d17cfce3648f5ea63f25378b8f4fdc1e987e376c1273be8e"
+    "arquivo": "harkness-corsair-katar-pro.svg",
+    "origem": "harkness:harkness-corsair-katar-pro.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "ff7347ef196ee35e3ab0dd0ea7ced4e96211b9f4de65ede3a5eb36c5fbac46f1",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -22149,10 +22237,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-katar.png",
-    "origem": "ckb-next:src/gui/resources/overlay_katar.png",
-    "licenca": "GPL-2.0",
-    "sha256": "4b9e9083a944e440d17cfce3648f5ea63f25378b8f4fdc1e987e376c1273be8e"
+    "arquivo": "harkness-corsair-katar-pro.svg",
+    "origem": "harkness:harkness-corsair-katar-pro.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "ff7347ef196ee35e3ab0dd0ea7ced4e96211b9f4de65ede3a5eb36c5fbac46f1",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -22360,10 +22449,11 @@
    "layout": "",
    "matriz": null,
    "imagem": {
-    "arquivo": "corsair-scimitar.png",
-    "origem": "ckb-next:src/gui/resources/overlay_scimitar.png",
-    "licenca": "GPL-2.0",
-    "sha256": "8ed3d6f2552a2036405cbef41df5cb34bfe816fd7158e9727cdb2014adbeb28b"
+    "arquivo": "harkness-corsair-scimitar.svg",
+    "origem": "harkness:harkness-corsair-scimitar.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "9c798b0c81d237a803c18b183b00f39ed807d60b084fd8c8285dac3d6ab0eab6",
+    "autor": "Harkness"
    },
    "conexoes": [],
    "hardware": [],
@@ -22721,7 +22811,13 @@
    "protocolo": "Telink",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-darmoshark-m3.svg",
+    "origem": "harkness:harkness-darmoshark-m3.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "95c9158bba1b5ec6536983227de765a76ed6854ca834b8db361d5bbe696f82cb",
+    "autor": "Harkness"
+   },
    "conexoes": [
     "2.4ghz"
    ],
@@ -26837,7 +26933,13 @@
    "protocolo": "Compx",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-vxe-dragonfly-r1.svg",
+    "origem": "harkness:harkness-vxe-dragonfly-r1.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "2ef9178c7d7e8ce42bd177b510f5fd51e6b3c99644a2f26cf4f13ec2c1015122",
+    "autor": "Harkness"
+   },
    "conexoes": [
     "2.4ghz"
    ],
@@ -26861,7 +26963,13 @@
    "protocolo": "Compx",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-vxe-dragonfly-r1.svg",
+    "origem": "harkness:harkness-vxe-dragonfly-r1.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "2ef9178c7d7e8ce42bd177b510f5fd51e6b3c99644a2f26cf4f13ec2c1015122",
+    "autor": "Harkness"
+   },
    "conexoes": [
     "usb"
    ],
@@ -26933,7 +27041,13 @@
    "protocolo": "Compx",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-vxe-dragonfly-r1.svg",
+    "origem": "harkness:harkness-vxe-dragonfly-r1.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "2ef9178c7d7e8ce42bd177b510f5fd51e6b3c99644a2f26cf4f13ec2c1015122",
+    "autor": "Harkness"
+   },
    "conexoes": [
     "2.4ghz"
    ],
@@ -26957,7 +27071,13 @@
    "protocolo": "Compx",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-vxe-dragonfly-r1.svg",
+    "origem": "harkness:harkness-vxe-dragonfly-r1.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "2ef9178c7d7e8ce42bd177b510f5fd51e6b3c99644a2f26cf4f13ec2c1015122",
+    "autor": "Harkness"
+   },
    "conexoes": [
     "usb"
    ],
@@ -26981,7 +27101,13 @@
    "protocolo": "Compx",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-vxe-dragonfly-r1.svg",
+    "origem": "harkness:harkness-vxe-dragonfly-r1.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "2ef9178c7d7e8ce42bd177b510f5fd51e6b3c99644a2f26cf4f13ec2c1015122",
+    "autor": "Harkness"
+   },
    "conexoes": [
     "usb"
    ],
@@ -27029,7 +27155,13 @@
    "protocolo": "Compx",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-attack-shark-r11-ultra.svg",
+    "origem": "harkness:harkness-attack-shark-r11-ultra.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "615f463d0bd7fdbc67cdca1ebfade8def7e197a93717821d87179e72785bcd6b",
+    "autor": "Harkness"
+   },
    "conexoes": [
     "usb"
    ],
@@ -27053,7 +27185,13 @@
    "protocolo": "Compx",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-attack-shark-r11-ultra.svg",
+    "origem": "harkness:harkness-attack-shark-r11-ultra.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "615f463d0bd7fdbc67cdca1ebfade8def7e197a93717821d87179e72785bcd6b",
+    "autor": "Harkness"
+   },
    "conexoes": [
     "2.4ghz"
    ],
@@ -27131,7 +27269,13 @@
    "protocolo": "Compx",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-vxe-dragonfly-r1.svg",
+    "origem": "harkness:harkness-vxe-dragonfly-r1.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "2ef9178c7d7e8ce42bd177b510f5fd51e6b3c99644a2f26cf4f13ec2c1015122",
+    "autor": "Harkness"
+   },
    "conexoes": [
     "2.4ghz"
    ],
@@ -27155,7 +27299,13 @@
    "protocolo": "BitMouse",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-atk-zero.svg",
+    "origem": "harkness:harkness-atk-zero.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "aa1b1caad8d32842f3f965c12d36479a7b2d520f4d5256e8f3e599743e5c0c49",
+    "autor": "Harkness"
+   },
    "conexoes": [
     "usb"
    ],
@@ -27179,7 +27329,13 @@
    "protocolo": "BitMouse",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-atk-zero.svg",
+    "origem": "harkness:harkness-atk-zero.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "aa1b1caad8d32842f3f965c12d36479a7b2d520f4d5256e8f3e599743e5c0c49",
+    "autor": "Harkness"
+   },
    "conexoes": [
     "2.4ghz"
    ],
@@ -27311,7 +27467,13 @@
    "protocolo": "BitMouse",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-atk-zero.svg",
+    "origem": "harkness:harkness-atk-zero.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "aa1b1caad8d32842f3f965c12d36479a7b2d520f4d5256e8f3e599743e5c0c49",
+    "autor": "Harkness"
+   },
    "conexoes": [
     "2.4ghz"
    ],
@@ -27335,7 +27497,13 @@
    "protocolo": "Compx",
    "layout": "",
    "matriz": null,
-   "imagem": null,
+   "imagem": {
+    "arquivo": "harkness-vxe-dragonfly-r1.svg",
+    "origem": "harkness:harkness-vxe-dragonfly-r1.svg",
+    "licenca": "CC-BY-4.0",
+    "sha256": "2ef9178c7d7e8ce42bd177b510f5fd51e6b3c99644a2f26cf4f13ec2c1015122",
+    "autor": "Harkness"
+   },
    "conexoes": [
     "usb"
    ],
@@ -27489,7 +27657,7 @@
     "arquivo": "harkness-dell-rt7d50.svg",
     "origem": "harkness:harkness-dell-rt7d50.svg",
     "licenca": "CC-BY-4.0",
-    "sha256": "6cabaa6c43f9f43432ff59154fb19a29eaed24553b4001a81c8e5119ed1b136d",
+    "sha256": "fc0653779cb1a1fa9238ecc934a7b46327e0c073ae41357c0ba1381123e19b61",
     "autor": "Harkness"
    },
    "conexoes": [

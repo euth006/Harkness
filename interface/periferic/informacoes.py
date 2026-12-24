@@ -11,9 +11,11 @@ from typing import NamedTuple
 from uuid import UUID
 
 from contrato import Conexao
-from . import conexoes
+from . import conexoes, zonas_luz
 
-FONTES = {"openrazer": "OpenRazer", "openmouse": "OpenMouse", "wikipedia": "Wikipedia"}
+FONTES = {"openrazer": "OpenRazer", "openmouse": "OpenMouse", "wikipedia": "Wikipedia", "openrgb": "OpenRGB", "via": "VIA",
+          "manual-logitech": "manual da Logitech", "loja-logitech": "página da Logitech", "loja-fifine": "página da FIFINE",
+          "loja-razer": "página da Razer"}
 CONEXOES = {"usb": "USB", "2.4ghz": "sem fio 2,4 GHz", "bluetooth": "Bluetooth"}
 
 
@@ -83,6 +85,10 @@ def da_biblioteca(info, registro, ficha):
                 if len(v := d.get("valores", ())) > 8:
                     d = {"minimo": min(v), "maximo": max(v), "fonte": d["fonte"]}
                 yield nome, f"{medida(d)}{unidade} (fonte: {FONTES.get(d['fonte'], d['fonte'])})"
+        for campo, nome, ler in (("iluminacao", "Zonas de luz", zonas_luz.resumo),
+                                 ("efeitos_luz", "Efeitos de luz do modelo", zonas_luz.resumo_efeitos)):
+            if d := ficha.especificacoes.get(campo):
+                yield nome, f"{ler(d)} (fonte: {FONTES.get(d['fonte'], d['fonte'])})"
         yield "Ficha do modelo", f"{ficha.modelo}, revisão {ficha.revisao}"
 
 

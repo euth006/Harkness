@@ -43,7 +43,7 @@ class Cobertura(unittest.TestCase):
 
     def test_driver_segue_a_familia(self):
         db = base.validar(base.EMBUTIDA.read_bytes())["dispositivos"]
-        for pid, esperado in {"25a7:fa7e": "redragon_m719", "046d:4082": "logitech", "046d:c06b": None,
+        for pid, esperado in {"25a7:fa7e": "redragon_m719", "046d:4082": "logitech", "046d:c06b": "logitech", "046d:c068": "logitech", "046d:c246": None,
                               "3151:502d": "x68", "1532:0084": "razer", "1532:0013": None, "1b1c:1b5a": "corsair", "1b1c:1b02": None,
                               "0b05:1845": "asus", "1038:1384": "steelseries", "1038:1726": None, "3434:0280": "via",
                               "3554:f58a": "familias", "1038:12ad": "headsets"}.items():

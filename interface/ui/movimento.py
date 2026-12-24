@@ -109,8 +109,12 @@ class Entrada(QWidget):
         self.presenca.stop()
         self.foto = QPixmap()
         super().hideEvent(e)
+        if not self.isHidden():  # Quem sumiu foi a página: sem isto a cobertura voltaria com ela, parada no meio.
+            self.hide()
 
     def paintEvent(self, _):
+        if self.foto.isNull():
+            return
         from .vidro import cobrir
         with QPainter(self) as p:
             cobrir(p, self)

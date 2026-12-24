@@ -30,6 +30,11 @@ class Informacoes(Painel):
         linha.addWidget(rotulo("Informações do aparelho", "h2"), 1)
         self.botao = QPushButton("Ler informações", objectName="btn")
         self.botao.clicked.connect(lambda: self.ler(True))
+        self.b_ficha = QPushButton("Criar ficha técnica", objectName="btn")
+        self.b_ficha.setToolTip("Junta os dados técnicos deste modelo para criar suporte. Você vê tudo antes de salvar.")
+        self.b_ficha.clicked.connect(self.criar_ficha)
+        self.b_ficha.setVisible(not pg.info.suportado and not pg.janela.modo_simulado)
+        linha.addWidget(self.b_ficha)
         linha.addWidget(self.botao)
         self.lay.addLayout(linha)
         self.grade = QGridLayout()
@@ -64,6 +69,25 @@ class Informacoes(Painel):
                 self.mostrar(estado, dados, lido is None)
             pg.atualizar(atual)  # Se a conexão mudou durante a leitura, começa outra.
         janela.executar(lambda: janela.backend.informacoes(id, de_novo=de_novo), fim, fim)
+
+    def criar_ficha(self):
+        from periferic import ficha_aparelho
+        pg, janela, info = self.pg, self.pg.janela, self.pg.info
+        itens = getattr(janela.backend, "_rotas", {}).get(info.id, ("", ()))[1]
+        firmware = next((d.valor for d in self.dados if d.nome == "Firmware"), "")
+        self.b_ficha.setEnabled(False)
+
+        def fim(ficha=None):
+            if janela.pagina_disp is not pg or not isValid(self):
+                return
+            self.b_ficha.setEnabled(True)
+            if not isinstance(ficha, dict):
+                janela.aviso("Não foi possível ler o aparelho. Reconecte-o e tente de novo.")
+                return
+            from .ficha_aparelho import Ficha
+            self.ficha = Ficha(self.window(), ficha)
+            self.ficha.open()
+        janela.executar(lambda: ficha_aparelho.montar(info, itens, firmware), fim, fim)
 
     def mostrar(self, estado, dados, falhou):
         from .biblioteca import bloco, limpar

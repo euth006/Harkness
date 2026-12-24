@@ -1,0 +1,115 @@
+{
+ "schema": 1,
+ "id": "attack-shark-r11-ultra-def54752ce",
+ "marca": "Attack Shark",
+ "modelo": "R11 Ultra",
+ "tipo": "mouse",
+ "vista": "topo",
+ "unidade": "m",
+ "dimensoes_mm": [
+  65.5,
+  124.0,
+  38.0
+ ],
+ "triangulos": 32364,
+ "fidelidade": "aproximada",
+ "referencias": [
+  {
+   "origem": "Malha gerada por IA no Tripo v3.1 a partir de vistas de referência e refeita em peças pelo Harkness"
+  }
+ ],
+ "pecas": [
+  {
+   "node": "body_core",
+   "material": "MAT_acetinado_1f2023",
+   "cor": "#1f2023",
+   "acabamento": "acetinado"
+  },
+  {
+   "node": "btn_01_left",
+   "material": "MAT_acetinado_1f2023",
+   "botao": 1,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#1f2023",
+   "acabamento": "acetinado"
+  },
+  {
+   "node": "btn_02_right",
+   "material": "MAT_acetinado_1f2023",
+   "botao": 2,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#1f2023",
+   "acabamento": "acetinado"
+  },
+  {
+   "node": "strip_center",
+   "material": "MAT_acetinado_17181a",
+   "cor": "#17181a",
+   "acabamento": "acetinado"
+  },
+  {
+   "node": "btn_04_back",
+   "material": "MAT_acetinado_121314",
+   "botao": 4,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#121314",
+   "acabamento": "acetinado",
+   "nome": "Voltar"
+  },
+  {
+   "node": "btn_05_forward",
+   "material": "MAT_acetinado_121314",
+   "botao": 5,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#121314",
+   "acabamento": "acetinado",
+   "nome": "Avançar"
+  },
+  {
+   "node": "base",
+   "material": "MAT_fosco_101112",
+   "cor": "#101112",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "btn_03_wheel",
+   "material": "MAT_borracha_1f2022",
+   "botao": 3,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.6
+   ],
+   "giro": [
+    1,
+    0,
+    0
+   ],
+   "cor": "#1f2022",
+   "acabamento": "borracha"
+  },
+  {
+   "node": "wheel_well",
+   "material": "MAT_fosco_0a0a0b",
+   "cor": "#0a0a0b",
+   "acabamento": "fosco"
+  }
+ ],
+ "credito": "forma gerada no Tripo e refeita em peças para o Harkness"
+}

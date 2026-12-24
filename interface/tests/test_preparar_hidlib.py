@@ -79,6 +79,8 @@ class Paginas(unittest.TestCase):
     def test_pagina_do_modelo_mostra_foto_conexao_e_credito(self):
         db = json.loads(p.base.EMBUTIDA.read_bytes())
         db["dispositivos"] = {k: db["dispositivos"][k] for k in ("046d:4082", "046d:b023", "373b:1154", "373b:1155")}
+        for pid in ("373b:1154", "373b:1155"):  # exemplo de modelo sem imagem, mesmo que o catálogo já tenha uma
+            db["dispositivos"][pid]["imagem"] = None
         app = p.QApplication.instance() or p.QApplication([])
         antes, p.base.ATIVA = p.base.ATIVA, db
         self.addCleanup(setattr, p.base, "ATIVA", antes)
@@ -102,7 +104,7 @@ class Especificacoes(unittest.TestCase):
     def setUpClass(cls):
         cls.dados = p.especificacoes()
 
-    def test_arquivo_real_e_valido_e_so_fala_de_mouses(self):
+    def test_arquivo_real_e_valido_e_so_da_dpi_a_mouses(self):
         db = json.loads(p.base.EMBUTIDA.read_bytes())["dispositivos"]
         p.validar_especificacoes(self.dados, db)
         with self.assertRaises(ValueError):
@@ -125,11 +127,18 @@ class Especificacoes(unittest.TestCase):
         def conferir(campos):
             p.validar_especificacoes({"schema": 1, "fontes": fontes, "modelos": {"1:2": campos}}, db)
         conferir({"dpi": {"minimo": 100, "maximo": 200, "fonte": "x"}})
+        luz = {"zonas": [{"zona": "logo", "leds": 1}], "fonte": "x"}
+        conferir({"iluminacao": luz, "efeitos_luz": {"zonas": {"logo": ["fixo"]}, "fonte": "x"}})
         for ruim in ({"dpi": {"maximo": 200}}, {"dpi": {"maximo": 200, "fonte": "y"}}, {"peso": {"fonte": "x"}},
                      {"dpi": {"minimo": 300, "maximo": 200, "fonte": "x"}}, {"dpi": {"fonte": "x"}},
                      {"botoes": {"total": 0, "fonte": "x"}}, {"botoes": {"total": 3, "configuraveis": 3, "fonte": "x"}},
                      {"taxa_hz": {"valores": [1000, 125], "fonte": "x"}},
-                     {"dpi": {"maximo": 200, "fonte": "x", "arquivo": "../a"}}, {}):
+                     {"dpi": {"maximo": 200, "fonte": "x", "arquivo": "../a"}}, {},
+                     {"iluminacao": {"zonas": [], "fonte": "x"}}, {"iluminacao": {"zonas": [{"zona": "turbo"}], "fonte": "x"}},
+                     {"iluminacao": {"zonas": [{"zona": "logo"}, {"zona": "logo"}], "fonte": "x"}},
+                     {"iluminacao": {"zonas": [{"zona": "logo", "leds": 0}], "fonte": "x"}},
+                     {"efeitos_luz": {"zonas": {"logo": ["fixo"]}, "fonte": "x"}},
+                     {"iluminacao": luz, "efeitos_luz": {"zonas": {"logo": ["explosao"]}, "fonte": "x"}}):
             with self.subTest(ruim), self.assertRaises(ValueError):
                 conferir(ruim)
 

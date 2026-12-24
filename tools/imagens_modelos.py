@@ -10,7 +10,7 @@ from layout_via import moldura
 
 # Nome do modelo na base e desenho correspondente no Polychromatic.
 POLYCHROMATIC = {
-    "Basilisk V3": "basilisk_v3", "BlackWidow Elite": "blackwidow_elite_en_US",
+    "BlackWidow Elite": "blackwidow_elite_en_US",
     "BlackWidow Chroma": "blackwidow_m_keys_en_US", "BlackWidow Chroma (Overwatch)": "blackwidow_m_keys_en_US",
     "BlackWidow V3": "blackwidow_v3_en_US", "BlackWidow V4 Pro": "blackwidow_v4_pro_en_US",
     "Blade 16 (2023)": "blade_16_2023_en_US", "Blade 15 (2018)": "blade_2018_en_US",
@@ -21,13 +21,10 @@ POLYCHROMATIC = {
     "DeathStalker Chroma": "deathstalker_chroma_en_GB", "Huntsman Elite": "huntsman_elite_de_DE",
     "Huntsman Mini": "huntsman_mini_en_US", "Huntsman Tournament Edition": "huntsman_te_en_US",
     "Huntsman V2 Analog": "huntsman_v2_analog_en_GB", "Huntsman V3 Pro": "huntsman_v3_pro_de_DE",
-    "Mamba (Wired)": "mamba", "Mamba (Wireless)": "mamba", "Mamba Elite (Wired)": "mamba_elite",
     "Ornata V2": "ornata_v2_us"}
 # O ckb-next escolhe o contorno pela linha do produto. A ordem vai do nome mais longo ao mais curto.
-MOUSES = [("DARK CORE RGB PRO", "darkcore_rgb_pro"), ("DARK CORE", "darkcore"), ("GLAIVE PRO", "glaivepro"),
-          ("GLAIVE", "glaive"), ("HARPOON", "harpoon"), ("IRONCLAW", "ironclaw"), ("KATAR", "katar"),
-          ("M55", "m55"), ("M65", "m65"), ("M95", "m95"), ("NIGHTSWORD", "nightsword"),
-          ("SABRE", "sabre"), ("SCIMITAR", "scimitar")]
+MOUSES = [("GLAIVE PRO", "glaivepro"), ("GLAIVE", "glaive"), ("IRONCLAW", "ironclaw"),
+          ("M55", "m55"), ("M95", "m95"), ("NIGHTSWORD", "nightsword")]
 TECLADOS = [("K95 PLATINUM", "K95P"), ("K95", "K95"), ("K70 TKL", "K70_TKL"), ("K70", "K70"), ("K68", "K68"),
             ("K66", "K68"), ("K65 MINI", "K65_MINI"), ("K65", "K65"), ("K63", "K63"), ("K60 PRO TKL", "K60_TKL"),
             ("K60", "K60"), ("K57", "K55"), ("K55", "K55"), ("STRAFE", "STRAFE")]

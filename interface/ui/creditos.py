@@ -40,6 +40,9 @@ def avisos():
         "https://github.com/RayrenSX/iPhoneMirror",
         "UxPlay • FDH2 • GPLv3 • receptor AirPlay opcional, integrado ao iPhoneMirror ou instalado separadamente\n"
         "https://github.com/FDH2/UxPlay",
+        "Pearl Prism Gaming Mouse • gihuder • CC BY 4.0 • referência de forma do modelo 3D do Redragon M719\n"
+        "https://www.meshy.ai/s/bkSVBr\nhttps://creativecommons.org/licenses/by/4.0/\n"
+        "Malha refeita do zero para o Harkness, com medidas do fabricante e sem os botões do lado direito.",
         "scrcpy • Genymobile • Apache-2.0\nDM Sans • SIL OFL 1.1\nLucide • ISC",
     ]
     arquivos=[raiz/"runtime/scrcpy/LICENSE.txt",raiz/"runtime/exploder-v8/Drivers.md",

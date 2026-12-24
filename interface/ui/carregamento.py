@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QWidget
 
 from . import tema
 from .movimento import Transicao, permitido
-from .vidro import foto
+from .vidro import foto, somar_luzes
 
 ESPERA_MS = 500
 PONTOS = 56
@@ -107,6 +107,7 @@ class Carregamento(QWidget):
             p.setClipPath(corte)
             if not self.fundo.isNull():
                 p.drawPixmap(self.rect(), self.fundo)
+                somar_luzes(p, self)
             p.fillRect(self.rect(), QColor(8, 9, 13, 120))
             meio = self._simbolo()
             p.setPen(Qt.NoPen)

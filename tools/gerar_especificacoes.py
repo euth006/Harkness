@@ -1,6 +1,8 @@
 """Gera tools/especificacoes.json: DPI, botões e taxa de resposta dos mouses, com a origem de cada dado.
 Uso: python tools/gerar_especificacoes.py <pasta com libratbag/, openrazer/, ckb-next/ e wp-logitech.txt>
 
+Depois rode gerar_iluminacao.py, que acrescenta as zonas de luz: este aqui escreve o arquivo do zero.
+
 As fontes são lidas como texto, sem executar nada delas. O que a fonte não informa fica de fora.
 """
 import ast

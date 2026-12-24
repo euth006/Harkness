@@ -171,3 +171,12 @@ def criar(branco=False):
         g.setPrimitiveType(g.PrimitiveType.Triangles)
         partes.append(g)
     return partes
+
+
+def extras(quantos):
+    """Lugares ilustrativos do botão 9 em diante: duas fileiras na lateral do polegar, à esquerda."""
+    lugares=[]
+    for k in range(quantos):
+        y,z=26-9*(k//2),(7,-9)[k%2]
+        lugares.append([-largura(y/59)*(.955 if z>0 else .99),y,z])
+    return lugares

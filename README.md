@@ -8,7 +8,7 @@ O Harkness usa os drivers HID do Windows. Teclados, mouses e headsets com interf
 
 O reconhecimento combina o identificador do fabricante com o nome da família para distinguir, por exemplo, um teclado Razer BlackWidow de um mouse Razer Basilisk e um headset SteelSeries Arctis de um mouse SteelSeries Aerox. O nome reconhecido não habilita gravações. DPI, iluminação e gravação na memória interna dependem de integração específica. O remapeamento por software atua na sessão do Windows.
 
-Em mouses e teclados Logitech, o app pergunta ao próprio aparelho o que ele tem, por cabo, Bluetooth ou receptor (Unifying, Nano, Lightspeed e Bolt). Ele lê bateria, DPI, frequência e firmware e informa se há iluminação. No receptor, cada aparelho registrado aparece separado, com o modelo dele. Essas leituras usam HID++ 1.0 e 2.0, foram testadas só com aparelhos simulados e não alteram o periférico. Mudar DPI e cor continua restrito ao G102 e ao G203. Receptores de 27 MHz não são consultados.
+Em mouses e teclados Logitech, o app pergunta ao próprio aparelho o que ele tem, por cabo, Bluetooth ou receptor (Unifying, Nano, Lightspeed e Bolt). Ele lê bateria, DPI, frequência e firmware e informa se há iluminação. No receptor, cada aparelho registrado aparece separado, com o modelo dele. Os mouses G5, G9, G9x, G500, G500s, G700 e G700s são lidos no cabo: firmware e frequência em todos, DPI nos que têm tabela publicada e bateria nos dois G700. Nos headsets G533, G633, G635, G733, G933, G935 e da linha PRO, o app lê o firmware e, quando o aparelho informa, a bateria estimada pela tensão. Essas leituras usam HID++ 1.0 e 2.0, foram testadas só com aparelhos simulados e não alteram o periférico. Mudar DPI e cor continua restrito ao G102 e ao G203. Receptores de 27 MHz não são consultados.
 
 Em teclados com firmware QMK/VIA ligados por cabo, como os Keychron, KBDfans e Mode da base, o app lê a versão do protocolo, o número do firmware, as camadas de teclas e a quantidade de macros e informa se há iluminação. Ele não lê o conteúdo das macros nem grava no teclado. Essas leituras também foram testadas só com aparelhos simulados. Por Bluetooth ou receptor o canal VIA não aparece, e o teclado usa só as funções do Windows.
 
@@ -55,7 +55,7 @@ As versões Estável e Beta verificam atualizações ao abrir e a cada 30 minuto
 
 Execute Publicar.cmd na raiz do projeto e autorize o Git para Windows caso solicitado. O script envia os arquivos do projeto para https://github.com/euth006/Harkness na branch main. Revise as alterações antes de executar. Para publicar novamente, execute o mesmo arquivo ou faça push na main. Para automatizar os envios, abra **PublicarAuto.cmd** na cópia local de desenvolvimento e mantenha a janela aberta. O monitor inclui mudanças pendentes, espera 60 segundos sem alterações e roda os testes antes do envio público. Ctrl+C encerra o monitor. Evite executar os dois scripts ao mesmo tempo. Arquivos novos em interface só entram automaticamente se forem Python ou MJS. Para novos recursos gráficos, use o fluxo manual. Se os testes falharem, a próxima alteração dispara outra tentativa.
 
-O fluxo em .github/workflows/publicar.yml testa o projeto, gera o instalador Windows x64 e valida a instalação e publica uma pré-versão v1.0.N-beta conforme o número da execução. A cópia de desenvolvimento usa versão 0.0.0 e consulta o repositório euth006/Harkness. Os instaladores recebem esses dados na compilação.
+O fluxo em .github/workflows/publicar.yml testa o projeto, gera o instalador Windows x64 e valida a instalação e publica uma pré-versão v2.0.N-beta conforme o número da execução. A cópia de desenvolvimento usa versão 0.0.0 e consulta o repositório euth006/Harkness. Os instaladores recebem esses dados na compilação.
 
 Consulte [recursos, testes e limitações](interface/RECURSOS.md) para as integrações mais recentes.
 
@@ -253,7 +253,8 @@ Compare os valores com o configurador de referência aberto separadamente.
 - Redragon M719RGB-PRO 25a7:fa7e. Conexão, inicialização e bateria. As notificações de estágio e perfil são processadas apenas durante a consulta. Não há monitoramento contínuo do botão.
 - ATK N9 PRO 373b:11cb. Consulta experimental de bateria e tensão.
 - Compx 25a7:fa70. Atalho para o remapeamento do Windows.
-- A janela combina eventos USB com inventário a cada 5 segundos e leituras HID em segundo plano. O alerta padrão é de 20% e pode ser ajustado em Configurações. A entrega pelo Windows depende das configurações de notificações.
+- O Harkness abre sem administrador. Só partes do Exploder precisam dele, e o app pergunta ao entrar lá. A escolha fica em Configurações.
+- A janela combina eventos USB com inventário a cada 5 segundos e leituras HID em segundo plano. O aparelho aberto na tela é lido com mais frequência. O alerta padrão é de 20% e pode ser ajustado em Configurações. A entrega pelo Windows depende das configurações de notificações.
 - Ajustes opcionais somente no M719 via receptor 25a7:fa7e. A validação em hardware está pendente.
 - A interface e o backend compartilham interface/contrato.py. Os testes usam transporte falso e os vetores de [docs/protocolo-m719-atk.md](docs/protocolo-m719-atk.md).
 
@@ -263,6 +264,15 @@ Harkness (anteriormente OpenPeriferic) é uma adaptação independente em Python
 e [mouse-protocol](https://github.com/OpenMouse-Project/mouse-protocol), sob GNU AGPL-3.0.
 Créditos originais de OpenMouse-Project preservados em LICENSE. O link de código ao final da licença identifica o projeto original.
 O código desta adaptação está neste diretório. A fonte DM Sans mantém sua licença SIL OFL em interface/fonts.
+
+## Novidades da 2.0.0
+
+- **Três versões de cada mouse:** 2D realista, 2D ilustrado e 3D, com um seletor no Resumo. Só aparece o que existe para o modelo.
+- **3D de 22 mouses** da ATK, Attack Shark, Corsair, Logitech, Razer, Redragon e VXE, com caixas numeradas, botões que afundam, roda e zonas de luz. A forma é aproximada e não foi conferida em aparelhos reais. O 3D precisa dos **Recursos de desenvolvimento (Beta)**.
+- **30 desenhos 2D novos** e a logo da marca nos periféricos que a têm.
+- **Harkness Microphone (experimental):** limpa o ruído da voz e a entrega a outros programas. Precisa do driver gratuito usbip-win2, instalado à parte.
+- **Armazenamento:** mostra o que ocupa o disco e os restos de programas removidos.
+- **Administrador opcional**, pergunta ao fechar a janela, novos sons e motor gráfico Vulkan, com volta automática ao Direct3D 11.
 
 ## Visualização de mouse e bandeja de bateria (21/12/2026)
 
@@ -280,7 +290,7 @@ para selecionar o esquema plano.
 A vista começa de cima. Clique em um número para revelar o botão correspondente.
 Arrastar ou rolar a roda não altera a câmera. O seletor GLB/glTF abre arquivos locais e não atribui âncoras
 ou regiões RGB a geometrias importadas. O diagrama 2D permanece disponível.
-Os números do Invader Pro seguem o mapa do driver. Outros modelos usam uma
+Os números do Invader Pro seguem o mapa do driver. Modelos sem 3D próprio usam uma
 disposição genérica das teclas entregues pelo Windows. Efeitos virtuais não
 são comandos de gravação. Os controles de hardware existentes continuam
 limitados aos modos confirmados pelo driver.
@@ -301,7 +311,7 @@ A consulta local de N9 Pro retornou acesso negado. Os leitores novos dependem
 de validação física, e os modos de suspensão/desligamento nem sempre são
 distinguíveis pelo receptor.
 
-A base passou para 39 fabricantes, 950 pares marca/modelo e 1.094 identificadores.
+A base tem 46 fabricantes, 980 pares marca/modelo e 1.129 identificadores.
 Os protocolos de terceiros e os resultados simulados não garantem compatibilidade
 em todas as versões de hardware. Não foram adicionadas malhas exatas licenciadas
 nem suporte nativo novo de gravação de efeitos. O carregamento QML foi testado,

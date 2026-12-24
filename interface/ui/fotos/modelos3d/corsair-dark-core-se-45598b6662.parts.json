@@ -1,0 +1,192 @@
+{
+ "schema": 1,
+ "id": "corsair-dark-core-se-45598b6662",
+ "marca": "Corsair",
+ "modelo": "DARK CORE SE",
+ "tipo": "mouse",
+ "vista": "topo",
+ "unidade": "m",
+ "dimensoes_mm": [
+  88.98,
+  127.0,
+  43.0
+ ],
+ "triangulos": 36536,
+ "fidelidade": "aproximada",
+ "referencias": [
+  {
+   "origem": "Malha gerada por IA no Tripo v3.1 a partir de vistas de referência e refeita em peças pelo Harkness"
+  }
+ ],
+ "pecas": [
+  {
+   "node": "shell_body",
+   "material": "MAT_borracha_191a1c",
+   "cor": "#191a1c",
+   "acabamento": "borracha"
+  },
+  {
+   "node": "btn_01_left",
+   "material": "MAT_fosco_232427",
+   "botao": 1,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#232427",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "btn_02_right",
+   "material": "MAT_fosco_232427",
+   "botao": 2,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#232427",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "body_core",
+   "material": "MAT_fosco_1c1d1f",
+   "cor": "#1c1d1f",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "rgb_rear_left",
+   "material": "MAT_rgb_traseira-esquerda",
+   "zona_rgb": "traseira-esquerda"
+  },
+  {
+   "node": "rgb_rear_right",
+   "material": "MAT_rgb_traseira-direita",
+   "zona_rgb": "traseira-direita"
+  },
+  {
+   "node": "strip_center",
+   "material": "MAT_brilhante_141517",
+   "cor": "#141517",
+   "acabamento": "brilhante"
+  },
+  {
+   "node": "btn_06_edge_front",
+   "material": "MAT_fosco_232427",
+   "botao": 6,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#232427",
+   "acabamento": "fosco",
+   "nome": "DPI +"
+  },
+  {
+   "node": "btn_07_edge_rear",
+   "material": "MAT_fosco_232427",
+   "botao": 7,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#232427",
+   "acabamento": "fosco",
+   "nome": "DPI −"
+  },
+  {
+   "node": "btn_08_center",
+   "material": "MAT_brilhante_1c1d1f",
+   "botao": 8,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#1c1d1f",
+   "acabamento": "brilhante",
+   "nome": "Botão central"
+  },
+  {
+   "node": "btn_09_sniper",
+   "material": "MAT_acetinado_232427",
+   "botao": 9,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#232427",
+   "acabamento": "acetinado",
+   "nome": "Mira"
+  },
+  {
+   "node": "btn_04_back",
+   "material": "MAT_brilhante_1c1d1f",
+   "botao": 4,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#1c1d1f",
+   "acabamento": "brilhante",
+   "nome": "Voltar"
+  },
+  {
+   "node": "btn_05_forward",
+   "material": "MAT_brilhante_1c1d1f",
+   "botao": 5,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#1c1d1f",
+   "acabamento": "brilhante",
+   "nome": "Avançar"
+  },
+  {
+   "node": "btn_03_wheel",
+   "material": "MAT_borracha_1f2022",
+   "botao": 3,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.6
+   ],
+   "giro": [
+    1,
+    0,
+    0
+   ],
+   "cor": "#1f2022",
+   "acabamento": "borracha"
+  },
+  {
+   "node": "rgb_wheel",
+   "material": "MAT_rgb_wheel",
+   "zona_rgb": "wheel"
+  },
+  {
+   "node": "wheel_well",
+   "material": "MAT_fosco_0a0a0b",
+   "cor": "#0a0a0b",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "rgb_logo",
+   "material": "MAT_rgb_logo",
+   "zona_rgb": "logo"
+  },
+  {
+   "node": "rgb_botoes_laterais",
+   "material": "MAT_rgb_botoes-laterais",
+   "zona_rgb": "botoes-laterais"
+  }
+ ],
+ "credito": "forma gerada no Tripo e refeita em peças para o Harkness"
+}

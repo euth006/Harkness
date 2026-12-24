@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QComboBox, QGridLayout, QHBoxLayout, QLabel, QLin
 from periferic.layouts import NOMES, ativo, legenda
 from periferic.macros import ESPERA, MODOS, PASSOS, PREFIXO, VEZES, Macro, validar
 from . import tema
+from .retorno import feito
 from .widgets import Painel, rotulo
 
 BOTOES = {Qt.LeftButton: "Clique esquerdo", Qt.RightButton: "Clique direito", Qt.MiddleButton: "Clique central",
@@ -235,6 +236,7 @@ class Macros(Painel):
         self._guardar()
         self._listar(nome)
         self.status.setText("Macro salva. Escolha um botão no perfil abaixo e ative o perfil.")
+        feito(self.status)
         self.mudou.emit()
 
     def _excluir(self):

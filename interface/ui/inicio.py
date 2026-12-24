@@ -33,7 +33,8 @@ def topo(titulo, sub="", *acoes):
     textos.setSpacing(5)
     textos.addWidget(rotulo(titulo, "titulo", True))
     frase = rotulo(sub, "texto", True)
-    frase.setVisible(bool(sub))
+    if not sub:  # Mostrar uma peça ainda sem dono abriria uma janela só para ela.
+        frase.hide()
     textos.addWidget(frase)
     h.addLayout(textos, 1)
     for a in acoes:

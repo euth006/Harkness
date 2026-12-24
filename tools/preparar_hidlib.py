@@ -17,7 +17,7 @@ sys.path.insert(0, str(RAIZ / "interface"))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QBuffer, QIODevice
 from PySide6.QtWidgets import QApplication
-from periferic import base, compatibilidade as c, ligacao, transportes
+from periferic import base, compatibilidade as c, ligacao, transportes, zonas_luz
 from periferic.dispositivos import propria
 from periferic.drivers.headsets import MODELOS
 from periferic.indice import CATEGORIAS
@@ -33,7 +33,8 @@ ESPECIAIS = {
     "3151:502d": (1, 6, "ATTACK SHARK X68 HE"),
 }
 # Aumente a cada publicação, pois o app só aceita um índice com revisão maior.
-REVISAO = 8
+# Antes do commit na HarknessHIDLib, conte a mudança na linha do tempo: python -m studio.versoes --registrar "título" <clone>, no Harkness Studio.
+REVISAO = 10
 # Somente leituras conferidas em um aparelho real.
 LEITURAS = {
     "25a7:fa7e": {"bateria": {
@@ -47,7 +48,8 @@ LEITURAS = {
 PERMITIDO = re.compile(r"(?:index|especificacoes)\.json|profiles/[^/\\]{1,100}/(?:[a-z0-9-]{1,64}\.json|README\.md)|images/[a-f0-9]{64}\.png")
 
 
-ESPECIFICACOES = RAIZ / "tools/especificacoes.json"  # Gerado por gerar_especificacoes.py.
+ESPECIFICACOES = RAIZ / "tools/especificacoes.json"  # Gerado por gerar_especificacoes.py e gerar_iluminacao.py.
+RESUMOS = {"iluminacao": zonas_luz.resumo, "efeitos_luz": zonas_luz.resumo_efeitos}
 
 
 def codificar(obj):
@@ -108,12 +110,24 @@ def validar_especificacoes(dados, dispositivos):
     for f in dados["fontes"].values():
         c.exigir(f.keys() == {"licenca", "url"} and f["url"].startswith("https://"))
     for pid, campos in dados["modelos"].items():
-        c.exigir(dispositivos[pid]["tipo"] == "mouse" and campos and campos.keys() <= {"dpi", "botoes", "taxa_hz"})
+        c.exigir(campos and campos.keys() <= {"dpi", "botoes", "taxa_hz", "iluminacao", "efeitos_luz"})
+        c.exigir(dispositivos[pid]["tipo"] == "mouse" or campos.keys() <= {"iluminacao", "efeitos_luz"})
         for campo, d in campos.items():
             c.exigir(d.get("fonte") in dados["fontes"])
             c.exigir(re.fullmatch(r"[\w@-][\w@./-]*", d.get("arquivo", "a")) and ".." not in d.get("arquivo", ""))
             v = {k: x for k, x in d.items() if k not in ("fonte", "arquivo")}
-            if campo == "botoes":
+            if campo == "iluminacao":
+                c.exigir(v == {"zonas_do_aparelho": True} or v.keys() == {"zonas"} and 0 < len(v["zonas"]) <= 16)
+                zonas = [z.get("zona") for z in v.get("zonas", ())]
+                c.exigir(len(set(zonas)) == len(zonas) and set(zonas) <= zonas_luz.NOMES.keys())
+                for z in v.get("zonas", ()):
+                    c.exigir(z.keys() <= {"zona", "leds", "linhas", "colunas", "cor"} and z.get("cor", "unica") == "unica")
+                    c.exigir(("linhas" in z) == ("colunas" in z) and inteiros(x for k, x in z.items() if k not in ("zona", "cor")))
+            elif campo == "efeitos_luz":
+                mapa = {z["zona"] for z in campos.get("iluminacao", {}).get("zonas", ())}
+                c.exigir(v.keys() == {"zonas"} and v["zonas"] and v["zonas"].keys() <= mapa)
+                c.exigir(all(e and set(e) <= zonas_luz.EFEITOS.keys() for e in v["zonas"].values()))
+            elif campo == "botoes":
                 c.exigir(len(v) == 1 and v.keys() <= {"total", "configuraveis"} and inteiros(v.values()))
             elif "valores" in v or campo == "taxa_hz":
                 c.exigir(v.keys() == {"valores"} and v["valores"] and inteiros(v["valores"]))
@@ -125,12 +139,13 @@ def validar_especificacoes(dados, dispositivos):
 
 def linhas_especificacoes(dados, pids):
     saida = []
-    for campo, titulo, unidade in (("dpi", "DPI", ""), ("botoes", "Botões", ""), ("taxa_hz", "Taxa de resposta", " Hz")):
+    for campo, titulo, unidade in (("dpi", "DPI", ""), ("botoes", "Botões", ""), ("taxa_hz", "Taxa de resposta", " Hz"),
+                                   ("iluminacao", "Zonas de luz", ""), ("efeitos_luz", "Efeitos de luz", "")):
         grupos = defaultdict(list)
         for pid in pids:
             d = dados["modelos"].get(pid, {}).get(campo)
             if d:
-                grupos[titulo + (" configuráveis" if "configuraveis" in d else ""), medida(d) + unidade].append(pid)
+                grupos[titulo + (" configuráveis" if "configuraveis" in d else ""), RESUMOS.get(campo, medida)(d) + unidade].append(pid)
         for (nome, valor), quais in grupos.items():
             onde = "" if len(quais) == len(pids) else " (" + ", ".join(f"`{p.upper()}`" for p in quais) + ")"
             saida.append(f"**{nome}:** {valor}{onde}  ")

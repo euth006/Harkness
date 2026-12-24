@@ -1,5 +1,6 @@
 """Perfis de entrada do Windows e remapeamento pelo driver do mouse."""
 import json
+import re
 from html import escape
 
 from periferic.drivers import x68, rgb
@@ -12,7 +13,9 @@ from periferic.macros import PREFIXO
 from . import experimental, tema
 from .inicio import topo
 from .macros import Macros
+from .mouse3d import luz_da_roda
 from .regua import Selo, selo_compatibilidade
+from .retorno import feito
 from .widgets import Painel, rotulo, Segmentado
 
 TRADUCAO = {"Left click":"Clique esquerdo","Right click":"Clique direito","Middle click":"Clique central",
@@ -45,21 +48,30 @@ class Mouse(QWidget):
         self.guia = Mouse3D()
         self.guia.escolhido.connect(self.escolher_visual)
         self.guia.hide()
+        self.guia.titulo.setText("Botões do mouse")
         v.addWidget(self.guia)
-        self.nativo = Painel("Botões na memória do mouse")
-        v.addWidget(self.nativo)
-        self.descricao = self.nativo.add(rotulo("",wrap=True))
+        # A edição fica junto do desenho: escolhe-se o botão em cima e a função logo abaixo.
+        self.nativo = self.guia.add(Painel())
+        self.nativo.lay.setContentsMargins(16,14,16,14)
         self.botao, self.acao = combo("Botão físico"), combo("Ação do driver")
         self.gravar = QPushButton("Aplicar no mouse",objectName="btn")
         self.gravar.clicked.connect(self.aplicar)
-        h = QHBoxLayout()
+        self.legendas = rotulo("Botão"),rotulo("Função")
+        h = QGridLayout()
+        h.setHorizontalSpacing(12)
+        h.setVerticalSpacing(6)
         self.nativo.lay.addLayout(h)
-        h.addWidget(self.botao,1)
-        h.addWidget(self.acao,2)
-        h.addWidget(self.gravar)
+        for c,(legenda,campo) in enumerate(zip(self.legendas,(self.botao,self.acao))):
+            legenda.setBuddy(campo)
+            h.addWidget(legenda,0,c)
+            h.addWidget(campo,1,c)
+            h.setColumnStretch(c,c+1)
+        h.addWidget(self.gravar,1,2)
+        self.descricao = self.nativo.add(rotulo("",wrap=True))
         self.botao.currentIndexChanged.connect(self.carregar_acao)
         self.acao.currentIndexChanged.connect(self.habilitar)
         self.retorno = self.nativo.add(rotulo("",wrap=True))
+        self.retorno.hide()
         self.macros = Macros(janela)
         self.macros.mudou.connect(self._macros_mudaram)
         v.addWidget(self.macros)
@@ -132,7 +144,7 @@ class Mouse(QWidget):
             if self.motor.hook:
                 return
             self.id = id
-            self.retorno.clear()
+            self.avisar("")
             perfil = next((i.perfil_id or i.id for i in self.janela.infos if i.id == id), id)
             self.chave = f"mouses/{perfil}/regras"
             self.regras = {}
@@ -155,9 +167,13 @@ class Mouse(QWidget):
         e = self.janela.estados.get(self.id)
         self.estado = e if e and e.online and e.botoes and e.acoes else None
         pronto = bool(self.estado)
-        self.descricao.setText("O driver leu os botões. Cada alteração exige confirmação e uma nova leitura."
-                              if pronto else "Sem leitura de botões pelo driver. Use o perfil do Windows abaixo.")
-        for w in (self.botao,self.acao,self.gravar):
+        self.descricao.setText("A função fica gravada no mouse e é conferida depois de aplicar."
+                              if pronto else "Este mouse não informa os botões. Use o perfil do Windows, mais abaixo.")
+        if e and e.luz.get("mode"):
+            self.guia.iluminar(e.cor or "#ffffff",e.luz["mode"],e.luz.get("brightness") or 100)
+            self.guia.iluminar_roda(luz_da_roda(e))
+        self._etiquetas()
+        for w in (*self.legendas,self.botao,self.acao,self.gravar):
             w.setVisible(pronto)
         assinatura = (self.id,tuple(e.botoes.items()),tuple(e.acoes),tuple(e.fixos)) if pronto else None
         if assinatura != getattr(self,"assinatura",None):
@@ -174,23 +190,33 @@ class Mouse(QWidget):
             self.carregar_acao()
         self.habilitar()
 
+    def _etiquetas(self):
+        """Mostra no desenho a função gravada no mouse ou, sem leitura, a regra do Windows."""
+        if self.estado:
+            numero = lambda b: int(b.rpartition("(")[2].rstrip(")")) if re.search(r"\(\d+\)$",b) else 0
+            funcoes = {numero(b):TRADUCAO.get(a,a) for b,a in self.estado.botoes.items()}
+        else:
+            funcoes = {n:self.regras[nome] for n,nome in self.guia.botoes.items() if nome in self.regras}
+        self.guia.definir_funcoes(funcoes)
+
+    def avisar(self,texto):
+        self.retorno.setText(texto)
+        self.retorno.setVisible(bool(texto))
+
     def escolher_visual(self,n):
-        import re
-        from .mouse3d import mapa
         if self.estado and self.id and self.id.startswith(("25a7:fa7e","25a7:fab0")):
             for i in range(self.botao.count()):
                 if re.search(r"\("+str(n)+r"\)$",self.botao.itemText(i)):
                     self.botao.setCurrentIndex(i)
                     return
-        nome=mapa(self.id).get(n)
+        nome=self.guia.botoes.get(n)
         if nome in self.campos:
             self.campos[nome].setFocus()
-            self.guia.nota.setText(f"Botão {n:02} · {nome} · perfil Windows (prévia)")
+            self.guia.nota.setText(f"{nome}: escolha a função no perfil do Windows, mais abaixo.")
         else:
-            self.guia.nota.setText(f"Botão {n:02} · {nome} · sem ação configurável confirmada")
+            self.guia.nota.setText(f"{nome}: este botão ainda não pode ser alterado.")
 
     def carregar_acao(self):
-        import re
         m=re.search(r"\((\d+)\)$",self.botao.currentText())
         if m and self.id and self.id.startswith(("25a7:fa7e","25a7:fab0")):
             self.guia.selecionar(int(m[1]))
@@ -201,7 +227,6 @@ class Mouse(QWidget):
                 self.acao.addItem(TRADUCAO.get(a,a),a)
             self.acao.setCurrentIndex(self.acao.findData(atual))
             self.acao.setPlaceholderText(str(atual))
-            self.guia.nota.setText("Memória interna · função atual: "+TRADUCAO.get(atual,atual)+" · selecione a nova função antes de aplicar.")
         self.habilitar()
 
     def aplicar(self):
@@ -217,14 +242,16 @@ class Mouse(QWidget):
                 return
         self.ocupado = True
         self.habilitar()
-        self.retorno.setText("Aplicando e verificando…")
+        self.avisar("Aplicando e verificando…")
         def fim(estado=None):
             self.ocupado = False
             if estado:
                 self.janela.estados[id] = estado
             if self.id == id:
-                self.retorno.setText(("Simulação concluída." if self.janela.modo_simulado else
+                self.avisar(("Simulação concluída." if self.janela.modo_simulado else
                                       "Ação confirmada pelo dispositivo.") if estado else "Alteração não confirmada.")
+                if estado:
+                    feito(self.gravar)
             self.atualizar()
         self.janela.executar(lambda: backend.definir_botao(id,botao,acao,confirmado=True),fim,fim)
 
@@ -233,6 +260,7 @@ class Mouse(QWidget):
         if self.id and not self.janela.modo_simulado:
             self.janela._cfg.setValue(self.chave,json.dumps(self.regras))
             self.janela._cfg.sync()
+        self._etiquetas()
         self.habilitar()
 
     def restaurar(self):
@@ -243,7 +271,9 @@ class Mouse(QWidget):
         ativo = bool(self.motor.hook)
         if self.estado and self.acao.currentData() and self.botao.currentText() in self.estado.botoes:
             atual=self.estado.botoes[self.botao.currentText()]
-            self.guia.nota.setText("Memória interna · "+TRADUCAO.get(atual,atual)+" → "+self.acao.currentText()+" · prévia")
+            nome=self.botao.currentText().rpartition(" (")[0]
+            self.guia.nota.setText("Clique em um botão do mouse para mudar a função dele." if self.acao.currentData()==atual else
+                                   f"{nome}: de {TRADUCAO.get(atual,atual)} para {self.acao.currentText()}. Falta aplicar.")
         self.pausa.setEnabled(ativo)
         self.macros.setEnabled(not ativo)
         self.nativo.setEnabled(not ativo and not self.ocupado)
@@ -263,6 +293,7 @@ class Mouse(QWidget):
         if self.id and not self.janela.modo_simulado:
             try:
                 self.motor.iniciar(self.regras,mouse=True,macros=self.prontas(self.regras))
+                feito(self.limpar)
             except (ValueError,OSError) as exc:
                 self.janela.aviso(str(exc),erro=True)
             self.habilitar()
@@ -306,6 +337,7 @@ class Mapeamentos(QWidget):
         self.editor_luz.hide()
         self.luzes = {}
         self.gravando = set()
+        self.luz_permitida = set()  # Teclados que a pessoa já liberou nesta sessão.
         v.addWidget(self.editor_luz)
         self.mouse = Mouse(janela,pausa)
         from .biblioteca import Biblioteca
@@ -371,17 +403,25 @@ class Mapeamentos(QWidget):
         uid = self.caixas["teclado"].currentData()
         if not uid or uid in self.gravando or self.editor_luz.previa:
             return
+        if not self.janela.modo_simulado and uid not in self.luz_permitida:
+            msg = (f"{self.caixas['teclado'].currentText()}\n\nA iluminação pode permanecer no teclado após sair. "
+                   "O Harkness não pergunta de novo para este teclado até ser fechado. Aplicar?")
+            if QMessageBox.question(self, "Gravar no teclado", msg) != QMessageBox.Yes:
+                return
+            if uid != self.caixas["teclado"].currentData():
+                return
+            self.luz_permitida.add(uid)
         self.gravando.add(uid)
         self.editor_luz.setEnabled(False)
         def fim(valor=None):
             self.gravando.discard(uid)
             if valor and any(i.id == uid for i in self.janela.infos):
                 self.luzes[uid] = valor
-                self.janela.aviso("Iluminação do teclado aplicada.")
+                self.janela.feito("Iluminação do teclado aplicada.",self.editor_luz)
             if self.caixas["teclado"].currentData() == uid:
                 self.editor_luz.assinatura = None
                 self.exibir_luz()
-        self.janela.executar(lambda: self.janela.backend.definir_luz(uid, ajuste), fim, fim)
+        self.janela.executar(lambda: self.janela.backend.definir_luz(uid, ajuste, confirmado=True), fim, fim)
 
     def escolher(self):
         uid = self.caixas["teclado"].currentData()

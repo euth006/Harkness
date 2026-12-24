@@ -1,7 +1,7 @@
 """Ilustrações vetoriais locais do OpenPeriferic. AGPL-3.0."""
 from PySide6.QtCore import Qt, QRectF
 from PySide6.QtGui import QPainter, QRadialGradient, QColor, QPainterPath
-from .imagens import fotos
+from .imagens import LOCAIS, MARGEM_REALISTA, fotos
 from .movimento import Transicao
 from .silhuetas import silhueta
 from PySide6.QtSvg import QSvgRenderer
@@ -65,6 +65,7 @@ class Produto(QWidget):
         super().__init__()
         self.mini, self.maximo = mini, maximo
         self.id,self.nome,self.tipo = id,nome.strip(),tipo
+        self.versao = None  # "realista" ou "ilustrado" quando a pessoa escolhe; None segue a ordem normal.
         self._foto()
         fotos().mudou.connect(self._foto)
         self.teclado = tipo == "teclado"
@@ -88,8 +89,17 @@ class Produto(QWidget):
 
     def _foto(self,alterado=""):
         if not alterado or alterado==self.id:
-            self.foto,self.recorte = fotos().carregar(self.id,self.nome,self.tipo)
+            # A imagem que já vinha no app tem recorte próprio: segue pelo caminho de sempre.
+            normal = not self.versao or self.versao=="realista" and self.id.split("-")[0] in LOCAIS
+            foto = None if normal else fotos().versao(self.id,self.nome,self.versao)
+            self.realista = bool(foto) and self.versao=="realista"
+            self.foto,self.recorte = (foto,False) if foto else fotos().carregar(self.id,self.nome,self.tipo)
             self.update()
+
+    def mostrar(self, versao):
+        if versao != self.versao:
+            self.versao = versao
+            self._foto()
 
     def iluminar(self, cor):
         if not self.id and cor and QColor.isValidColorName(cor):
@@ -119,7 +129,19 @@ class Produto(QWidget):
         return QRectF((w-largura)/2, (h-altura)/2, largura, altura)
 
     def _origem(self):
-        return QRectF(216,55,381,700) if self.recorte else QRectF(self.foto.rect())
+        m = MARGEM_REALISTA if self.realista else 0
+        return QRectF(216,55,381,700) if self.recorte else QRectF(self.foto.rect()).adjusted(m,m,-m,-m)
+
+    def _luz_atras(self, p, r):
+        """O preto da silhueta e dos mouses realistas sumiria no vidro escuro."""
+        luz = QRadialGradient(0, 0, 1)
+        luz.setColorAt(0, QColor(255, 255, 255, 96 if self.realista else 34))
+        luz.setColorAt(1, QColor(255, 255, 255, 0))
+        p.save()
+        p.translate(r.center())
+        p.scale(min(r.width()*(1.25 if self.realista else .85), self.width()/2), min(r.height()*.72, self.height()/2))
+        p.fillRect(QRectF(-1, -1, 2, 2), luz)
+        p.restore()
 
     def paintEvent(self, evento):
         r = self.imagem()
@@ -128,6 +150,8 @@ class Produto(QWidget):
         r = QRectF(r.center().x()-r.width()*k/2, r.center().y()-r.height()*k/2-subida, r.width()*k, r.height()*k)
         with QPainter(self) as p:
             p.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
+            if self.realista or self.silhueta and self.foto.isNull() and not self.mini:
+                self._luz_atras(p, r)
             if not self.foto.isNull():
                 origem = self._origem()
                 escala = r.width()/origem.width()
@@ -139,17 +163,7 @@ class Produto(QWidget):
                     p.setClipPath(contorno_m719())
                 p.drawPixmap(QRectF(self.foto.rect()), self.foto, QRectF(self.foto.rect()))
                 return
-            if self.silhueta and not self.mini:
-                # Brilho atrás: o preto da silhueta sumiria no vidro escuro.
-                luz = QRadialGradient(0, 0, 1)
-                luz.setColorAt(0, QColor(255, 255, 255, 34))
-                luz.setColorAt(1, QColor(255, 255, 255, 0))
-                p.save()
-                p.translate(r.center())
-                p.scale(min(r.width()*.85, self.width()/2), min(r.height()*.72, self.height()/2))
-                p.fillRect(QRectF(-1, -1, 2, 2), luz)
-                p.restore()
-            elif not self.mini:
+            if not self.silhueta and not self.mini:
                 p.save()
                 p.translate(r.center().x(), r.bottom())
                 p.scale(1, .14)

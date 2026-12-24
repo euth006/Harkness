@@ -50,7 +50,7 @@ class Hidpp:
         return b""
 
     def registro(self, registro, sub=0, extra=0):
-        """Lê um registro HID++ 1.0. Não existe caminho para gravar registros."""
+        """Lê um registro HID++ 1.0; acima de 0xff, a resposta vem no formato longo. Não existe caminho para gravar."""
         longo = registro > 0xff
         pedido = bytes([0x10, self.numero, 0x83 if longo else 0x81, registro & 0xff, sub, extra, 0])
         escrever(self.curto, pedido, "Falha ao enviar HID++.")
@@ -58,7 +58,7 @@ class Hidpp:
         while r := self._ler(limite):
             if r[:5] == bytes([0x10, self.numero, 0x8f]) + pedido[2:4]:
                 raise Recusado(r[5])
-            if r[0] in (0x10, 0x11) and r[1:4] == pedido[1:4] and (not longo or r[4] == sub):
+            if r[0] in (0x10, 0x11) and r[1:4] == pedido[1:4] and (registro != 0x2b5 or r[4] == sub):
                 return r[4:]
         raise OSError("Sem resposta HID++.")
 
@@ -88,6 +88,11 @@ class Hidpp:
                     nome = r[1:4].decode("ascii", "replace").strip("\0 ")
                     return f"{nome} {r[4]:02X}.{r[5]:02X} B{int.from_bytes(r[6:8], 'big'):04X}".strip()
         raise OSError("Versão do firmware não informada pelo mouse.")
+
+    def polling(self, idx):
+        """Recurso 0x8060: o intervalo atual entre relatórios, em milissegundos."""
+        ms = self.pedir(idx, 1)[0]
+        return 1000 // ms if 1 <= ms <= 8 else None
 
     def dpi(self, idx):
         r = self.pedir(idx, 2)
@@ -160,6 +165,13 @@ def consultar(hid, itens, estado, op=None, valor=None):
             estado.avisos.append("O DPI vale para a sessão atual. Trocar de perfil ou usar o botão DPI pode restaurar o valor salvo no mouse.")
         try:
             estado.firmware = canal.firmware()
+        except OSError as erro:
+            estado.avisos.append(str(erro))
+        try:
+            taxa = canal.indice(0x8060)
+            if taxa:
+                estado.detectados.add("polling")
+                estado.polling_hz = canal.polling(taxa)
         except OSError as erro:
             estado.avisos.append(str(erro))
         try:

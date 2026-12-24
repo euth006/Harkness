@@ -24,8 +24,10 @@ class ImagensDosModelos(unittest.TestCase):
         ilustracao.cache_clear()
 
     def test_modelos_com_desenho_proprio(self):
-        for pid, fonte in {"046d:4082": "piper", "046d:c08b": "piper", "1532:0099": "polychromatic",
-                           "1532:0228": "polychromatic", "1b1c:1b5d": "ckb-next", "1b1c:1b2e": "ckb-next",
+        for pid, fonte in {"046d:4082": "piper", "046d:c08b": "piper", "1532:0099": "harkness",
+                           "1532:0228": "polychromatic", "1b1c:1b5d": "ckb-next", "1b1c:1b2e": "harkness",
+                           # O Piper também tem estes dois: o desenho próprio vale mais.
+                           "046d:402c": "harkness", "046d:4074": "harkness", "046d:c085": "piper", "1532:0084": "harkness", "3554:f58a": "harkness",
                            "1b1c:1b13": "ckb-next"}.items():
             d = self.db["dispositivos"][pid]
             with self.subTest(pid=pid, modelo=d["modelo"]):
@@ -69,7 +71,7 @@ class ImagensDosModelos(unittest.TestCase):
                 self.assertEqual(recorte, pid == "25a7:fa7e")
 
     def test_desenhos_proprios_sao_brancos_e_diferentes(self):
-        self.assertEqual(len(set(desenhos.MODELOS.values())), 76)
+        self.assertEqual(len(set(desenhos.MODELOS.values())), 106)
         vistos = {}
         for pid, nome in desenhos.MODELOS.items():
             with self.subTest(pid=pid, desenho=nome):
@@ -85,6 +87,23 @@ class ImagensDosModelos(unittest.TestCase):
                 # O cinza mais escuro só aparece em detalhes. As áreas grandes são brancas ou cinza-claras.
                 claros = [c.lightness() > 170 for c in pontos if c.alpha() > 200]
                 self.assertGreater(sum(claros)/len(claros), .85)
+
+    def test_logo_da_marca_entra_onde_a_foto_mostra(self):
+        from desenhos import logos
+        self.assertNotIn("redragon-m719rgb-pro", logos.POSICOES)  # O M719 está pronto: não muda.
+        for sem_logo in ("vxe-dragonfly-r1", "attack-shark-r11-ultra"):
+            self.assertNotIn(sem_logo, logos.POSICOES)
+        marca = {"razer": "razer", "corsair": "corsair", "logitech": "logitech", "logitechg": "logitech", "g602": "logitech",
+                 "darmoshark": "darmoshark", "atk": "atk", "apple": "apple", "dell": "dell"}
+        for nome, (forma, *_) in logos.POSICOES.items():
+            with self.subTest(desenho=nome):
+                self.assertTrue(nome.startswith(marca[forma] + "-"))
+                svg = desenhos.desenhar(nome).decode()
+                largura, altura = (float(re.search(rf'{k}="([\d.]+)"', svg)[1]) for k in ("width", "height"))
+                # dx: alguns desenhos abrem espaço à esquerda para as teclas laterais.
+                self.assertTrue(any(logos.caminho(nome, dx) in svg for dx in range(0, 121)))
+                numeros = [float(v) for v in re.findall(r"-?\d+\.\d+", logos.caminho(nome))]
+                self.assertTrue(all(0 < v < largura for v in numeros[::2]) and all(0 < v < altura for v in numeros[1::2]))
 
     def test_desenho_do_piper_ocupa_a_imagem_sem_linhas_de_legenda(self):
         img = ilustracao("046d:b034", self.db["versao"]).toImage()

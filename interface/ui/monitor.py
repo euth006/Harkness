@@ -5,6 +5,7 @@ from time import monotonic,strftime
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QMessageBox
 from .perfis import NOMES
+from .retorno import painel_em_uso
 
 NOMES.update(definir_quantidade="Estágios em uso",definir_indicador="Indicador de DPI")
 
@@ -45,6 +46,9 @@ def previa(real,passos):
     return e
 
 
+NA_TELA = 5  # Segundos entre leituras do aparelho que a pessoa está vendo.
+
+
 class Monitor:
     def __init__(self,j):
         self.j = j
@@ -52,6 +56,7 @@ class Monitor:
         self.versao = {}
         self.lendo = set()
         self.espera = {}
+        self.lido = {}
         self.fila = {}
         self.pendentes = {}
         self.ocupado = None
@@ -76,6 +81,7 @@ class Monitor:
     def invalidar(self,id):
         self.versao[id] = self.versao.get(id,0)+1
         self.espera.pop(id,None)
+        self.lido.pop(id,None)
 
     def rotas(self,infos):
         antes = {i.id:i.rota_atual for i in self.j.infos}
@@ -89,6 +95,10 @@ class Monitor:
                     self.fila.clear()
                     self.pendentes.clear()
 
+    def na_tela(self,id):
+        pg = self.j.pagina_disp
+        return bool(pg and pg.info.id==id and pg.isVisible() and self.j.isVisible() and not self.j.isMinimized())
+
     def pulso(self,forcar=False):
         if self.j._coletando:
             return
@@ -96,7 +106,8 @@ class Monitor:
             id = item.id
             if not item.suportado or id in self.lendo or (id==self.id and (self.ocupado or self.fila)):
                 continue
-            if forcar or monotonic()>=self.espera.get(id,0):
+            agora = monotonic()
+            if forcar or agora>=self.espera.get(id,0) or (agora-self.lido.get(id,agora)>=NA_TELA and self.na_tela(id)):
                 self.ler(id,forcar)
 
     def ler(self,id,completa):
@@ -110,6 +121,7 @@ class Monitor:
                 return
             if e is None:
                 self.espera[id]=monotonic()+3
+                self.lido.pop(id,None)
                 self.registrar(id,"Falha de leitura",inicio)
                 return
             anterior = self.j.estados.get(id)
@@ -117,7 +129,8 @@ class Monitor:
             if any(i.id == id and i.tipo in ("teclado","mouse","headset","controle")
                    and i.id.split("-")[0] not in ("25a7:fa7e","373b:11cb") for i in self.j.infos):
                 intervalo = 30 if e.bateria_percent is None else 15
-            self.espera[id] = monotonic()+intervalo
+            self.lido[id] = monotonic()
+            self.espera[id] = self.lido[id]+intervalo
             msg = f"Leitura HID · {e.dpi or '—'} DPI · bateria {e.bateria_percent if e.bateria_percent is not None else '—'} · {e.bateria_estado.value}"
             if e.avisos:
                 msg += " · "+" · ".join(e.avisos)
@@ -217,6 +230,7 @@ class Monitor:
             self.tela()
             return self.j.aviso("A função não está disponível nesta conexão.")
         self.ocupado=fn,args
+        painel=painel_em_uso()  # Ao confirmar, o foco pode já estar em outro lugar.
         self.invalidar(id)
         revisao = self.versao[id]
         inicio = monotonic()
@@ -233,5 +247,7 @@ class Monitor:
                     self.j.estados[id]=e
                     self.espera[id]=monotonic()+1
                 self.j._publicar()
+                if e and not self.fila:
+                    self.j.feito(onde=painel)
             self.proximo()
         self.j.executar(lambda:fn(id,*args),fim,fim)

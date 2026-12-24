@@ -4,7 +4,7 @@ Só há um relógio por área, ligado enquanto algo se move. Parada, a barra nã
 """
 from math import exp
 
-from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
+from PySide6.QtCore import QEvent, QPointF, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPen
 from PySide6.QtWidgets import (QAbstractButton, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                                QSizePolicy, QVBoxLayout, QWidget)
@@ -20,11 +20,12 @@ ABERTA, FECHADA = 256, 72
 ESQ, DIR = 20, 14
 
 # Páginas do Exploder, pelo nome que o painel nativo entende: (página, texto, símbolo) ou (grupo, símbolo, páginas).
-# (rótulo da seção, páginas): a chave é o nome da página no painel nativo.
+# (rótulo da seção, páginas): a chave é o nome da página no painel nativo. "armazenamento" é uma tela do próprio Harkness.
 NAV_EXPLODER = [
     ("Exploder", [("PageDash", "Visão geral", "geral")]),
     ("Sistema", [("PageSystem", "Sistema", "monitorPC"), ("PageSensors", "Sensores", "pulso"), ("PageGpu", "Placa de vídeo", "chip"),
-                 ("PageDisks", "Discos", "disco"), ("PageEnergy", "Energia", "bateria"), ("PageNet", "Rede", "wifi")]),
+                 ("PageDisks", "Discos", "disco"), ("armazenamento", "Armazenamento", "armazem"),
+                 ("PageEnergy", "Energia", "bateria"), ("PageNet", "Rede", "wifi")]),
     ("Jogos", [("PageLauncher", "Biblioteca", "jogos"), ("PageGames", "FPS estimado", "grafico"),
                ("PageBottleneck", "Gargalo", "alerta"), ("PageOverlay", "Overlay", "abrir")]),
     ("Desempenho", [("PageBench", "Benchmark", "desempenho"), ("PageStress", "Stress test", "relogio"), ("PageOc", "Overclock", "raio")]),
@@ -398,7 +399,7 @@ class Trilha(QWidget):
                     self._mostrar_atual()
         self.update()
 
-    def paintEvent(self, _):
+    def paintEvent(self, evento):
         direita = self.v.contentsMargins().right()
         with QPainter(self) as p:
             p.setRenderHint(QPainter.Antialiasing)
@@ -406,6 +407,8 @@ class Trilha(QWidget):
                 p.setPen(Qt.NoPen)
                 p.setBrush(QColor(255, 255, 255, 30))
                 p.drawRoundedRect(QRectF(ESQ, self.y, self.width()-ESQ-direita, self.alto), 10, 10)
+            if not evento.region().intersects(QRect(0, 0, 17, self.height())):
+                return  # As luzes do fundo passam longe da escala.
             meio = self.y+self.alto/2 if self.y is not None else None
             for y in range(6, self.height()-4, 7):
                 g = exp(-((y-self.onda)**2)/420) if self.onda is not None else 0

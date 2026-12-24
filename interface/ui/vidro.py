@@ -1,17 +1,19 @@
-"""Vidro fosco do Harkness: um arco de luz violeta parado e as peças que o deixam passar.
+"""Vidro fosco do Harkness: um arco de luz violeta e as peças que o deixam passar.
 
-Nada é desfocado em tempo real. A luz é desenhada uma vez por tamanho de janela, com uma
-cópia desfocada; cada peça recorta dessa cópia o pedaço que está atrás dela.
+Nada é desfocado em tempo real. O arco é desenhado uma vez por tamanho de janela, com uma
+cópia desfocada; cada peça recorta dessa cópia o pedaço que está atrás dela. As luzes que
+correm por ele ficam em luzes.py.
 """
 import sys
 from random import Random
 
-from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt, QTimer
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, Qt, QTimer
 from PySide6.QtGui import (QBrush, QColor, QGuiApplication, QImage, QLinearGradient, QPainter, QPen, QPixmap,
                            QRadialGradient, QTransform)
 from PySide6.QtWidgets import QGraphicsBlurEffect, QGraphicsScene, QWidget
 
 from . import tema
+from .luzes import Luzes
 
 TINTA = .5
 REDUCAO = 4
@@ -101,6 +103,12 @@ class Fundo(QWidget):
         self.nitido = self.fosco = QPixmap()
         self.refazer = QTimer(self, singleShot=True, interval=90)
         self.refazer.timeout.connect(self._refazer)
+        self.luzes = Luzes(self)
+
+    def event(self, e):
+        if e.type() in (QEvent.Show, QEvent.WindowActivate, QEvent.WindowDeactivate) and hasattr(self, "luzes"):
+            QTimer.singleShot(0, self.luzes, self.luzes.conferir)
+        return super().event(e)
 
     def preparar(self):
         """Arrastando a borda, estica a luz pronta; ela é refeita quando a janela para."""
@@ -132,6 +140,7 @@ class Fundo(QWidget):
         self.preparar()
         with QPainter(self) as p:
             p.drawPixmap(evento.rect(), self.nitido, evento.rect())
+            self.luzes.pintar(p, QPoint(), evento.rect())
 
 
 def transparencia():
@@ -179,6 +188,7 @@ def pintar(p, w, r=None, raio=18, tinta=TINTA, contorno=True, realce=0., foco=Fa
         luz.setTransform(QTransform.fromTranslate(-onde.x(), -onde.y()))
         p.setBrush(luz)
         p.drawRoundedRect(r, raio, raio)
+        base.luzes.pintar(p, onde, r.toAlignedRect(), True, lambda: p.drawRoundedRect(r, raio, raio))
         p.setBrush(QColor(17, 18, 24, round(255*tinta)))
     else:
         p.setBrush(QColor(tema.PAINEL))
@@ -210,7 +220,17 @@ def _base(w):
 def foto(w):
     """O que se vê no lugar de `w`, com a luz atrás. `w.grab()` sozinho sai transparente."""
     base = _base(w)
-    return base.grab(QRect(w.mapTo(base, QPoint(0, 0)), w.size())) if base else w.grab()
+    if not base:
+        return w.grab()
+    with base.luzes.fora():  # A foto fica parada: as luzes passam por cima dela.
+        return base.grab(QRect(w.mapTo(base, QPoint(0, 0)), w.size()))
+
+
+def somar_luzes(p, w):
+    """Para uma peça que cobre a janela com uma foto parada: as luzes continuam correndo nela."""
+    base = _base(w)
+    if base:
+        base.luzes.pintar(p, w.mapTo(base, QPoint(0, 0)), w.rect(), True)
 
 
 def cobrir(p, w):
@@ -218,7 +238,9 @@ def cobrir(p, w):
     base = _base(w)
     if base:
         base.preparar()
-        p.drawPixmap(w.rect(), base.nitido, QRect(w.mapTo(base, QPoint(0, 0)), w.size()))
+        onde = w.mapTo(base, QPoint(0, 0))
+        p.drawPixmap(w.rect(), base.nitido, QRect(onde, w.size()))
+        base.luzes.pintar(p, onde, w.rect())
     else:
         p.fillRect(w.rect(), QColor(tema.INK0))
 

@@ -5,7 +5,7 @@ from .widgets import Painel,rotulo
 class Notificacoes(Painel):
     def __init__(self,j):
         super().__init__("Notificações e sons")
-        from .avisos_sonoros import Sons
+        from .avisos_sonoros import ABERTURA, APLICADO, Sons
         self.sons = Sons(self)
         self.j = j
         self.cfg = j._cfg
@@ -19,6 +19,8 @@ class Notificacoes(Painel):
                                    ("carga","Avisar ao iniciar e concluir o carregamento",True),
                                    ("conectar","Avisar ao conectar",False),
                                    ("desconectar","Avisar ao desconectar",False),
+                                   ("somAbertura","Tocar o som de carregamento ao abrir o Harkness",True),
+                                   ("somAplicado","Tocar um som quando uma função for aplicada",True),
                                    ("somEntrada","Ativar sons de conexão",True),
                                    ("somSaida","Ativar sons de desconexão",True),
                                    ("transmissao","Silenciar sons com OBS, Streamlabs ou TikTok LIVE Studio abertos",False),
@@ -33,11 +35,11 @@ class Notificacoes(Painel):
         self.volume.setRange(0,100)
         self.volume.setSuffix("%")
         self.volume.setPrefix("Volume dos efeitos  ")
-        self.volume.setToolTip("Ajusta os sons de conexão e desconexão sem alterar o volume do Windows.")
+        self.volume.setToolTip("Ajusta os sons de abertura, função aplicada, conexão e desconexão sem alterar o volume do Windows.")
         self.volume.setValue(self.cfg.value("avisosUI/volume",45,type=int))
         self.volume.valueChanged.connect(lambda v:self.gravar("volume",v))
         h.addWidget(self.volume)
-        for i,n in enumerate(("conexão","desconexão")):
+        for i,n in ((0,"conexão"),(1,"desconexão"),(ABERTURA,"abertura"),(APLICADO,"função aplicada")):
             b = QPushButton("Testar "+n,objectName="btn")
             b.setToolTip("Reproduz o som de "+n+" com o volume escolhido.")
             b.clicked.connect(lambda _,i=i:self.sons.tocar(i))

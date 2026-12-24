@@ -1,0 +1,231 @@
+{
+ "schema": 1,
+ "id": "logitech-g604-d6858f0fd8",
+ "marca": "Logitech",
+ "modelo": "G604",
+ "tipo": "mouse",
+ "vista": "topo",
+ "unidade": "m",
+ "dimensoes_mm": [
+  80.01,
+  130.0,
+  45.0
+ ],
+ "triangulos": 34727,
+ "fidelidade": "aproximada",
+ "referencias": [
+  {
+   "origem": "Malha gerada por IA no Tripo v3.1 a partir de vistas de referência e refeita em peças pelo Harkness"
+  }
+ ],
+ "pecas": [
+  {
+   "node": "shell_body",
+   "material": "MAT_fosco-grosso_191a1c",
+   "cor": "#191a1c",
+   "acabamento": "fosco-grosso"
+  },
+  {
+   "node": "shell_rear",
+   "material": "MAT_fosco_1c1d1f",
+   "cor": "#1c1d1f",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "btn_01_left",
+   "material": "MAT_fosco_232427",
+   "botao": 1,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#232427",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "btn_02_right",
+   "material": "MAT_fosco_232427",
+   "botao": 2,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#232427",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "body_core",
+   "material": "MAT_fosco_1c1d1f",
+   "cor": "#1c1d1f",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "strip_center",
+   "material": "MAT_brilhante_141517",
+   "cor": "#141517",
+   "acabamento": "brilhante"
+  },
+  {
+   "node": "btn_06_edge_front",
+   "material": "MAT_fosco_232427",
+   "botao": 6,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#232427",
+   "acabamento": "fosco",
+   "nome": "Borda da frente"
+  },
+  {
+   "node": "btn_07_edge_rear",
+   "material": "MAT_fosco_232427",
+   "botao": 7,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#232427",
+   "acabamento": "fosco",
+   "nome": "Borda de trás"
+  },
+  {
+   "node": "btn_08_top_front",
+   "material": "MAT_acetinado_232427",
+   "botao": 8,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#232427",
+   "acabamento": "acetinado",
+   "nome": "Topo da frente"
+  },
+  {
+   "node": "btn_09_top_rear",
+   "material": "MAT_acetinado_232427",
+   "botao": 9,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#232427",
+   "acabamento": "acetinado",
+   "nome": "Topo de trás"
+  },
+  {
+   "node": "btn_04_side_1",
+   "material": "MAT_acetinado_232427",
+   "botao": 4,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#232427",
+   "acabamento": "acetinado",
+   "nome": "Lateral 1"
+  },
+  {
+   "node": "btn_05_side_2",
+   "material": "MAT_acetinado_232427",
+   "botao": 5,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#232427",
+   "acabamento": "acetinado",
+   "nome": "Lateral 2"
+  },
+  {
+   "node": "btn_10_side_3",
+   "material": "MAT_acetinado_232427",
+   "botao": 10,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#232427",
+   "acabamento": "acetinado",
+   "nome": "Lateral 3"
+  },
+  {
+   "node": "btn_11_side_4",
+   "material": "MAT_acetinado_232427",
+   "botao": 11,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#232427",
+   "acabamento": "acetinado",
+   "nome": "Lateral 4"
+  },
+  {
+   "node": "btn_12_side_5",
+   "material": "MAT_acetinado_232427",
+   "botao": 12,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#232427",
+   "acabamento": "acetinado",
+   "nome": "Lateral 5"
+  },
+  {
+   "node": "btn_13_side_6",
+   "material": "MAT_acetinado_232427",
+   "botao": 13,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#232427",
+   "acabamento": "acetinado",
+   "nome": "Lateral 6"
+  },
+  {
+   "node": "btn_03_wheel",
+   "material": "MAT_borracha_1f2022",
+   "botao": 3,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.6
+   ],
+   "giro": [
+    1,
+    0,
+    0
+   ],
+   "cor": "#1f2022",
+   "acabamento": "borracha"
+  },
+  {
+   "node": "wheel_well",
+   "material": "MAT_fosco_0a0a0b",
+   "cor": "#0a0a0b",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "logo_print",
+   "material": "MAT_brilhante_08090a",
+   "cor": "#08090a",
+   "acabamento": "brilhante"
+  }
+ ],
+ "credito": "forma gerada no Tripo e refeita em peças para o Harkness"
+}

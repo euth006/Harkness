@@ -3,6 +3,7 @@ import ctypes as c
 import sys
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QPushButton, QSlider
+from .retorno import feito
 from .widgets import Painel, rotulo
 
 
@@ -104,6 +105,7 @@ class Ponteiro(Painel):
             if self.antes[:3] + (bool(self.antes[3][2]),) != alvo:
                 raise OSError("O Windows não confirmou todos os ajustes.")
             self.aviso.setText("Ajustes confirmados pelo Windows.")
+            feito(self.aviso)
         except OSError as exc:
             self.carregar()
             self.aviso.setText(str(exc))

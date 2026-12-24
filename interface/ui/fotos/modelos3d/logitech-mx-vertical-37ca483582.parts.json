@@ -1,0 +1,134 @@
+{
+ "schema": 1,
+ "id": "logitech-mx-vertical-37ca483582",
+ "marca": "Logitech",
+ "modelo": "MX Vertical",
+ "tipo": "mouse",
+ "vista": "topo",
+ "unidade": "m",
+ "dimensoes_mm": [
+  79.0,
+  120.02,
+  78.51
+ ],
+ "triangulos": 31248,
+ "fidelidade": "aproximada",
+ "referencias": [
+  {
+   "origem": "Malha gerada por IA no Tripo v3.1 a partir de vistas de referência e refeita em peças pelo Harkness"
+  }
+ ],
+ "pecas": [
+  {
+   "node": "body_core",
+   "material": "MAT_borracha_2f3033",
+   "cor": "#2f3033",
+   "acabamento": "borracha"
+  },
+  {
+   "node": "base",
+   "material": "MAT_fosco_2a2b2e",
+   "cor": "#2a2b2e",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "top_bar",
+   "material": "MAT_acetinado_a9abaf",
+   "cor": "#a9abaf",
+   "acabamento": "acetinado"
+  },
+  {
+   "node": "btn_06_top",
+   "material": "MAT_acetinado_a9abaf",
+   "botao": 6,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#a9abaf",
+   "acabamento": "acetinado",
+   "nome": "Topo"
+  },
+  {
+   "node": "btn_01_left",
+   "material": "MAT_borracha_2f3033",
+   "botao": 1,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#2f3033",
+   "acabamento": "borracha"
+  },
+  {
+   "node": "btn_02_right",
+   "material": "MAT_borracha_2f3033",
+   "botao": 2,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#2f3033",
+   "acabamento": "borracha"
+  },
+  {
+   "node": "btn_04_back",
+   "material": "MAT_acetinado_38393d",
+   "botao": 4,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#38393d",
+   "acabamento": "acetinado",
+   "nome": "Voltar"
+  },
+  {
+   "node": "btn_05_forward",
+   "material": "MAT_acetinado_38393d",
+   "botao": 5,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#38393d",
+   "acabamento": "acetinado",
+   "nome": "Avançar"
+  },
+  {
+   "node": "btn_03_wheel",
+   "material": "MAT_borracha_1f2022",
+   "botao": 3,
+   "pressao_mm": [
+    -0.417,
+    -0.244,
+    -0.356
+   ],
+   "giro": [
+    1,
+    0,
+    0
+   ],
+   "cor": "#1f2022",
+   "acabamento": "borracha"
+  },
+  {
+   "node": "wheel_well",
+   "material": "MAT_fosco_0a0a0b",
+   "cor": "#0a0a0b",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "logo_print",
+   "material": "MAT_acetinado_4a4c50",
+   "cor": "#4a4c50",
+   "acabamento": "acetinado"
+  }
+ ],
+ "credito": "forma gerada no Tripo e refeita em peças para o Harkness"
+}

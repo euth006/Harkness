@@ -2,7 +2,7 @@
 A família vem do aplicativo, do cadastro ou da ficha da HarknessHIDLib.
 Os comandos ficam sempre no aplicativo: uma família sem driver usa só o HarknessU.
 """
-from .drivers import familias, headsets, marcas, via
+from .drivers import familias, headsets, logitech, marcas, via
 
 VIA = via.CANAL
 DRIVERS = {**dict.fromkeys(familias.FAMILIA.values(), "familias"),
@@ -26,7 +26,9 @@ def driver_do_cadastro(pid, d):
     """Driver do aplicativo que conversa com este registro, ou None se só o HarknessU o atende."""
     if d["driver"] != "HarknessU":
         return d["driver"]
-    # Os Logitech HID++ 1.0 só são lidos quando estão pareados a um receptor.
+    if pid in logitech.HEADSETS or pid in logitech.ANTIGOS:
+        return "logitech"
+    # Fora desses, os Logitech HID++ 1.0 só são lidos quando estão pareados a um receptor.
     pareado = pid[:4] == "046d" and 0x1000 <= int(pid[5:], 16) < 0x5000
     if d["tipo"] in ("mouse", "teclado") and d["protocolo"] == "hidpp20" or (d["protocolo"] == "hidpp10" and pareado):
         return "logitech"

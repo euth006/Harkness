@@ -65,15 +65,15 @@ jobs:
         run: python -m unittest discover -s tests
       - id: versao
         run: |
-          $patch = 5
-          $tags = git tag --list 'v1.0.*'
+          $patch = 0
+          $tags = git tag --list 'v2.0.*'
           if ($LASTEXITCODE) { throw "Falha ao consultar as tags." }
           foreach ($tag in $tags) {
-            if ($tag -match '^v1\.0\.(\d+)(?:-beta)?$') {
+            if ($tag -match '^v2\.0\.(\d+)(?:-beta)?$') {
               $patch = [Math]::Max($patch, [int]$Matches[1] + 1)
             }
           }
-          $v = "1.0.$patch"
+          $v = "2.0.$patch"
           "numero=$v" >> $env:GITHUB_OUTPUT
           @{repositorio=$env:GITHUB_REPOSITORY; versao=$v; canal=$env:CANAL} | ConvertTo-Json | Set-Content interface/periferic/versao.json -Encoding utf8
       - uses: actions/setup-dotnet@v4
@@ -85,7 +85,7 @@ jobs:
         run: |
           python tools/preparar_mobile.py
           if ($LASTEXITCODE) { throw "Falha ao verificar scrcpy" }
-          python -m PyInstaller --add-data "interface/periferic/AppleCapture.cs:periferic" --add-data "interface/runtime/scrcpy:runtime/scrcpy" --noconfirm --windowed --onedir --name OpenPeriferic --icon interface/ui/OpenPeriferic.ico --add-data "interface/fonts:fonts" --add-data "interface/ui/fotos:ui/fotos" --add-data "interface/ui/*.svg:ui" --add-data "interface/ui/*.qml:ui" --hidden-import PySide6.QtQuickWidgets --hidden-import PySide6.QtQuick3D --hidden-import PySide6.QtQml --add-data "interface/ui/*.ico:ui" --add-data "interface/periferic/*.json:periferic" --add-data "interface/periferic/*.mjs:periferic" --add-data "interface/periferic/runtime:periferic/runtime" --add-data "interface/periferic/node_modules:periferic/node_modules" interface/main.py
+          python -m PyInstaller --add-data "interface/periferic/AppleCapture.cs:periferic" --add-data "interface/runtime/scrcpy:runtime/scrcpy" --noconfirm --windowed --onedir --name OpenPeriferic --icon interface/ui/OpenPeriferic.ico --add-data "interface/fonts:fonts" --add-data "interface/ui/fotos:ui/fotos" --add-data "interface/ui/sons:ui/sons" --add-data "interface/ui/*.svg:ui" --add-data "interface/ui/*.qml:ui" --hidden-import PySide6.QtQuickWidgets --hidden-import PySide6.QtQuick3D --hidden-import PySide6.QtQml --add-data "interface/ui/*.ico:ui" --add-data "interface/periferic/*.json:periferic" --add-data "interface/periferic/*.mjs:periferic" --add-data "interface/periferic/runtime:periferic/runtime" --add-data "interface/periferic/node_modules:periferic/node_modules" interface/main.py
           if ($LASTEXITCODE) { exit 1 }
       - name: Incluir módulo nativo e avisos do Exploder
         run: |

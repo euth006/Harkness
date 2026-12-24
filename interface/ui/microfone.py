@@ -9,6 +9,7 @@ from periferic.voz import PRESETS
 from . import experimental
 from .motor_voz import MotorVoz
 from .produto import Produto
+from .tocar import tocar
 from .widgets import Painel,rotulo
 
 
@@ -210,7 +211,7 @@ class Microfone(QWidget):
 
     def salvar(self):
         self.j._cfg.setValue("voz/"+self.perfil.currentText(),json.dumps(self.ajustes()))
-        self.j.aviso("Perfil de voz salvo.")
+        self.j.feito("Perfil de voz salvo.",self.perfil)
 
     def escolher(self, indice):
         mic = self.entrada.itemData(indice)
@@ -272,24 +273,8 @@ class Microfone(QWidget):
             self.status.setText("Abrindo o microfone para gravar…")
 
     def ouvir_teste(self):
-        from PySide6.QtMultimedia import QAudioFormat,QAudioSink,QMediaDevices
-        from PySide6.QtCore import QBuffer,QIODevice
-        saida=QMediaDevices.defaultAudioOutput()
-        formato=QAudioFormat()  # O motor sempre entrega neste formato.
-        formato.setSampleFormat(QAudioFormat.Int16)
-        formato.setChannelCount(1)
-        formato.setSampleRate(48000)
-        if not saida.isFormatSupported(formato):
-            return self.status.setText("A saída padrão não suporta o formato desta amostra.")
-        if self.reproducao:
-            self.reproducao.stop()
-            self.reproducao.deleteLater()
-        self.reproducao=QAudioSink(saida,formato,self)
-        self.memoria=QBuffer(self.reproducao)
-        self.memoria.setData(bytes(self.amostra))
-        self.memoria.open(QIODevice.ReadOnly)
-        self.reproducao.setVolume(self.volume.value()/100)
-        self.reproducao.start(self.memoria)
+        if not tocar(self,self.amostra,self.volume.value()/100):
+            self.status.setText("A saída padrão não suporta o formato desta amostra.")
 
     def alternar(self):
         if self.testando:

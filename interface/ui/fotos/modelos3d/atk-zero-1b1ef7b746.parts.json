@@ -1,0 +1,121 @@
+{
+ "schema": 1,
+ "id": "atk-zero-1b1ef7b746",
+ "marca": "ATK",
+ "modelo": "Zero",
+ "tipo": "mouse",
+ "vista": "topo",
+ "unidade": "m",
+ "dimensoes_mm": [
+  63.22,
+  120.1,
+  38.1
+ ],
+ "triangulos": 34078,
+ "fidelidade": "aproximada",
+ "referencias": [
+  {
+   "origem": "Malha gerada por IA no Tripo v3.1 a partir de vistas de referência e refeita em peças pelo Harkness"
+  }
+ ],
+ "pecas": [
+  {
+   "node": "body_core",
+   "material": "MAT_fosco_e4e4e0",
+   "cor": "#e4e4e0",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "btn_01_left",
+   "material": "MAT_fosco_e4e4e0",
+   "botao": 1,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#e4e4e0",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "btn_02_right",
+   "material": "MAT_fosco_e4e4e0",
+   "botao": 2,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#e4e4e0",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "strip_center",
+   "material": "MAT_acetinado_dadad6",
+   "cor": "#dadad6",
+   "acabamento": "acetinado"
+  },
+  {
+   "node": "btn_04_back",
+   "material": "MAT_acetinado_17181a",
+   "botao": 4,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#17181a",
+   "acabamento": "acetinado",
+   "nome": "Voltar"
+  },
+  {
+   "node": "btn_05_forward",
+   "material": "MAT_acetinado_17181a",
+   "botao": 5,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#17181a",
+   "acabamento": "acetinado",
+   "nome": "Avançar"
+  },
+  {
+   "node": "base",
+   "material": "MAT_fosco_17181a",
+   "cor": "#17181a",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "btn_03_wheel",
+   "material": "MAT_borracha_1f2022",
+   "botao": 3,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.6
+   ],
+   "giro": [
+    1,
+    0,
+    0
+   ],
+   "cor": "#1f2022",
+   "acabamento": "borracha"
+  },
+  {
+   "node": "wheel_well",
+   "material": "MAT_fosco_0a0a0b",
+   "cor": "#0a0a0b",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "logo_print",
+   "material": "MAT_acetinado_cfd0cc",
+   "cor": "#cfd0cc",
+   "acabamento": "acetinado"
+  }
+ ],
+ "credito": "forma gerada no Tripo e refeita em peças para o Harkness"
+}

@@ -129,6 +129,8 @@ class Luz(QWidget):
         self.pg = pagina
         self.assinatura = self.estrutura = None
         self.modo, self.brilho, self.cor = "Off", 100, "#ffffff"
+        self.chave = ""
+        self.zona, self.luzes = "principal", {"principal":("#ffffff","Off",100),"roda":None}
         self.coloridos, self.somente_cor = [], False
         p = Painel()
         p.lay.setSpacing(14)
@@ -172,7 +174,8 @@ class Luz(QWidget):
         self.espera = QTimer(self,singleShot=True,interval=140)
         self.espera.timeout.connect(self.automatico)
         self.aplicar = QPushButton("Aplicar iluminação",objectName="primario")
-        self.aplicar.setVisible(teclado)
+        if not teclado:
+            self.aplicar.hide()
         self.aplicar.clicked.connect(self.enviar)
         p.lay.addWidget(self.aplicar,0,Qt.AlignLeft)
         v = QVBoxLayout(self)
@@ -188,6 +191,13 @@ class Luz(QWidget):
             v.addWidget(self.modelo3d)
         else:
             v.addWidget(p)
+
+    def showEvent(self,e):
+        super().showEvent(e)
+        # Escondido, o painel não recebe aviso ao abrir a página: o interruptor Beta é lido aqui.
+        if self.modelo3d:
+            self.modelo3d.configurar_beta(getattr(self.window(),"desenvolvimento",False))
+            self.prever()
 
     def automatico(self):
         """No mouse, a mudança entra na lista de alterações e só é gravada quando a pessoa confirmar."""
@@ -209,9 +219,12 @@ class Luz(QWidget):
 
     def prever(self):
         self.br.update()
+        # As duas luzes aparecem sempre; o editor muda só a da zona escolhida.
+        self.luzes[self.zona] = (self.cor,self.modo or "Off",self.brilho)
         for m in (self.modelo,self.modelo3d):
             if m:
-                m.iluminar(self.cor,self.modo,self.brilho)
+                m.iluminar(*self.luzes["principal"])
+                m.iluminar_roda(self.luzes["roda"] and self.luzes["roda"][:2])
 
     def digitar(self):
         cor = self.hex.text().strip()
@@ -241,7 +254,13 @@ class Luz(QWidget):
         for w in (self.titulo_cor,self.linha_cor,self.paleta,self.matiz):
             w.setVisible(modo in self.coloridos)
 
-    def atualizar(self,e,editar,previa=False):
+    def atualizar(self,e,editar,previa=False,zona="principal",outra=None,chave=""):
+        """zona é a luz em edição; outra é a (cor, efeito, brilho) da que fica só na prévia.
+        chave separa as zonas que a biblioteca conhece e que aparecem no mesmo lugar da prévia."""
+        if (zona,chave) != (self.zona,self.chave) and self.espera.isActive():
+            # Trocou de zona logo depois de mexer: a mudança vai para a luz certa antes da troca.
+            self.espera.stop()
+            self.automatico()
         self.previa = previa
         self.aviso.setVisible(previa)
         self.aplicar.setVisible(self.teclado and not previa)
@@ -249,10 +268,12 @@ class Luz(QWidget):
         self.setVisible(ok)
         self.setEnabled(editar)
         self.setToolTip("O modelo não confirmou controle de iluminação." if previa else "")
-        assinatura = (e.id,str(e.luz),e.cor,previa)
+        assinatura = (e.id,str(e.luz),e.cor,previa,zona,outra,chave)
         if not ok or assinatura == self.assinatura or self.espera.isActive() or self.matiz.isSliderDown():
             return
         self.assinatura = assinatura
+        self.zona, self.chave = zona, chave
+        self.luzes["roda" if zona=="principal" else "principal"] = outra or (None if zona=="principal" else ("#ffffff","Off",100))
         self.coloridos = e.luz.get("colors", [])
         self.somente_cor = e.luz.get("somente_cor", False)
         self.brilho = e.luz.get("brightness") or e.luz["levels"][-1]
@@ -287,6 +308,12 @@ class Luz(QWidget):
                  "color":self.cor if self.modo in self.coloridos else None}
         if self.teclado:
             self.solicitado.emit(valor)
+        elif self.zona == "roda":
+            e = self.pg.estado
+            if self.modo and self.modo!=e.indicador.get("mode") and e.indicador.get("modes"):
+                self.pg._ajustar(self.pg.janela.backend.definir_indicador,self.modo)
+            if self.modo in self.coloridos and self.cor.lower()!=(e.cor_estagio or "").lower():
+                self.pg._ajustar(self.pg.janela.backend.definir_cor,self.cor.lower(),e.estagio_ativo)
         elif self.somente_cor:
             canais = QColor(self.cor).getRgb()[:3]
             cor = QColor(*(round(c*self.brilho/100) for c in canais)).name()

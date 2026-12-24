@@ -1,0 +1,153 @@
+{
+ "schema": 1,
+ "id": "logitech-mx-ergo-e07b766306",
+ "marca": "Logitech",
+ "modelo": "MX Ergo",
+ "tipo": "mouse",
+ "vista": "topo",
+ "unidade": "m",
+ "dimensoes_mm": [
+  99.8,
+  132.49,
+  51.41
+ ],
+ "triangulos": 36011,
+ "fidelidade": "aproximada",
+ "referencias": [
+  {
+   "origem": "Malha gerada por IA no Tripo v3.1 a partir de vistas de referência e refeita em peças pelo Harkness"
+  }
+ ],
+ "pecas": [
+  {
+   "node": "shell_body",
+   "material": "MAT_fosco_333438",
+   "cor": "#333438",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "btn_01_left",
+   "material": "MAT_fosco_333438",
+   "botao": 1,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#333438",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "btn_02_right",
+   "material": "MAT_fosco_333438",
+   "botao": 2,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#333438",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "body_core",
+   "material": "MAT_fosco_2b2c2f",
+   "cor": "#2b2c2f",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "trackball",
+   "material": "MAT_brilhante_8b8e94",
+   "cor": "#8b8e94",
+   "acabamento": "brilhante"
+  },
+  {
+   "node": "strip_center",
+   "material": "MAT_acetinado_26272a",
+   "cor": "#26272a",
+   "acabamento": "acetinado"
+  },
+  {
+   "node": "btn_07_easy_switch",
+   "material": "MAT_acetinado_2b2c2f",
+   "botao": 7,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#2b2c2f",
+   "acabamento": "acetinado",
+   "nome": "Easy-Switch"
+  },
+  {
+   "node": "btn_04_back",
+   "material": "MAT_acetinado_2b2c2f",
+   "botao": 4,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#2b2c2f",
+   "acabamento": "acetinado",
+   "nome": "Voltar"
+  },
+  {
+   "node": "btn_05_forward",
+   "material": "MAT_acetinado_2b2c2f",
+   "botao": 5,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#2b2c2f",
+   "acabamento": "acetinado",
+   "nome": "Avançar"
+  },
+  {
+   "node": "btn_06_precision",
+   "material": "MAT_acetinado_2b2c2f",
+   "botao": 6,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#2b2c2f",
+   "acabamento": "acetinado",
+   "nome": "Precisão"
+  },
+  {
+   "node": "btn_03_wheel",
+   "material": "MAT_borracha_1f2022",
+   "botao": 3,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.6
+   ],
+   "giro": [
+    1,
+    0,
+    0
+   ],
+   "cor": "#1f2022",
+   "acabamento": "borracha"
+  },
+  {
+   "node": "wheel_well",
+   "material": "MAT_fosco_0a0a0b",
+   "cor": "#0a0a0b",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "logo_print",
+   "material": "MAT_acetinado_8d8f93",
+   "cor": "#8d8f93",
+   "acabamento": "acetinado"
+  }
+ ],
+ "credito": "forma gerada no Tripo e refeita em peças para o Harkness"
+}

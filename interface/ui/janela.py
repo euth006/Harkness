@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QMainW
 from contrato import NOME_CONEXAO, ErroDispositivo, EstadoBateria
 from periferic import controle, audio
 
-from . import movimento, tema
+from . import fechamento, movimento, tema
 from .carregamento import Carregamento
 from .lateral import Item, Lateral, NAV_EXPLODER
 from .teclado import Teclado
@@ -22,6 +22,7 @@ from .som import Som
 from .paginas import PaginaConfig, PaginaDispositivo, abas_do, pagina_rolavel
 from .inicio import PaginaHome, botao, topo
 from .produto import Produto
+from .retorno import Aviso, Brilho, painel_em_uso
 from .vidro import Fundo, reler
 from .widgets import icone
 
@@ -56,16 +57,10 @@ class Principal(QWidget):
     def __init__(self):
         super().__init__()
         self.setObjectName("transparente")
-        self.aviso = QLabel(self)
-        self.aviso.setObjectName("aviso")
-        self.aviso.hide()
+        self.aviso = Aviso(self)
 
     def resizeEvent(self, e):
-        self.posicionar_aviso()
-
-    def posicionar_aviso(self):
-        self.aviso.adjustSize()
-        self.aviso.move((self.width() - self.aviso.width()) // 2, self.height() - self.aviso.height() - 24)
+        self.aviso.posicionar()
 
 
 class Janela(QMainWindow):
@@ -80,6 +75,8 @@ class Janela(QMainWindow):
         self.setWindowTitle(self.nome_app + (" · "+self.edicao.split()[-1] if self.edicao!="Preview" else ""))
         self.resize(1390, 855)
         self.setMinimumSize(900,600)
+        self.fim_sessao, self._encerrada = 0, False
+        QApplication.instance().commitDataRequest.connect(self._sessao_terminando)
         self.manual = False
         self._lendo_tudo = False
         self._estreita = False
@@ -115,7 +112,8 @@ class Janela(QMainWindow):
         raiz = QHBoxLayout(self.fundo)
         raiz.setContentsMargins(0, 0, 0, 0)
         raiz.setSpacing(0)
-        self.exploder = None
+        self.exploder = self.armazenamento = None
+        self.pergunta_admin, self.sem_admin = None, False
         self.icone_app = QIcon(str(Path(__file__).with_name("OpenPeriferic.ico")))
         if self.icone_app.isNull():
             self.icone_app = QIcon(str(Path(__file__).with_name("marca.svg")))
@@ -145,6 +143,8 @@ class Janela(QMainWindow):
 
         self.principal = Principal()
         self.ambientes.addWidget(self.principal)
+        self.ambientes.currentChanged.connect(
+            lambda _: self.fundo.luzes.calar(self.exploder is not None and self.ambientes.currentWidget() is self.exploder))
         self.carregamento = Carregamento(self.area)
         self.limite_leitura = QTimer(self, singleShot=True, interval=12000)
         self.limite_leitura.timeout.connect(self._fim_leitura)
@@ -270,7 +270,7 @@ class Janela(QMainWindow):
     # ---------- construção ----------
     def _lateral(self):
         self.lateral = lat = Lateral(self.icone_app, self.edicao + (" · Simulado" if self.modo_simulado else " · Windows"))
-        lat.area_mudou.connect(lambda k: self.abrir_exploder() if k == "exp" else self.voltar_perifericos())
+        lat.area_mudou.connect(lambda k: self.entrar_exploder() if k == "exp" else self.voltar_perifericos())
         self.troca = lat.troca.botoes["exp"]
         self._estrutura = None
         self.trilha = lat.trilhas["per"]
@@ -278,7 +278,7 @@ class Janela(QMainWindow):
         for secao, paginas in NAV_EXPLODER:
             exp.rotulo(secao)
             for pagina, texto, simbolo in paginas:
-                exp.item(Item(pagina, texto, simbolo, lambda *_, p=pagina: self.exploder and self.exploder.navegar(p)))
+                exp.item(Item(pagina, texto, simbolo, lambda *_, p=pagina: self.pagina_exploder(p)))
         self.b_atualizar = lat.rodape("atualizacoes", "Atualizações", lambda: self.atualizador.consultar(), True, "cai")
         self.b_ajuda = lat.rodape("info", "Ajuda", self._menu_ajuda)
         self.b_conf = lat.rodape("ajustes", "Configurações", self.mostrar_config, efeito="volta")
@@ -391,6 +391,11 @@ class Janela(QMainWindow):
         from .notificacoes import popup_harkness
         popup_harkness(self, "25a7:fa70", "Modo Gamer · Teclado desconectado", texto)
 
+    def abertura(self):
+        """Som de carregamento e a luz que atravessa o arco. O main chama uma vez, ao abrir o programa."""
+        self.fundo.luzes.abrir()
+        self.notificacoes.sons.abertura()
+
     def restaurar(self):
         if self.isMinimized():
             self.showNormal()
@@ -446,6 +451,22 @@ class Janela(QMainWindow):
         if not self.troca.isEnabled():
             self.exibir_exploder()
 
+    def entrar_exploder(self):
+        """Sem administrador, a pessoa escolhe antes. A resposta vale até o Harkness fechar."""
+        from . import administrador
+        self.pergunta_admin = None
+        if self.modo_simulado or self.sem_admin or administrador.elevacao.elevado():
+            self.abrir_exploder()
+            return
+        self.pergunta_admin = d = administrador.Pergunta(self)
+        d.entrar.connect(self._entrar_sem_admin)
+        d.rejected.connect(self.voltar_perifericos)
+        d.open()
+
+    def _entrar_sem_admin(self):
+        self.sem_admin = True
+        self.abrir_exploder()
+
     def abrir_exploder(self):
         self.preparacao.stop()
         self.lateral.definir_area("exp")
@@ -481,6 +502,23 @@ class Janela(QMainWindow):
             self._emoldurar(False)
             self.ambientes.setCurrentWidget(self.exploder)
             self.lateral.trilhas["exp"].marcar(self.exploder.pagina)
+
+    def pagina_exploder(self, pagina):
+        """Quase todas as páginas são do painel nativo. Armazenamento é uma tela do próprio Harkness."""
+        if pagina == "armazenamento":
+            if self.armazenamento is None:
+                from .armazenamento import Armazenamento
+                self.disco = Armazenamento(self)
+                self.armazenamento = pagina_rolavel(self.disco)
+                self.ambientes.addWidget(self.armazenamento)
+            self._emoldurar(True)
+            self.ambientes.setCurrentWidget(self.armazenamento)
+            self.lateral.trilhas["exp"].marcar(pagina)
+        elif self.exploder:
+            if self.ambientes.currentWidget() is not self.exploder:
+                self._emoldurar(False)
+                self.ambientes.setCurrentWidget(self.exploder)
+            self.exploder.navegar(pagina)
 
     def voltar_perifericos(self):
         self.lateral.definir_area("per")
@@ -732,6 +770,12 @@ class Janela(QMainWindow):
             self._fim_leitura()
 
         self.executar(tarefa,receber,ao_falhar=falhou)
+
+    def reler_perfis(self):
+        """Depois de limpar a biblioteca: aplica o que acabou de ser baixado, ou nada."""
+        self._consulta_perfis = None
+        self._perfis_conectados()
+        self.mapeamentos.catalogo.medir()
 
     def _perfis_conectados(self):
         from periferic.compatibilidade import detectar
@@ -1010,15 +1054,14 @@ class Janela(QMainWindow):
     def aviso(self, texto, erro=False):
         if erro and hasattr(self,"preferencias") and self.notificacoes.permitido(self.monitor.id):
             self.preferencias.tocar(5)
-        a = self.principal.aviso
-        a.setText(texto)
-        a.setProperty("erro", "true" if erro else "false")
-        a.style().unpolish(a)
-        a.style().polish(a)
-        a.show()
-        a.raise_()
-        self.principal.posicionar_aviso()
-        QTimer.singleShot(4500, a.hide)
+        self.principal.aviso.mostrar(texto, "erro" if erro else "info")
+
+    def feito(self, texto=None, onde=None):
+        """Uma função foi aplicada: som curto, luz na borda do painel usado e, se houver texto, aviso."""
+        if texto:
+            self.principal.aviso.mostrar(texto, "certo")
+        Brilho.passar(painel_em_uso(onde))
+        self.notificacoes.sons.aplicado()
 
     def salvar_config(self):
         if self.modo_simulado:
@@ -1040,11 +1083,13 @@ class Janela(QMainWindow):
                 QTimer.singleShot(0, espelho[0].sincronizar_previa)
 
     def closeEvent(self, e):
+        if self._encerrada:  # O Qt fecha as janelas ao sair; recusar aqui repetiria o encerramento.
+            return e.accept()
         e.ignore()
-        if self.bandeja.isVisible():
-            self.hide()
-        else:
-            self.sair()
+        fechamento.fechar(self)
+
+    def _sessao_terminando(self, _=None):
+        self.fim_sessao = time.monotonic()+30
 
     def sair(self):
         self.preparacao.stop()
@@ -1062,6 +1107,8 @@ class Janela(QMainWindow):
             return
         if self.exploder and not self.exploder.encerrar():
             return
+        if self.armazenamento:
+            self.disco.motor.fechar()
         self.monitor_bandeja.parar()
         self.bandeja.hide()
         self.atualizador.parar()
@@ -1079,4 +1126,5 @@ class Janela(QMainWindow):
             self.catalogo_perfis.encerrado = True
         self.pool.waitForDone(2000)
         self.backend.fechar()
+        self._encerrada = True
         QApplication.quit()

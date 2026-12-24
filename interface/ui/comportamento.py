@@ -1,9 +1,11 @@
 """Preferências locais e troca de perfis. Nenhum envio pela rede."""
 import json
 import base64
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QApplication,QPushButton,QHBoxLayout,QComboBox,
     QFileDialog,QMessageBox,QPlainTextEdit,QLabel)
 from periferic.perfis import plano,perfil
+from .fechamento import MODOS
 from .widgets import Painel,rotulo,Chave
 
 
@@ -69,7 +71,10 @@ EN=dict(zip("Dispositivos|Mapeamentos|Teste de hardware|Jogos|Configurações|Se
 "Devices|Mappings|Hardware test|Games|Settings|Your devices|Keyboard|Controllers|Other devices|Overview|Performance|Buttons|Lighting|Advanced|Battery|Configure|Refresh|Instant write|Animations|Language|Sound|Advanced editors|Experimental controls|Behavior|Appearance|Profile key|Copy key|Preview changes|Discard|Apply changes|Notifications|About|Microphone|Audio|Equalizer|Diagnostics|Sensitivity|Stages|Single|Remap|Color|Brightness|Effect|Connected|Disconnected".split("|")))
 
 
+EN["Ao fechar a janela"]="When closing the window"
 EN["Recursos de desenvolvimento (Beta)"]="Development features (Beta)"
+EN["2D realista"]="Realistic 2D"
+EN["2D ilustrado"]="Illustrated 2D"
 
 
 class Comportamento(Painel):
@@ -83,6 +88,17 @@ class Comportamento(Painel):
         idioma.setCurrentIndex(int(j._cfg.value("interface/ingles",False,type=bool)))
         self.idioma=idioma
         idioma.currentIndexChanged.connect(lambda i:self.traduzir(True))
+        self.add(rotulo("Ao fechar a janela","valor"))
+        self.fechar=self.add(QComboBox())
+        self.fechar.setAccessibleName("Ao fechar a janela")
+        self.fechar.setToolTip('Escolha o que acontece ao clicar no X da janela.')
+        self.fechar.addItem("Perguntar","perguntar")
+        for modo,(nome,_,descricao) in MODOS.items():
+            self.fechar.addItem(nome,modo)
+            self.fechar.setItemData(self.fechar.count()-1,descricao,Qt.ToolTipRole)
+        self.fechar.setCurrentIndex(max(0,self.fechar.findData(j._cfg.value("interface/ao_fechar","perguntar"))))
+        j.ao_fechar=self.fechar.currentData()
+        self.fechar.currentIndexChanged.connect(lambda _:self.salvar("ao_fechar",self.fechar.currentData()))
         from .dicas import PREFERENCIAS
         for k,n,padrao in [("categorizar","Agrupar periféricos por categoria na barra lateral",True),
                              ("animacoes","Animações",True),
@@ -106,24 +122,29 @@ class Comportamento(Painel):
         h=QHBoxLayout()
         self.evento=QComboBox()
         self.evento.setToolTip('Escolha o evento cujo som deseja personalizar ou ouvir.')
-        self.evento.addItems(["Conexão","Desconexão","Início da carga","Carga completa","Bateria baixa","Erro de comunicação"])
+        self.evento.addItems(["Conexão","Desconexão","Início da carga","Carga completa","Bateria baixa","Erro de comunicação","Abertura do Harkness","Função aplicada"])
         h.addWidget(self.evento)
         for texto,fn in [("Escolher WAV",self.escolher),("Padrão",lambda:self.som("")),("Ouvir",lambda:self.tocar(self.evento.currentIndex(),True))]:
             b=QPushButton(texto,objectName="btn")
             b.clicked.connect(fn)
             h.addWidget(b)
         self.lay.addLayout(h)
-        self.arquivos=[j._cfg.value(f"sons/{i}","") for i in range(6)]
+        self.arquivos=[j._cfg.value(f"sons/{i}","") for i in range(8)]
         self.add(rotulo("Diagnósticos locais. O aplicativo não transmite relatórios automaticamente.",wrap=True))
 
     def salvar(self,k,v):
         setattr(self.j,k,v)
         if k == "categorizar":
             self.j._refazer_lateral()
+        if k == "animacoes":
+            self.j.fundo.luzes.conferir()
         if k == "desenvolvimento":
             from .mouse3d import Mouse3D
             for painel in self.j.findChildren(Mouse3D):
                 painel.configurar_beta(v)
+            from .versoes import Versoes
+            for versoes in self.j.findChildren(Versoes):
+                versoes.conferir()
         if not self.j.modo_simulado:
             self.j._cfg.setValue("interface/"+k,v)
 
@@ -156,7 +177,7 @@ class Comportamento(Painel):
             self.j._cfg.setValue(f"sons/{i}",nome)
 
     def tocar(self,i,teste=False):
-        if i in (0,1) and hasattr(self.j,"notificacoes"):
+        if i in (0,1,6,7) and hasattr(self.j,"notificacoes"):
             return self.j.notificacoes.sons.tocar(i)
         if not teste and (not self.j.sons or self.j.modo_simulado):
             return

@@ -1,0 +1,147 @@
+{
+ "schema": 1,
+ "id": "redragon-m719rgb-pro-56f9298256",
+ "marca": "Redragon",
+ "modelo": "M719RGB-PRO",
+ "tipo": "mouse",
+ "vista": "topo",
+ "unidade": "m",
+ "dimensoes_mm": [
+  63.5,
+  117.0,
+  39.0
+ ],
+ "triangulos": 33713,
+ "fidelidade": "generica",
+ "referencias": [],
+ "pecas": [
+  {
+   "node": "body_core",
+   "material": "MAT_core"
+  },
+  {
+   "node": "shell_body",
+   "material": "MAT_shell"
+  },
+  {
+   "node": "seams",
+   "material": "MAT_seam"
+  },
+  {
+   "node": "btn_01_left",
+   "material": "MAT_shell",
+   "botao": 1,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.8
+   ]
+  },
+  {
+   "node": "btn_02_right",
+   "material": "MAT_shell",
+   "botao": 2,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.8
+   ]
+  },
+  {
+   "node": "btn_07_dpi_up",
+   "material": "MAT_shell",
+   "botao": 7,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.6
+   ]
+  },
+  {
+   "node": "btn_08_dpi_down",
+   "material": "MAT_shell",
+   "botao": 8,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.6
+   ]
+  },
+  {
+   "node": "btn_04_forward",
+   "material": "MAT_shell",
+   "botao": 4,
+   "pressao_mm": [
+    0.6,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "node": "btn_05_back",
+   "material": "MAT_shell",
+   "botao": 5,
+   "pressao_mm": [
+    0.6,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "node": "btn_06_fire",
+   "material": "MAT_shell",
+   "botao": 6,
+   "pressao_mm": [
+    0.6,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "node": "rgb_strip",
+   "material": "MAT_rgb_strip",
+   "zona_rgb": "strip"
+  },
+  {
+   "node": "grip_left",
+   "material": "MAT_shell"
+  },
+  {
+   "node": "grip_right",
+   "material": "MAT_shell"
+  },
+  {
+   "node": "rgb_logo",
+   "material": "MAT_rgb_logo",
+   "zona_rgb": "logo"
+  },
+  {
+   "node": "usb_lip",
+   "material": "MAT_shell"
+  },
+  {
+   "node": "usb_port",
+   "material": "MAT_port"
+  },
+  {
+   "node": "btn_03_wheel",
+   "material": "MAT_rgb_wheel",
+   "botao": 3,
+   "zona_rgb": "wheel",
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.6
+   ],
+   "giro": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "node": "wheel_hub",
+   "material": "MAT_core"
+  }
+ ]
+}

@@ -4,11 +4,11 @@ from dataclasses import replace
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QCheckBox, QColorDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QMessageBox,
+from PySide6.QtWidgets import (QCheckBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QMessageBox,
                                QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget)
 
 from contrato import NOME_CONEXAO, Conexao, EstadoBateria
+from periferic import zonas_luz
 from periferic.controle import M719
 from periferic.drivers import logitech_g203, rgb
 
@@ -16,7 +16,9 @@ from . import tema
 from .ajustes_mouse import Botoes, Estagios, Frequencias, Luz
 from .cena import Cena
 from .icones import BotaoIcone
+from .imagens import fotos
 from .inicio import topo
+from .mouse3d import m719
 from .regua import Regua, Selo, cor_carga, milhar, selo_compatibilidade, selo_conexao
 from .widgets import Chave, GraficoBateria, Painel, Segmentado, rotulo
 
@@ -171,7 +173,13 @@ class PaginaDispositivo(QWidget):
         v.addLayout(fichas)
         self.cena = Cena(self.info, self.nome)
         self.produto = self.cena.produto
+        if self.mouse:
+            from .versoes import Versoes
+            self.versoes = Versoes(self, self.janela, self.info, self.cena)
+            v.addWidget(self.versoes, 0, Qt.AlignHCenter)
         v.addWidget(self.cena, 1)
+        if self.mouse:
+            v.addWidget(self.versoes.lugar_3d)
         c = self.cena.leitura
         self.leituras = {}
         if self.mouse:
@@ -234,25 +242,12 @@ class PaginaDispositivo(QWidget):
         self.zonas.botoes["principal"].setToolTip("Abre os ajustes de iluminação do corpo do mouse.")
         self.zonas.mudou.connect(lambda _:self.atualizar(self.janela.estados[self.info.id]))
         v.addWidget(self.zonas)
-        self.indicador = Painel("Luz do indicador de DPI")
-        self.modos_led = None
-        v.addWidget(self.indicador)
+        # Zonas que a HarknessHIDLib conhece neste modelo, enquanto o Harkness só mostra a prévia.
+        self.zonas_modelo, self.luzes_previa = None, {}
+        self.lugar_zonas = QVBoxLayout()
+        v.addLayout(self.lugar_zonas)
         self.editor_luz = Luz(self)
         v.addWidget(self.editor_luz)
-        self.luzes = {}
-        painel = Painel("Cor do estágio em uso")
-        linha = QHBoxLayout()
-        amostra = QLabel()
-        amostra.setFixedSize(36, 36)
-        linha.addWidget(amostra)
-        valor = rotulo("", "valor")
-        linha.addWidget(valor, 1)
-        escolher = QPushButton("Escolher cor", objectName="btn")
-        escolher.clicked.connect(self._cor)
-        linha.addWidget(escolher)
-        painel.lay.addLayout(linha)
-        self.luzes["cor_estagio"] = painel, amostra, valor
-        v.addWidget(painel)
         self.sem_cor = rotulo("", "texto", True)
         v.addWidget(self.sem_cor)
         v.addStretch()
@@ -376,11 +371,6 @@ class PaginaDispositivo(QWidget):
         self.janela.backend.permitir_escrita = ativo
         self.atualizar(self.janela.estados.get(self.info.id))
 
-    def _cor(self):
-        nova = QColorDialog.getColor(QColor(self.estado.cor_estagio or tema.ACCENT), self, "Aplicar cor ao mouse")
-        if nova.isValid():
-            self._ajustar(self.janela.backend.definir_cor, nova.name(), self.estado.estagio_ativo)
-
     def _exportar(self):
         dados = self.tecnico.dados()
         caminho,_ = QFileDialog.getSaveFileName(self,"Baixar diagnóstico",
@@ -448,6 +438,7 @@ class PaginaDispositivo(QWidget):
         limite = self._bateria(estado)
         if self.mouse:
             self._mouse(estado, editar, limite)
+            self.versoes.iluminar(estado)
         else:
             self._headset()
         self.cena.organizar()
@@ -532,6 +523,37 @@ class PaginaDispositivo(QWidget):
         self.sem_botoes.setVisible(not estado.botoes)
         self._luz(estado, editar, falta_driver)
 
+    def _zonas_do_modelo(self, previa):
+        """Abas com as zonas de luz da biblioteca. Devolve a zona aberta, ou "" se não houver o que separar."""
+        ficha = fotos().perfis.get(self.info.id)
+        mapa = (getattr(ficha, "especificacoes", None) or {}).get("iluminacao", {})
+        zonas = [z["zona"] for z in mapa.get("zonas", ())] if previa else []
+        zonas = zonas if len(zonas) > 1 else []
+        if zonas != (list(self.zonas_modelo.botoes) if self.zonas_modelo else []):
+            if self.zonas_modelo:
+                self.zonas_modelo.hide()
+                self.zonas_modelo.deleteLater()
+                self.zonas_modelo = None
+            if zonas:
+                self.zonas_modelo = Segmentado([(z, zonas_luz.nome(z)) for z in zonas], zonas[0])
+                self.zonas_modelo.mudou.connect(lambda _: self.atualizar(self.janela.estados[self.info.id]))
+                self.lugar_zonas.addWidget(self.zonas_modelo, 0, Qt.AlignLeft)
+        return mapa, next((z for z in zonas if self.zonas_modelo.botoes[z].isChecked()), "")
+
+    def _previa_por_zona(self, estado, zona):
+        """Cada zona guarda a própria cor, efeito e brilho enquanto a página está aberta. Nada vai para o mouse."""
+        ed = self.editor_luz
+        if ed.chave and ed.chave != zona:
+            self.luzes_previa[ed.chave] = ed.cor, ed.modo, ed.brilho
+        padrao = "#ffffff", "Static", 100
+        cor, modo, brilho = self.luzes_previa.get(zona, padrao)
+        zonas = list(self.zonas_modelo.botoes)
+        # A prévia tem dois lugares: a roda e o resto do mouse, que mostra a primeira zona fora da roda.
+        par = next((z for z in zonas if (z == "roda") != (zona == "roda")), None)
+        ed.atualizar(replace(estado, luz=dict(rgb.painel(), mode=modo, brightness=brilho), cor=cor), True, previa=True,
+                     zona="roda" if zona == "roda" else "principal",
+                     outra=self.luzes_previa.get(par, padrao) if par else None, chave=zona)
+
     def _luz(self, estado, editar, falta_driver):
         caps, luz = estado.capacidades, estado.luz
         efeitos = bool(luz.get("modes") and luz.get("levels"))
@@ -540,34 +562,35 @@ class PaginaDispositivo(QWidget):
             luz = rgb.painel()
         elif not efeitos:
             luz = dict(rgb.painel(), modes=["Static"], colors=["Static"], somente_cor=True)
-        self.editor_luz.atualizar(replace(estado, luz=luz), editar or previa, previa=previa)
-        self.sub_luz.setText("O mouse tem luz, mas o Harkness ainda não altera neste modelo. Esta é só uma prévia."
+        mapa, zona = self._zonas_do_modelo(previa)
+        led = estado.indicador
+        zonas = bool(led.get("modes") or "cor_estagio" in caps)
+        separada = m719(estado.id)
+        self.zonas.setVisible(zonas)
+        self.zonas.botoes["principal"].setText("Luz traseira" if separada else "Mouse")
+        self.zonas.botoes["indicador"].setText("Luz da roda" if separada else "Indicador de DPI")
+        secundario = zonas and self.zonas.botoes["indicador"].isChecked()
+        principal = estado.cor or "#ffffff", luz.get("mode") or "Off", luz.get("brightness") or 100
+        roda = (estado.cor_estagio or "#ffffff", led.get("mode") or "Static", 100) if zonas else None
+        if secundario:
+            # O indicador não tem brilho; a cor é a do estágio de DPI em uso.
+            modos = led.get("modes") or ["Static"]
+            ficha = dict(mode=led.get("mode") if led.get("modes") else "Static", modes=modos, brightness=100, levels=[100],
+                         colors=[m for m in modos if m != "Off"] if "cor_estagio" in caps else [])
+            self.editor_luz.atualizar(replace(estado, luz=ficha, cor=estado.cor_estagio), editar, zona="roda", outra=principal)
+        elif zona:
+            self._previa_por_zona(estado, zona)
+        else:
+            self.editor_luz.atualizar(replace(estado, luz=luz), editar or previa, previa=previa, outra=roda)
+        self.sub_luz.setText(f"Mostra a cor do estágio de DPI em uso ({estado.estagio_ativo or 1} de {len(estado.dpi_estagios) or 1}). "
+                             "Cada estágio guarda a sua cor." if secundario else
+                             f"Zonas deste modelo: {zonas_luz.resumo(mapa)}. O Harkness ainda não altera a luz dele: esta é só uma prévia."
+                             if previa and mapa else
+                             "O mouse tem luz, mas o Harkness ainda não altera neste modelo. Esta é só uma prévia."
                              if previa and "iluminacao" in estado.detectados else
                              "Esta é só uma prévia. O mouse não muda." if previa else
                              "A prévia muda na hora. O mouse só muda quando você gravar.")
-        led = estado.indicador
-        zonas = bool(led.get("modes") or "cor_estagio" in caps)
-        self.zonas.setVisible(zonas)
-        secundario = zonas and self.zonas.botoes["indicador"].isChecked()
-        if secundario:
-            self.editor_luz.hide()
-        self.indicador.setVisible(secundario and bool(led.get("modes")))
-        self.indicador.setEnabled(editar)
-        if led.get("modes"):
-            if not self.modos_led or list(self.modos_led.botoes)!=led["modes"]:
-                if self.modos_led:
-                    self.modos_led.deleteLater()
-                self.modos_led = Segmentado([(k,EFEITOS.get(k,k)) for k in led["modes"]],led["mode"])
-                self.modos_led.mudou.connect(lambda m:self._ajustar(self.janela.backend.definir_indicador,m))
-                self.indicador.add(self.modos_led)
-            self.modos_led.definir(led["mode"])
-        for chave, (painel, amostra, valor) in self.luzes.items():
-            painel.setVisible(secundario and chave in caps)
-            painel.setEnabled(editar)
-            tom = estado.cor_estagio
-            valor.setText(tom.upper() if tom else "Sem cor definida")
-            amostra.setStyleSheet(f"background: {tom or tema.SOLID2}; border-radius: 12px;")
-        self.sem_cor.setVisible(not previa and not efeitos and "iluminacao" not in caps and not caps.intersection(self.luzes))
+        self.sem_cor.setVisible(not previa and not efeitos and not caps & {"iluminacao", "cor_estagio"})
         self.sem_cor.setText("Instale o driver de ajustes pela faixa no fim da janela." if falta_driver else
                              "O mouse não informou controles de iluminação compatíveis.")
 
@@ -591,9 +614,15 @@ class PaginaConfig(QWidget):
         janela.compartilhar=Compartilhar(janela)
         v.addWidget(janela.preferencias)
         v.addWidget(janela.compartilhar)
+        from .dados_biblioteca import DadosBiblioteca
+        self.dados_biblioteca = DadosBiblioteca(janela)
+        v.addWidget(self.dados_biblioteca)
         from .notificacoes import Notificacoes
         janela.notificacoes = Notificacoes(janela)
         v.addWidget(janela.notificacoes)
+        from .administrador import PainelAdministrador
+        self.administrador = PainelAdministrador(janela)
+        v.addWidget(self.administrador)
 
         p = Painel("Aviso de bateria baixa")
         linha = QHBoxLayout()

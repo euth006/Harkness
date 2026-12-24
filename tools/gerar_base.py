@@ -7,6 +7,7 @@ import re
 import sys
 import urllib.request
 import zipfile
+import desenhos
 from imagens_modelos import aplicar
 from layout_via import ilustrar
 
@@ -219,6 +220,8 @@ for id, opcoes in sorted(candidatos.items()):
         continue
     item = dados[id] = opcoes[0]
     item["conexoes"] = sorted({c for x in opcoes for c in x["conexoes"]})
+    if id in desenhos.MODELOS:
+        item["imagem"] = None  # O desenho próprio vale mais que o do Piper.
     if item["imagem"]:
         nome = item["imagem"]["arquivo"]
         (destino/nome).write_bytes(piper.read(piper.namelist()[0]+"data/svgs/"+nome))

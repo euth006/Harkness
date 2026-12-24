@@ -12,6 +12,7 @@ class Mouse:
         self.dpi = 800
         self.envios = []
         self.ignorar = False
+        self.ms = 2
 
     def open_path(self, path):
         self.path = path
@@ -28,6 +29,8 @@ class Mouse:
         i, op = d[2], d[3] >> 4
         if not i:
             r = bytes([self.indices.get(int.from_bytes(d[4:6], "big"), 0)])
+        elif (i, op) == (6, 1):
+            r = bytes([self.ms])
         elif (i, op) == (9, 2):
             r = bytes([0]) + self.dpi.to_bytes(2, "big")
         elif (i, op) == (9, 1):
@@ -94,7 +97,7 @@ class Controles(unittest.TestCase):
             pg = w.pagina_disp
             self.assertFalse(pg.p_dpi.isHidden())
             self.assertEqual(len(pg.p_dpi.controle_estagios), 1)
-            self.assertNotIn("iluminacao", pg.luzes)
+            self.assertTrue(pg.zonas.isHidden())  # Uma luz só: não há zona para escolher.
             self.assertFalse(pg.editor_luz.isHidden())
             self.assertEqual(list(pg.editor_luz.seletor.botoes), list(teclado_rgb.seletor.botoes))
             pg.editor_luz.seletor.botoes["Off"].click()
@@ -169,11 +172,25 @@ class Controles(unittest.TestCase):
                     self.assertEqual(dev.envios[-1][6:9], bytes([128,0,0]))
                 self.assertEqual(backend.estado(info.id).luz["mode"],modo)
 
+    def test_taxa_do_mouse_so_aparece_quando_ele_informa(self):
+        for ms, hz in ((1, 1000), (2, 500), (8, 125), (0, None), (9, None)):
+            dev = Mouse()
+            dev.indices[0x8060], dev.ms = 6, ms
+            backend, info = criar("046d:c092", dev)
+            estado = backend.estado(info.id)
+            self.assertEqual(estado.polling_hz, hz)
+            self.assertIn("polling", estado.detectados)
+            self.assertNotIn("polling", estado.capacidades)
+            self.assertTrue(all(d[3] >> 4 == 1 for d in dev.envios if d[2] == 6))  # Só leitura.
+        backend, info = criar("046d:c092", Mouse())
+        self.assertNotIn("polling", backend.estado(info.id).detectados)
+
     @patch("periferic.drivers.x68.sleep")
     def test_efeitos_teclado(self, espera):
         dev = Mock()
         dev.send_feature_report.return_value = 65
         backend, info = criar(x68.PID, dev)
+        backend.permitir_escrita = True
         for modo, indice in [("Off",0),("Static",1),("Breathing single",2),("Neon",3)]:
             antigo = bytes.fromhex("87 01 02 04 07 11 22 33").ljust(64, b"\0")
             novo = bytes([135,indice,2,2 if indice else 4,8 if indice==3 else 7,17,34,51]).ljust(64,b"\0")
@@ -181,6 +198,57 @@ class Controles(unittest.TestCase):
             e = backend.definir_luz(info.id,dict(mode=modo, brightness=50,color="#112233"))
             self.assertEqual(e.luz["mode"],modo)
             self.assertEqual(dev.send_feature_report.call_args_list[-2].args[0][1:9],b"\x07"+novo[1:8])
+
+    @patch("periferic.drivers.x68.sleep")
+    def test_teclado_so_grava_com_permissao_ou_confirmacao(self, espera):
+        dev = Mock()
+        dev.send_feature_report.return_value = 65
+        backend, info = criar(x68.PID, dev)
+        ajuste = dict(mode="Static", brightness=50, color="#112233")
+        for gravar in (lambda: backend.definir_luz(info.id, ajuste), lambda: backend.cor_teclado(info.id, "#112233")):
+            with self.assertRaisesRegex(ErroDispositivo, "desativada"):
+                gravar()
+        dev.send_feature_report.assert_not_called()
+        dev.get_feature_report.side_effect = [bytes.fromhex("87 01 02 04 07 11 22 33").ljust(64, b"\0"),
+                                              bytes.fromhex("87 01 02 02 07 11 22 33").ljust(64, b"\0")]
+        self.assertEqual(backend.definir_luz(info.id, ajuste, confirmado=True).luz["mode"], "Static")
+
+    def test_confirmacao_nao_abre_a_luz_do_mouse(self):
+        dev = Mouse()
+        backend, info = criar("046d:c092", dev)
+        with self.assertRaises(ErroDispositivo):
+            backend.definir_luz(info.id, dict(mode="Off", brightness=None, color=None), confirmado=True)
+
+    def test_teclado_pergunta_so_na_primeira_gravacao(self):
+        import os
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from types import SimpleNamespace
+        from PySide6.QtWidgets import QMessageBox
+        from ui import mapeamentos
+        luz = Mock()
+        feitos = []
+        janela = SimpleNamespace(modo_simulado=False, backend=SimpleNamespace(definir_luz=luz), infos=[], aviso=Mock(),
+                                 executar=lambda f, ok, erro: (feitos.append(f()), ok(None)))
+        pg = SimpleNamespace(janela=janela, gravando=set(), luzes={}, luz_permitida=set(), exibir_luz=Mock(),
+                             editor_luz=SimpleNamespace(previa=False, setEnabled=Mock(), assinatura=None),
+                             caixas={"teclado": SimpleNamespace(currentData=lambda: "t1", currentText=lambda: "X68 HE")})
+        with patch.object(mapeamentos.QMessageBox, "question", return_value=QMessageBox.No) as pergunta:
+            mapeamentos.Mapeamentos.aplicar_luz(pg, {"mode": "Off"})
+            luz.assert_not_called()
+            self.assertEqual(pg.gravando, set())
+            pergunta.return_value = QMessageBox.Yes
+            mapeamentos.Mapeamentos.aplicar_luz(pg, {"mode": "Off"})
+            mapeamentos.Mapeamentos.aplicar_luz(pg, {"mode": "Neon"})
+            self.assertEqual(pergunta.call_count, 2)
+            self.assertEqual(luz.call_count, 2)
+            luz.assert_called_with("t1", {"mode": "Neon"}, confirmado=True)
+            pg.caixas["teclado"].currentData = lambda: "t2"
+            mapeamentos.Mapeamentos.aplicar_luz(pg, {"mode": "Off"})
+            self.assertEqual(pergunta.call_count, 3)
+            janela.modo_simulado = True
+            pg.caixas["teclado"].currentData = lambda: "t3"
+            mapeamentos.Mapeamentos.aplicar_luz(pg, {"mode": "Off"})
+            self.assertEqual(pergunta.call_count, 3)
 
     def test_colecao_ambigua(self):
         with self.assertRaises(OSError):
@@ -195,6 +263,7 @@ class Controles(unittest.TestCase):
         dev.get_feature_report.side_effect = [antigo, novo, antigo, antigo]
         backend, info = criar(x68.PID, dev)
         self.assertEqual(info.tipo, "teclado")
+        backend.permitir_escrita = True
         self.assertEqual(backend.cor_teclado(info.id,"#aa00ff"), "#aa00ff")
         pacote = dev.send_feature_report.call_args_list[1].args[0]
         self.assertEqual(pacote[:9], bytes.fromhex("00 07 01 02 03 07 aa 00 ff"))

@@ -1,29 +1,44 @@
-"""Inicialização normal com consentimento do Windows, antes de criar a interface."""
+"""Administrador opcional. A pessoa decide, e negar nunca impede o aplicativo de abrir."""
 import ctypes
 import subprocess
 import sys
 from pathlib import Path
 
+CHAVE = "administrador"
+REPASSAR = ("--aguardar-reinicio", "--exploder")
 
-def solicitar(entrada):
-    shell = ctypes.windll.shell32
-    if shell.IsUserAnAdmin():
-        return False
-    if "--elevacao-solicitada" in sys.argv:
-        raise SystemExit("O Windows não concedeu privilégios administrativos.")
-    exe = Path(sys.executable).resolve()
-    args = [] if getattr(sys, "frozen", False) else [str(Path(entrada).resolve())]
-    if "--aguardar-reinicio" in sys.argv:
-        args.append("--aguardar-reinicio")
-    args.append("--elevacao-solicitada")
-    executar = shell.ShellExecuteW
+
+def configuracoes():
+    from PySide6.QtCore import QSettings
+    return QSettings("OpenPeriferic", "OpenPeriferic")
+
+
+def sempre():
+    return str(configuracoes().value(CHAVE, "false")).lower() == "true"
+
+
+def definir_sempre(ligado):
+    configuracoes().setValue(CHAVE, bool(ligado))
+
+
+def elevado():
+    return sys.platform == "win32" and bool(ctypes.windll.shell32.IsUserAnAdmin())
+
+
+def pedir(*extras):
+    """Abre outra janela do Harkness como administrador. False se a pessoa negar ou o Windows recusar."""
+    executar = ctypes.windll.shell32.ShellExecuteW
     executar.restype = ctypes.c_void_p
-    executar.argtypes = [ctypes.c_void_p] + [ctypes.c_wchar_p]*4 + [ctypes.c_int]
-    pasta = exe.parent if getattr(sys, "frozen", False) else Path(entrada).resolve().parent
-    resultado = executar(None, "runas", str(exe), subprocess.list2cmdline(args), str(pasta), 1)
-    if not resultado or resultado <= 32:
-        if resultado != 5:
-            ctypes.windll.user32.MessageBoxW(None, "Não foi possível iniciar como administrador.",
-                                            "Harkness", 16)
-        raise SystemExit(1)
-    return True
+    executar.argtypes = [ctypes.c_void_p]+[ctypes.c_wchar_p]*4+[ctypes.c_int]
+    exe, principal = Path(sys.executable).resolve(), Path(__file__).resolve().with_name("main.py")
+    empacotado = getattr(sys, "frozen", False)
+    args = [*([] if empacotado else [str(principal)]), *extras, "--elevacao-solicitada"]
+    pasta = exe.parent if empacotado else principal.parent
+    return (executar(None, "runas", str(exe), subprocess.list2cmdline(args), str(pasta), 1) or 0) > 32
+
+
+def ao_iniciar():
+    """True quando outra janela, já elevada, assume no lugar desta."""
+    if "--elevacao-solicitada" in sys.argv or elevado() or not sempre():
+        return False
+    return pedir(*(a for a in REPASSAR if a in sys.argv))

@@ -473,6 +473,8 @@ class BackendHid:
         return estado
 
     def cor_teclado(self, id, cor):
+        if not self.permitir_escrita:
+            raise ErroDispositivo("A gravação de ajustes está desativada.")
         if not re.fullmatch("#[0-9a-fA-F]{6}", cor):
             raise ErroDispositivo("Cor inválida.")
         with self._lock_rgb:
@@ -690,10 +692,12 @@ class BackendHid:
     def definir_indicador(self,id,modo):
         return self._alterar(id,"indicator",modo)
 
-    def definir_luz(self,id,ajustes):
+    def definir_luz(self,id,ajustes,*,confirmado=False):
         if getattr(self,"rgb_exploder",False):
             raise ErroDispositivo("Devolva o controle RGB em Exploder → Integração antes de editar a iluminação.")
         if id.split("-")[0] == x68.PID:
+            if not (self.permitir_escrita or confirmado):
+                raise ErroDispositivo("A gravação de ajustes está desativada.")
             with self._lock_rgb:
                 rota = self._rotas.get(id)
                 if self._fechado or not rota or rota[0] != x68.PID or id in self._conflitos:

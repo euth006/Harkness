@@ -9,6 +9,7 @@ import re
 import tempfile
 from threading import Lock
 from time import monotonic
+from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -23,6 +24,11 @@ LIMITES = (2_000_000, 48_000, 2_000_000)
 LICENCAS = ("Domínio público", "CC0-1.0", "CC-BY-SA-3.0-AT", *(f"CC-BY{sa}-{v}" for sa in ("", "-SA") for v in ("2.0", "2.5", "3.0", "4.0")),
             "MIT", "ISC", "GPL-2.0-only", "GPL-3.0-only", "GPL-2.0", "GPL-3.0")
 ESPECIFICACOES = "especificacoes.json"
+IDENTIFICADOR = r"[a-z][a-z0-9-]{0,39}"  # Zona de luz ou efeito.
+RECURSOS_EXTRAS = "recursos.json"
+VERSOES = "versoes.json"
+ARQUIVOS = ("index.json", ESPECIFICACOES, RECURSOS_EXTRAS)
+LIMITE_3D, LIMITE_PECAS = 5_000_000, 64_000
 FALHAS = (OSError, HTTPException, ValueError, RecursionError)
 ESTADOS = ("suportada", "ausente", "desconhecida")
 # Consultas sem dados que uma ficha pode pedir. Nenhuma altera o dispositivo.
@@ -218,7 +224,7 @@ def leituras(d):
 
 
 def especificacoes(dados):
-    """DPI, botões e taxas por VID:PID. Só informam: nada daqui autoriza comandos.
+    """DPI, botões, taxas, zonas de luz e efeitos por VID:PID. Só informam: nada daqui autoriza comandos.
     O que esta versão não conhece é ignorado, para o arquivo poder crescer sem parar os aplicativos antigos.
     """
     def inteiros(*v):
@@ -241,6 +247,33 @@ def especificacoes(dados):
         inteiros(*(d.get(k) for k in chaves))
         return {k: d[k] for k in (*chaves, "fonte")}
 
+    def iluminacao(d):
+        exigir(isinstance(d, dict))
+        texto(d.get("fonte"), r"[a-z0-9-]{1,40}")
+        if d.get("zonas_do_aparelho") is True:
+            return {"zonas_do_aparelho": True, "fonte": d["fonte"]}
+        exigir(isinstance(d.get("zonas"), list) and 0 < len(d["zonas"]) <= 16)
+        zonas = []
+        for z in d["zonas"]:
+            exigir(isinstance(z, dict))
+            texto(z.get("zona"), IDENTIFICADOR)
+            medidas = {k: z[k] for k in ("leds", "linhas", "colunas") if k in z}
+            exigir(all(type(x) is int and 0 < x <= 1000 for x in medidas.values()))
+            zonas.append({"zona": z["zona"]} | medidas | ({"cor": "unica"} if z.get("cor") == "unica" else {}))
+        exigir(len({z["zona"] for z in zonas}) == len(zonas))
+        return {"zonas": zonas, "fonte": d["fonte"]}
+
+    def efeitos(d):
+        exigir(isinstance(d, dict) and isinstance(d.get("zonas"), dict) and 0 < len(d["zonas"]) <= 16)
+        texto(d.get("fonte"), r"[a-z0-9-]{1,40}")
+        for zona, lista in d["zonas"].items():
+            texto(zona, IDENTIFICADOR)
+            exigir(isinstance(lista, list) and 0 < len(lista) <= 64)
+            for e in lista:
+                texto(e, IDENTIFICADOR)
+        return {"zonas": d["zonas"], "fonte": d["fonte"]}
+
+    leitores = {"iluminacao": iluminacao, "efeitos_luz": efeitos}
     obj = ler(dados, LIMITES[0])
     exigir(isinstance(obj, dict) and type(obj.get("schema")) is int and obj["schema"] == 1)
     modelos = obj.get("modelos")
@@ -248,10 +281,11 @@ def especificacoes(dados):
     resultado = {}
     for pid, campos_modelo in modelos.items():
         lidos = {}
-        for campo in ("dpi", "botoes", "taxa_hz"):
+        for campo in ("dpi", "botoes", "taxa_hz", *leitores):
             if isinstance(campos_modelo, dict) and campo in campos_modelo:
                 try:
-                    lidos[campo] = medida(campo, campos_modelo[campo])
+                    lidos[campo] = (leitores[campo](campos_modelo[campo]) if campo in leitores else
+                                    medida(campo, campos_modelo[campo]))
                 except ValueError:
                     continue
         if lidos:
@@ -272,6 +306,77 @@ def imagem(dados, digest):
     size = leitor.size()
     exigir(0 < size.width() <= 2048 and 0 < size.height() <= 2048 and not leitor.supportsAnimation())
     exigir(not leitor.read().isNull())
+    return dados
+
+
+def recursos(dados):
+    """Modelos 3D por id de perfil. O que esta versão não conhece é ignorado, como em especificacoes()."""
+    obj = ler(dados, LIMITES[0])
+    exigir(isinstance(obj, dict) and type(obj.get("schema")) is int and obj["schema"] == 1)
+    modelos = obj.get("modelos")
+    exigir(isinstance(modelos, dict) and len(modelos) <= 10000)
+    resultado = {}
+    for id, m in modelos.items():
+        d = m.get("modelo3d") if isinstance(m, dict) else None
+        if d is None:
+            continue
+        try:
+            exigir(isinstance(d, dict) and d.get("licenca") in LICENCAS)
+            texto(d.get("autor"))
+            lido = {"credito": f"{d['autor']} · {d['licenca']}"}
+            for k in ("glb", "pecas"):
+                exigir(isinstance(d.get(k), dict))
+                texto(d[k].get("sha256"), r"[a-f0-9]{64}")
+                lido[k] = d[k]["sha256"]
+            resultado[id] = lido
+        except ValueError:
+            continue
+    return resultado
+
+
+def modelo_glb(dados, digest):
+    """Só GLB fechado em si: um endereço dentro do arquivo faria o Qt abrir outro."""
+    exigir(sha256(dados).hexdigest() == digest and len(dados) >= 20)
+    exigir(dados[:4] == b"glTF" and int.from_bytes(dados[8:12], "little") == len(dados) and dados[16:20] == b"JSON")
+    cena = json.loads(dados[20:20 + int.from_bytes(dados[12:16], "little")].decode("utf8"))
+    exigir(isinstance(cena, dict))
+    for grupo in ("buffers", "images"):
+        itens = cena.get(grupo, [])
+        exigir(isinstance(itens, list) and not any("uri" in i for i in itens))
+    return dados
+
+
+def versoes(dados):
+    """Linha do tempo da biblioteca, da versão mais antiga para a atual. Cada uma traz o SHA-256 dos arquivos daquele momento."""
+    obj = ler(dados, LIMITES[0])
+    exigir(isinstance(obj, dict) and type(obj.get("schema")) is int and obj["schema"] == 1)
+    exigir(isinstance(obj.get("versoes"), list) and 0 < len(obj["versoes"]) <= 5000)
+    lista, anterior = [], (0, -1)
+    for v in obj["versoes"]:
+        exigir(isinstance(v, dict) and isinstance(v.get("arquivos"), dict))
+        texto(v.get("versao"), r"[0-9]{1,6}\.[0-9]{1,6}")
+        texto(v.get("data"), r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}[+-][0-9]{2}:[0-9]{2}")
+        numero = tuple(map(int, v["versao"].split(".")))
+        exigir(numero > anterior)
+        anterior = numero
+        arquivos = {n: d for n, d in v["arquivos"].items() if n in ARQUIVOS}
+        for digest in arquivos.values():
+            texto(digest, r"[a-f0-9]{64}")
+        titulo = v.get("titulo")
+        lista.append(dict(versao=v["versao"], data=v["data"], arquivos=arquivos,
+                          titulo=" ".join(re.sub(r"[<>\x00-\x1f]", " ", titulo).split())[:120] if isinstance(titulo, str) else ""))
+    return lista
+
+
+def situar(arquivos, linha):
+    """Versão da linha do tempo com exatamente estes arquivos, ou None."""
+    return next((v for v in reversed(linha) if v["arquivos"] == arquivos), None)
+
+
+def pecas_3d(dados, digest):
+    exigir(sha256(dados).hexdigest() == digest)
+    obj = ler(dados, LIMITE_PECAS)
+    exigir(isinstance(obj, dict) and isinstance(obj.get("pecas"), list))
     return dados
 
 
@@ -337,6 +442,7 @@ class Ficha:
     leituras: dict | None = None
     familia: str | None = None
     especificacoes: dict = field(default_factory=dict)
+    modelo3d: tuple | None = None  # Caminho do GLB já conferido e crédito.
 
 
 class Catalogo:
@@ -354,12 +460,108 @@ class Catalogo:
         self.conferido = float("-inf")
         self.especificacoes = None
         self.especificacoes_conferidas = float("-inf")
+        self.recursos = None
+        self.recursos_conferidos = float("-inf")
+        self.linha = None
+        self.linha_conferida = float("-inf")
+
+    def comparar(self):
+        """Confere a cópia deste computador contra o GitHub, arquivo por arquivo, e só então a atualiza.
+
+        Devolve None sem resposta do GitHub. Uma cópia mais nova que a publicada nunca é trocada.
+        """
+        with self.trava:
+            self._indice(False)
+            antes = self._arquivos_locais()
+            local = situar(antes, self._versoes(False))
+            revisao = self.revisao
+            self.proxima = {}
+            self.conferido = self.especificacoes_conferidas = self.recursos_conferidos = self.linha_conferida = float("-inf")
+            publicados = {}
+            try:
+                bruto = self._rede("index.json", LIMITES[0])
+                revisao_github, _ = indice(bruto)
+                publicados["index.json"] = sha256(bruto).hexdigest()
+            except FALHAS:
+                return None
+            for nome in ARQUIVOS[1:]:
+                try:
+                    publicados[nome] = sha256(self._rede(nome, LIMITES[0])).hexdigest()
+                except HTTPError as e:
+                    if e.code != 404:
+                        return None
+                except FALHAS:
+                    return None
+            linha = self._versoes(True)
+            atual, local = situar(publicados, linha), local or situar(antes, linha)
+            diferentes = [n for n in ARQUIVOS if antes.get(n) != publicados.get(n)]
+            recuo = revisao > revisao_github or bool(local and atual and linha.index(local) > linha.index(atual))
+            situacao = "vazia" if not antes else "igual" if not diferentes else "adiantada" if recuo else "atrasada"
+            if not recuo:
+                self.proxima = {}
+                self._indice(True)
+                self._especificacoes(True)
+                self._recursos(True)
+            return dict(conferidos=self._arquivos_locais() == publicados, situacao=situacao, diferentes=diferentes, linha=linha, revisao=revisao, revisao_github=revisao_github,
+                        local=local and local["versao"], github=atual and atual["versao"])
+
+    def _arquivos_locais(self):
+        saida = {}
+        for nome in ARQUIVOS:
+            try:
+                saida[nome] = sha256(conferir(self.pasta / nome.replace(".json", ".cache"), LIMITES[0])).hexdigest()
+            except FALHAS:
+                continue
+        return saida
+
+    def _versoes(self, online):
+        """A linha do tempo só anda para a frente: uma resposta mais antiga que a guardada é ignorada."""
+        arquivo = self.pasta / "versoes.cache"
+        if self.linha is None:
+            try:
+                self.linha = versoes(conferir(arquivo, LIMITES[0]))
+            except FALHAS:
+                self.linha = []
+        if online and monotonic() >= self.linha_conferida + 21600:
+            try:
+                bruto = self._rede(VERSOES, LIMITES[0])
+                nova = versoes(bruto)
+                numero = lambda l: tuple(map(int, l[-1]["versao"].split("."))) if l else (0, 0)
+                exigir(numero(nova) >= numero(self.linha))
+                self.linha, self.linha_conferida = nova, monotonic()
+                salvar(arquivo, pacote(bruto))
+            except FALHAS:
+                pass
+        return self.linha
+
+    def _atual(self, nome, bruto):
+        """O GitHub pode entregar por alguns minutos a cópia antiga de um arquivo já trocado. Ela não substitui a nova."""
+        linha = self._versoes(True)
+        digest = sha256(bruto).hexdigest()
+        exigir(not linha or linha[-1]["arquivos"].get(nome) == digest or all(v["arquivos"].get(nome) != digest for v in linha))
 
     def atualizar(self):
         """Traz o índice publicado para a tela da biblioteca, no máximo a cada cinco minutos."""
         with self.trava:
             self._indice(not self.encerrado, 300)
         return self.tabela
+
+    def limpar(self):
+        """Apaga só o que esta classe baixou e esquece o que está na memória. Devolve (apagados, em uso)."""
+        with self.trava:
+            self.tabela = self.digest = self.especificacoes = self.recursos = self.linha = None
+            self.revisao = 0
+            self.proxima = {}
+            self.conferido = self.especificacoes_conferidas = self.recursos_conferidos = self.linha_conferida = float("-inf")
+            apagados = presos = 0
+            for padrao in ("*.cache", "images/*.png", "profiles/*.cache", "models/*.glb", "models/*.parts.json"):
+                for arquivo in list(self.pasta.glob(padrao)):
+                    try:
+                        arquivo.unlink()
+                        apagados += 1
+                    except OSError:
+                        presos += 1
+            return apagados, presos
 
     def _rede(self, caminho, limite):
         exigir(not self.encerrado and monotonic() >= self.proxima.get(caminho, 0))
@@ -387,7 +589,9 @@ class Catalogo:
             digest = sha256(bruto).digest()
             if digest != self.digest:
                 revisao, tabela = indice(bruto)
-                exigir(revisao > self.revisao)
+                # Já houve duas publicações com a mesma revisão. Aí quem decide é a linha do tempo.
+                exigir(revisao > self.revisao or revisao == self.revisao and self._versoes(True)
+                       and self.linha[-1]["arquivos"].get(caminho) == digest.hex())
                 integro = pacote(bruto)
                 salvar(arquivo, integro)
                 self.revisao, self.tabela, self.digest = revisao, tabela, digest
@@ -406,12 +610,50 @@ class Catalogo:
         if online and monotonic() >= self.especificacoes_conferidas + 21600:
             try:
                 bruto = self._rede(ESPECIFICACOES, LIMITES[0])
+                self._atual(ESPECIFICACOES, bruto)
                 self.especificacoes = especificacoes(bruto)
                 self.especificacoes_conferidas = monotonic()
                 salvar(arquivo, pacote(bruto))
             except FALHAS:
                 pass
         return self.especificacoes
+
+    def _recursos(self, online):
+        arquivo = self.pasta / "recursos.cache"
+        if self.recursos is None:
+            try:
+                self.recursos = recursos(conferir(arquivo, LIMITES[0]))
+            except FALHAS:
+                self.recursos = {}
+        if online and monotonic() >= self.recursos_conferidos + 21600:
+            try:
+                bruto = self._rede(RECURSOS_EXTRAS, LIMITES[0])
+                self._atual(RECURSOS_EXTRAS, bruto)
+                self.recursos = recursos(bruto)
+                self.recursos_conferidos = monotonic()
+                salvar(arquivo, pacote(bruto))
+            except FALHAS:
+                pass
+        return self.recursos
+
+    def _modelo3d(self, id, online):
+        """GLB e manifesto lado a lado, com o mesmo nome, como a prévia espera. Sem os dois, não há modelo."""
+        d = self._recursos(online).get(id)
+        if not d:
+            return None
+        glb = self.pasta / "models" / f"{d['glb'][:32]}-{d['pecas'][:16]}.glb"
+        try:
+            for arquivo, chave, sufixo, limite, valida in (
+                    (glb.with_suffix(".parts.json"), "pecas", ".json", LIMITE_PECAS, pecas_3d),
+                    (glb, "glb", ".glb", LIMITE_3D, modelo_glb)):
+                try:
+                    valida(local(arquivo, limite), d[chave])
+                except FALHAS:
+                    exigir(online)
+                    salvar(arquivo, valida(self._rede(f"models/{d[chave]}{sufixo}", limite), d[chave]))
+        except FALHAS:
+            return None
+        return str(glb), d["credito"]
 
     def _foto(self, meta, online):
         if not meta:
@@ -470,7 +712,7 @@ class Catalogo:
             return {}
         with self.trava:
             self._indice(online)
-            resultado, vistos = {}, {}
+            resultado, vistos, modelos3d = {}, {}, {}
             for uid, alvo in alvos.items():
                 if self.encerrado:
                     break
@@ -489,11 +731,13 @@ class Catalogo:
                 if len(variantes) != 1:
                     continue
                 v = variantes[0]
+                if m["id"] not in modelos3d:
+                    modelos3d[m["id"]] = self._modelo3d(m["id"], online) if m["tipo"] == "mouse" else None
                 adaptador = alvo.driver if v["adaptador"] == alvo.driver != "HarknessU" else None
                 meta = v.get("imagem") or p["imagem"]
                 credito = " · ".join(meta[k] for k in ("autor", "licenca", "origem") if k in meta) if meta else ""
                 resultado[uid] = Ficha(f'{p["marca"]} {p["modelo"]}', p["revisao"], adaptador,
                                        tuple(v["recursos"].items()), foto, credito,
                                        alvo.pid, v.get("leituras"), v.get("familia"),
-                                       self._especificacoes(online).get(alvo.pid, {}))
+                                       self._especificacoes(online).get(alvo.pid, {}), modelos3d[m["id"]])
             return resultado

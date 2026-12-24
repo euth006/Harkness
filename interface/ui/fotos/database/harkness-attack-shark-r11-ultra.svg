@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="340" viewBox="0 0 220 340" stroke-linejoin="round" stroke-linecap="round">
+<rect x="34.3" y="126" width="11" height="34" rx="5" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="34.3" y="167" width="11" height="36" rx="5" fill="#ffffff" stroke="#babdb6" stroke-width="1.6" transform="rotate(-3 39.8 185)"/>
+<path d="M110 24C104 24 98.3 24.1 92 25C85.7 25.9 79.3 27 72 29.5C64.7 32 53.4 36.4 48 40C43.4 43.1 41.4 47.3 39.5 51C37.6 54.7 36.9 57.5 36.5 62C36 67.7 36.3 75.8 36.5 85C36.7 94.7 37.1 107.5 37.5 120C37.9 132.5 38.9 148.3 39 160C39.1 171.7 38.8 180.7 38 190C37.2 199.3 35 208 34 216C33 224 32.1 231.3 32 238C31.9 244.7 32.2 249.7 33.5 256C34.8 262.3 37.1 269.8 40 276C42.9 282.2 46.5 287.8 51 293C55.5 298.2 60.8 303 67 307C73.2 311 80.8 314.8 88 317C95.2 319.2 102.7 320 110 320C117.3 320 124.8 319.2 132 317C139.2 314.8 146.8 311 153 307C159.2 303 164.5 298.2 169 293C173.5 287.8 177.1 282.2 180 276C182.9 269.8 185.2 262.3 186.5 256C187.8 249.7 188.1 244.7 188 238C187.9 231.3 187 224 186 216C185 208 182.8 199.3 182 190C181.2 180.7 180.9 171.7 181 160C181.1 148.3 182.1 132.5 182.5 120C182.9 107.5 183.3 94.7 183.5 85C183.7 75.8 184 67.7 183.5 62C183.1 57.5 182.4 54.7 180.5 51C178.6 47.3 176.6 43.1 172 40C166.6 36.4 155.3 32 148 29.5C140.7 27 134.3 25.9 128 25C121.7 24.1 116 24 110 24Z" fill="#eeeeec" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M98 25C92.2 26.3 79.3 28.7 72 31C64.7 33.3 59 35.5 54 39C49 42.5 44.5 47.8 42 52C39.5 56.2 39.2 59.1 39 64C38.7 72.8 39.3 90.7 40 105C40.7 119.3 42 140.9 43 150C43.4 154 45.3 157.4 46 159.5C50.4 158.7 59 157.1 66 156C73 154.9 80.7 153.7 88 153C95.3 152.3 105.1 152.2 110 152C110 140.4 110 111.6 110 100C107.3 99.8 100.7 99.2 98 99C98 82.6 98 41.4 98 25Z" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<path d="M122 25C127.8 26.3 140.7 28.7 148 31C155.3 33.3 161 35.5 166 39C171 42.5 175.5 47.8 178 52C180.5 56.2 180.8 59.1 181 64C181.3 72.8 180.7 90.7 180 105C179.3 119.3 178 140.9 177 150C176.6 154 174.7 157.4 174 159.5C169.6 158.7 161 157.1 154 156C147 154.9 139.3 153.7 132 153C124.7 152.3 114.9 152.2 110 152C110 140.4 110 111.6 110 100C112.7 99.8 119.3 99.2 122 99C122 82.6 122 41.4 122 25Z" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="98" y="24" width="24" height="77" rx="3" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="100" y="49.5" width="20" height="51" rx="10" fill="#d3d3ce" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="101.5" y="51" width="17" height="48" rx="7.1" fill="#ffffff" stroke="#babdb6" stroke-width="1.6"/>
+<rect x="103.5" y="54.9" width="13" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="103.5" y="59.2" width="13" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="103.5" y="63.6" width="13" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="103.5" y="68" width="13" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="103.5" y="72.3" width="13" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="103.5" y="76.7" width="13" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="103.5" y="81" width="13" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="103.5" y="85.4" width="13" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="103.5" y="89.8" width="13" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+<rect x="103.5" y="94.1" width="13" height="1" rx="0.5" fill="#babdb6" stroke="none" stroke-width="1.6"/>
+</svg>

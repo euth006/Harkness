@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QPushButton, QSlider, QVBo
 from periferic import audio
 from .icones import BotaoIcone
 from .inicio import topo
+from .retorno import feito
 from .widgets import Painel, Vazio, rotulo
 
 
@@ -256,6 +257,7 @@ class Jogos(QWidget):
         saida = self.som.saidas[self.som.combo.currentIndex()]
         self.perfis.insert(0,[nome.strip(),saida.id,saida.nome,self.som.slider.value()])
         self.gravar()
+        feito(self.lista,"Volume salvo.")
 
     def remover(self):
         i = self.lista.currentRow()
@@ -274,3 +276,5 @@ class Jogos(QWidget):
         self.janela.abrir_som(uid)
         if self.som.combo.currentData() == uid:
             self.som.aplicar(nivel=nivel)
+            if self.som.slider.isEnabled():
+                feito(self.som.slider)

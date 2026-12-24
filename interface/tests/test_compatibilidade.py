@@ -68,10 +68,53 @@ class Compatibilidade(unittest.TestCase):
         self.assertEqual(fichas[self.info.id].foto, self.png)
         self.assertEqual(fichas[self.info.id].adaptador, "logitech_hidpp")
         self.assertEqual(cat.resolver(self.alvos), fichas)
-        self.assertEqual(self.buscas, ["index.json", "profiles/teste.json", self.foto, c.ESPECIFICACOES])
+        self.assertEqual(self.buscas, ["index.json", "profiles/teste.json", self.foto, c.RECURSOS_EXTRAS, c.ESPECIFICACOES])
         self.arquivos.clear()
         self.assertEqual(self.catalogo().resolver(self.alvos), fichas)
         self.assertNotIn("privado", repr(self.alvos))
+
+    def publicar_3d(self, cena=None, id="teste", **extra):
+        corpo = encode(cena or {"asset": {"version": "2.0"}})
+        glb = b"glTF" + (2).to_bytes(4, "little") + (20+len(corpo)).to_bytes(4, "little") + len(corpo).to_bytes(4, "little") + b"JSON" + corpo
+        pecas = encode({"pecas": [{"node": "btn_01_left", "botao": 1}]})
+        d = {k: dict(sha256=sha256(v).hexdigest()) for k, v in (("glb", glb), ("pecas", pecas))}
+        d.update(autor="Harkness", licenca="CC-BY-4.0", **extra)
+        self.arquivos["recursos.json"] = encode(dict(schema=1, modelos={id: dict(modelo3d=d, futuro=1)}))
+        self.arquivos[f"models/{d['glb']['sha256']}.glb"] = glb
+        self.arquivos[f"models/{d['pecas']['sha256']}.json"] = pecas
+        return glb, d
+
+    def test_modelo_3d_do_aparelho_e_sem_rede(self):
+        glb, _ = self.publicar_3d()
+        ficha = self.catalogo().resolver(self.alvos)[self.info.id]
+        arquivo, credito = ficha.modelo3d
+        self.assertEqual(Path(arquivo).read_bytes(), glb)
+        self.assertTrue(Path(arquivo).with_suffix(".parts.json").is_file())
+        self.assertEqual(credito, "Harkness · CC-BY-4.0")
+        self.arquivos.clear()
+        self.assertEqual(self.catalogo().resolver(self.alvos)[self.info.id].modelo3d, ficha.modelo3d)
+        Path(arquivo).write_bytes(glb+b"x")
+        self.assertIsNone(self.catalogo().resolver(self.alvos)[self.info.id].modelo3d)
+
+    def test_modelo_3d_de_outro_aparelho_nao_e_usado(self):
+        self.publicar_3d(id="outro")
+        self.assertIsNone(self.catalogo().resolver(self.alvos)[self.info.id].modelo3d)
+        self.assertFalse([b for b in self.buscas if b.startswith("models/")])
+
+    def test_modelo_3d_invalido_nao_derruba_a_ficha(self):
+        def ler():
+            for f in self.pasta.glob("recursos.cache"):
+                f.unlink()
+            return self.catalogo().resolver(self.alvos)[self.info.id]
+        self.publicar_3d({"buffers": [{"uri": "https://example.org/x.bin"}]})
+        self.assertIsNone(ler().modelo3d)
+        _, d = self.publicar_3d()
+        self.arquivos[f"models/{d['glb']['sha256']}.glb"] = b"trocado"
+        self.assertEqual((ler().modelo3d, ler().foto), (None, self.png))
+        self.publicar_3d(selo="aproximado")
+        self.assertTrue(ler().modelo3d)
+        self.arquivos["recursos.json"] = b"[]"
+        self.assertIsNone(ler().modelo3d)
 
     def test_atualizacao_incompleta_e_rollback(self):
         anterior = self.catalogo().resolver(self.alvos)
@@ -153,7 +196,7 @@ class Compatibilidade(unittest.TestCase):
         self.assertEqual(len(fichas), 2)
         self.assertIsNone(fichas[self.info.id].adaptador)
         self.assertEqual(self.info.driver, "HarknessU")
-        self.assertEqual(len(self.buscas), 4)  # Uma vez cada arquivo, mesmo com duas unidades.
+        self.assertEqual(len(self.buscas), 5)  # Uma vez cada arquivo, mesmo com duas unidades.
 
     def test_resposta_tardia(self):
         fila = []
@@ -244,7 +287,7 @@ class Compatibilidade(unittest.TestCase):
         self.com_pasta("Logitech G502 HERO")
         fichas = self.catalogo().resolver(self.alvos)
         self.assertEqual(fichas[self.info.id].foto, self.png)
-        self.assertEqual(self.buscas, ["index.json", "profiles/Logitech G502 HERO/teste.json", self.foto, c.ESPECIFICACOES])
+        self.assertEqual(self.buscas, ["index.json", "profiles/Logitech G502 HERO/teste.json", self.foto, c.RECURSOS_EXTRAS, c.ESPECIFICACOES])
         self.assertEqual(self.catalogo().resolver(self.alvos, False), fichas)
 
     DPI = {"minimo": 100, "maximo": 25600, "passo": 50, "fonte": "wikipedia"}

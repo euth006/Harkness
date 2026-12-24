@@ -1,5 +1,7 @@
 """Logitech HID++ 1.0 e 2.0 por cabo, Bluetooth ou receptor. Só consultas.
 Referência GPL-2.0-or-later: pwr-Solaar/Solaar, lib/logitech_receiver (base_usb.py, receiver.py, hidpp20.py).
+Registros dos mouses 1.0 no cabo: libratbag/libratbag, src/hidpp10.c e data/devices (MIT).
+Porta e códigos dos headsets: Sapd/HeadsetControl, lib/devices/logitech_*.hpp (GPL-3.0).
 """
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -14,6 +16,16 @@ BOLT = 0xc548
 RECEPTORES = {BOLT: 6, 0xc534: 2, **dict.fromkeys(
     (0xc52b, 0xc532, 0xc52f, 0xc518, 0xc51a, 0xc51b, 0xc521, 0xc525, 0xc526, 0xc52e, 0xc531, 0xc535, 0xc537,
      0xc539, 0xc53a, 0xc53d, 0xc53f, 0xc541, 0xc545, 0xc547, 0xc54d), 1)}
+# G533, G633, G635, G733, G933, G935 e linha PRO. O G535 usa outra coleção e continua só com o HarknessU.
+HEADSETS = frozenset(f"046d:{n:04x}" for n in (
+    0x0a5b, 0x0a5c, 0x0a66, 0x0a87, 0x0a89, 0x0aa7, 0x0aaa, 0x0ab5, 0x0aba, 0x0afb, 0x0afc, 0x0afe, 0x0b1f))
+# Mouses HID++ 1.0 no cabo: registro do DPI e valores, em lista ou por passo. O registro 0x263 responde no formato longo.
+# Sem tabela confirmada na fonte, o DPI não é perguntado.
+ANTIGOS = {"046d:c041": None, "046d:c066": None, "046d:c249": None,
+           "046d:c048": (0x63, tuple(range(200, 3201, 200))), "046d:c049": (0x263, (400, 800, 1600, 2000)),
+           "046d:c068": (0x263, 23.53, 5700), "046d:c06b": (0x263, 23.53, 5700),
+           "046d:c24e": (0x263, 50, 8200), "046d:c07c": (0x263, 50, 8200)}
+COM_BATERIA = ("046d:c06b", "046d:c07c")  # G700 e G700s.
 TIPOS = {1: "teclado", 2: "mouse", 3: "teclado", 8: "mouse", 9: "mouse"}
 LUZES = (0x8070, 0x8071, 0x8080, 0x8081, 0x1990, 0x1981, 0x1982, 0x1983)
 ESTADOS = {0: EstadoBateria.DESCARREGANDO, 1: EstadoBateria.CARREGANDO, 2: EstadoBateria.CARREGANDO,
@@ -48,9 +60,12 @@ def caminho(itens, *uso):
 
 def portas(info, itens):
     """(longa, curta) do canal HID++ deste aparelho; None quando ele não existe ou é ambíguo."""
+    if info.tipo == "headset" and info.vid_pid in HEADSETS and info.conexao != Conexao.BLUETOOTH and not info.conflitos:
+        longa = caminho(itens, 0xff43, 0x0202)
+        return (longa, None) if longa else None
     if info.vid != 0x046d or info.tipo not in ("mouse", "teclado") or info.conflitos:
         return
-    if info.numero:
+    if info.numero or info.vid_pid in ANTIGOS and info.conexao == Conexao.COM_FIO:
         par = caminho(itens, 0xff00, 2), caminho(itens, 0xff00, 1)
         return par if all(par) else None
     if 0xc500 <= info.pid <= 0xc5ff or info.conexao not in (Conexao.BLUETOOTH, Conexao.COM_FIO):
@@ -148,6 +163,20 @@ def bateria(canal, indice, estado):
             carga = {0: EstadoBateria.CARREGANDO, 1: EstadoBateria.CHEIA}.get(r[2] & 7, EstadoBateria.DESCONHECIDO)
             definir(porcentagem(mv), carga if r[2] & 0x80 else EstadoBateria.DESCARREGANDO,
                     "0x1001, estimada pela tensão")
+        return
+    i = indice(0x1f20)  # Headsets sem fio.
+    if i:
+        try:
+            r = canal.pedir(i, 0)
+        except Recusado:
+            estado.online = False
+            estado.avisos.append("Headset desligado ou fora de alcance.")
+            return
+        mv = int.from_bytes(r[:2], "big")
+        if r[2] & 1 and 2500 <= mv <= 5000:
+            estado.bateria_mv = mv
+            definir(porcentagem(mv), EstadoBateria.CARREGANDO if r[2] & 2 else EstadoBateria.DESCARREGANDO,
+                    "0x1F20, estimada pela tensão")
 
 
 def dpi(canal, indice, estado, fixos):
@@ -174,8 +203,7 @@ def polling(canal, indice, estado, _):
     i = indice(0x8060)
     if i:
         estado.detectados.add("polling")
-        ms = canal.pedir(i, 1)[0]
-        estado.polling_hz = 1000 // ms if 1 <= ms <= 8 else None
+        estado.polling_hz = canal.polling(i)
         return
     i = indice(0x8061)
     if i:
@@ -206,6 +234,11 @@ def preencher(canal, tipo, estado, fixos):
             bateria(canal, indice, estado)
         except Recusado:
             pass  # Uma recusa não impede as outras leituras.
+    if tipo == "headset":
+        if not estado.online:
+            return
+        if not fixos.get(0x1f20):
+            fixos.pop(0x1f20, None)  # Desligado, o headset pode não declarar a bateria. Pergunta de novo depois.
     for ler in ((dpi, polling) if tipo == "mouse" else ()) + (tecnicos,):
         try:
             ler(canal, indice, estado, fixos)
@@ -238,10 +271,46 @@ def antigo(canal, estado):
         estado.capacidades.add("bateria")
 
 
+def valor_dpi(bruto, tabela):
+    if len(tabela) == 1:
+        lista = tabela[0]
+        return lista[bruto - 0x80] if 0 <= bruto - 0x80 < len(lista) else None
+    passo, maximo = tabela
+    return round(passo * bruto / 25) * 25 if 1 <= bruto <= maximo / passo else None
+
+
+def no_registro(canal, pid, estado, fixos):
+    """Mouse HID++ 1.0 no cabo. Cada recusa só tira aquela leitura; sem resposta, para na primeira."""
+    def ler(*pedido):
+        try:
+            return canal.registro(*pedido)
+        except Recusado:
+            return None
+    if "firmware" not in fixos:
+        versao = ler(0xf1, 1)
+        build = ler(0xf1, 2) if versao else None
+        fixos["firmware"] = versao and f"{versao[1]:02X}.{versao[2]:02X}" + (
+            f" B{build[1]:02X}{build[2]:02X}" if build else "")
+    estado.firmware = fixos["firmware"]
+    if r := ler(0x64):
+        estado.detectados.add("polling")
+        estado.polling_hz = 1000 // r[0] if 1 <= r[0] <= 8 else None
+    if ANTIGOS[pid]:
+        registro, *tabela = ANTIGOS[pid]
+        if r := ler(registro):
+            estado.detectados.add("dpi")
+            estado.dpi = valor_dpi(int.from_bytes(r[:2], "little"), tabela)
+    if pid in COM_BATERIA:
+        antigo(canal, estado)
+
+
 def consultar(hid, info, itens, estado):
     par = portas(info, itens)
     if not par:
         return
+    if not info.numero and info.vid_pid in ANTIGOS:
+        with abrir(hid, *par, numero=0) as canal:
+            return no_registro(canal, info.vid_pid, estado, memoria(hid, par[0], info.vid_pid, 0))
     with abrir(hid, *par, bluetooth=info.conexao == Conexao.BLUETOOTH, numero=info.numero or 0xff) as canal:
         if info.numero:
             try:

@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QPushButton,
                                QVBoxLayout, QWidget)
 
 from contrato import recursos_teclado
+from .retorno import feito
 from .widgets import Painel, rotulo
 from . import tema
 
@@ -158,6 +159,7 @@ class Teclado(QWidget):
             return
         self.aviso.clear()
         self.atualizar()
+        feito(self.botao_gamer)
 
     def atualizar_gamer(self):
         ligado = self.motor.gamer
@@ -218,6 +220,7 @@ class Teclado(QWidget):
         try:
             self.motor.iniciar(self.regras)
             self.aviso.setText("Pause para editar. Você também pode pausar pelo ícone na bandeja.")
+            feito(self.origem)
         except (OSError, ValueError) as erro:
             self.aviso.setText(f"Falha ao ativar o perfil. {erro}")
         self.atualizar()

@@ -18,6 +18,7 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 PASTA = Path(__file__).with_name("fotos")
 REGRAS = [(re.compile(rx, re.I), nome) for rx,nome in json.loads(
     (PASTA/"openmouse.json").read_text(encoding="utf8"))]
+MARGEM_REALISTA = 42  # Folga transparente que tools/realista.py deixa em volta do mouse.
 LOCAIS = {"25a7:fa7e":"m719.webp", "373b:11cb":"n9.png"}
 
 
@@ -69,6 +70,12 @@ def ilustracao(id, versao):
     if foto.hasAlphaChannel():
         foto = foto.copy(QRegion(foto.mask()).boundingRect())
     return foto.scaled(512,512,Qt.KeepAspectRatio,Qt.SmoothTransformation)
+
+
+@lru_cache(maxsize=16)
+def realista(arquivo):
+    """Versão realista, sem fundo, do desenho próprio com este nome. Vazia se não houver."""
+    return QPixmap(str(PASTA/"realistas"/arquivo.removeprefix("harkness-").replace(".svg",".webp")))
 
 
 def candidatos(nome):
@@ -130,6 +137,19 @@ class Fotos(QObject):
 
     def pessoal(self,id,nome):
         return self.personalizadas/(chave(id,nome)+".img")
+
+    def versao(self,id,nome,qual):
+        """Imagem "realista" ou "ilustrado" do mouse. Vazia se não existir ou se o cadastro for de outro modelo."""
+        pid = id.split("-")[0]
+        cadastro, ficha = base.registro(pid), self.perfis.get(id)
+        # O receptor do M719 é de um fabricante de chips: o nome no Windows não ajuda, mas a ficha sim.
+        certo = cadastro and cadastro["tipo"]=="mouse" and cadastro.get("imagem") and (
+            corresponde(cadastro,nome) or pid in LOCAIS and (not ficha or "M719" in ficha.modelo.upper()))
+        if not certo:
+            return QPixmap()
+        if qual=="realista" and pid in LOCAIS:
+            return QPixmap(str(PASTA/LOCAIS[pid]))  # O M719 fica com a imagem que sempre teve.
+        return realista(cadastro["imagem"]["arquivo"]) if qual=="realista" else ilustracao(pid,base.obter()["versao"])
 
     def carregar(self,id,nome,tipo=None):
         pessoal = self.pessoal(id,nome)

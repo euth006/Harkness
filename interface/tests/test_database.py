@@ -62,8 +62,7 @@ class Biblioteca(unittest.TestCase):
                           ("046d:0afe", "G733 Gaming Headset"), ("046d:0a89", "")):
             with self.subTest(pid=pid, nome=nome):
                 self.assertEqual(d[pid]["tipo"], "headset")
-                # O driver Logitech só conversa com mouses e teclados.
-                self.assertIsNone(ligacao.driver_do_cadastro(pid, d[pid]))
+                self.assertEqual(ligacao.driver_do_cadastro(pid, d[pid]), "logitech")
                 hid = Mock()
                 hid.enumerate.return_value = [dict(vendor_id=0x046d, product_id=int(pid[5:], 16), bus_type=1,
                     path=b"teste", usage_page=0xff43, usage=0x202, product_string=nome)]

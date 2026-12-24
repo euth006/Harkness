@@ -13,22 +13,30 @@ from .voz import Voz
 # entrada e saida são os identificadores do Windows; saida None não toca nada e "" usa a saída padrão.
 # Com dividir, a entrada continua disponível para outros programas mesmo com a saída no modo exclusivo.
 PADRAO = {"entrada": None, "saida": None, "exclusivo": False, "dividir": False, "volume": .15, "ganho": 1., "ajustes": None,
-          "gravar": False, "mudo": False}
+          "gravar": False, "mudo": False, "limpeza": None, "portao": False}
 ABERTURA = ("entrada", "saida", "exclusivo", "dividir")  # Mudar um destes reabre o som.
 ESPERA_ESGOTADA = 0x102
 
 
 class Caminho:
     """O tratamento de cada bloco. Sem ajustes, a voz passa igual."""
-    def __init__(self):
-        self.voz, self.pico = Voz(TAXA), 0
+    def __init__(self, limpeza=None):
+        self.voz, self.pico, self.limpeza = Voz(TAXA), 0, limpeza
+        self.limpando, self.antes = False, b""
 
     def processar(self, som, estado):
+        limpar = bool(self.limpeza and estado["limpeza"]) and not estado["mudo"]
+        if limpar and not self.limpando:
+            self.limpeza.limpar()
+        self.limpando = limpar
         if estado["mudo"]:
             return bytes(2*len(som))
         ganho = estado["ganho"]
         if ganho != 1:
             som = array("h", (int(x*ganho) for x in som))
+        if limpar:
+            som = self.limpeza.processar(som, estado["limpeza"], estado["portao"])
+            self.antes = self.limpeza.original.tobytes()
         if estado["ajustes"]:
             pcm, pico = self.voz.processar(som.tobytes(), estado["ajustes"])
         else:
@@ -49,8 +57,8 @@ def prioridade():
 
 class Motor:
     """Um fio só para o som. `avisar` recebe dicionários e é chamado a partir dele."""
-    def __init__(self, avisar):
-        self.avisar = avisar
+    def __init__(self, avisar, limpeza=None):
+        self.avisar, self.limpeza = avisar, limpeza
         self.trava, self.estado, self.fim = Lock(), dict(PADRAO), False
         self.filas = {}  # Outros destinos da voz já tratada.
         k32 = self.k32 = c.WinDLL("kernel32")
@@ -100,7 +108,7 @@ class Motor:
 
     def _sessao(self, estado, enum, pilha):
         captura, saida = self._abrir(estado, enum, pilha)
-        caminho, fila = Caminho(), Fila()
+        caminho, fila = Caminho(self.limpeza), Fila()
         for outra in self.filas.values():
             outra.limpar()
         eventos = [self.mudou, captura.evento]+([saida.evento] if saida else [])
@@ -110,6 +118,7 @@ class Motor:
             saida.iniciar()
         captura.iniciar()
         ultima, atrasos, aviso, gravado = 0., [], perf_counter(), []
+        antes = []
         while not self.fim:
             quem = esperar(len(eventos), lista, False, 1000)
             if quem == ESPERA_ESGOTADA:
@@ -127,12 +136,14 @@ class Motor:
                     outra.por(pcm)
                 if estado["gravar"]:
                     gravado.append(pcm)
+                    if caminho.limpando:
+                        antes.append(caminho.antes)
             if saida and (not saida.exclusivo or quem == 2 or not sinal(Ptr(saida.evento), 0)) and (n := saida.livre()):
-                antes, quando = len(fila), saida.toca_em()
+                guardado, quando = len(fila), saida.toca_em()
                 pcm, volume = fila.tirar(n), estado["volume"]
                 saida.escrever(array("h", (int(x*volume) for x in array("h", pcm))).tobytes())
                 if fila.pronta and ultima:
-                    atrasos.append(quando-ultima+antes/TAXA)
+                    atrasos.append(quando-ultima+guardado/TAXA)
             if (t := perf_counter())-aviso >= .05:
                 aviso = t
                 dados = {"pico": caminho.pico, "entrada": estado["entrada"],
@@ -143,6 +154,11 @@ class Motor:
                     atrasos = atrasos[-100:]
                 if gravado:
                     dados["pcm"] = b64encode(b"".join(gravado)).decode()
-                    gravado = []
+                    dados["antes"] = b64encode(b"".join(antes)).decode()
+                    gravado, antes = [], []
+                if caminho.limpando:
+                    dados["limpeza"] = {"voz": self.limpeza.detector.estado, "ativa": self.limpeza.ativa,
+                                        "uso": self.limpeza.ia.uso, "ia": self.limpeza.ia.quero or "gator",
+                                        "estado": self.limpeza.ia.estado}
                 caminho.pico = 0
                 self.avisar(dados)

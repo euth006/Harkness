@@ -1,5 +1,6 @@
 """Traço comum dos desenhos: paleta, curvas suaves e peças repetidas."""
 
+from functools import wraps
 from math import hypot
 
 CLARO, MEDIO, LINHA, ESCURO, BRANCO, PONTO = "#eeeeec", "#d3d3ce", "#babdb6", "#888a85", "#ffffff", "#2e3436"
@@ -34,15 +35,29 @@ def curva(pontos, fechada=True):
     return "".join(d) + ("Z" if fechada else "")
 
 
+def peca(papel):
+    """Marca o que a função desenhou, para o gerador realista saber que material usar. O SVG não muda."""
+    def marcar(funcao):
+        @wraps(funcao)
+        def desenhar(d, *a, **k):
+            inicio = len(d.itens)
+            funcao(d, *a, **k)
+            d.marcas.append((inicio, len(d.itens), papel))
+        return desenhar
+    return marcar
+
+
 class Desenho:
     def __init__(self, largura, altura):
         self.l, self.a = largura, altura
         self.itens = []
+        self.marcas = []  # (início, fim, papel): só o gerador realista usa
         # Largura do corpo em relação ao eixo. As peças pequenas mudam de lugar, não de tamanho.
         self.eixo, self.fator = largura / 2, 1
+        self.dx = 0  # abre espaço à esquerda para as teclas laterais
 
     def x(self, x):
-        return self.eixo + (x - self.eixo) * self.fator
+        return self.eixo + (x - self.eixo) * self.fator + self.dx
 
     def _pontos(self, pontos):
         return [(self.x(p[0]), *p[1:]) for p in pontos]

@@ -10,9 +10,17 @@ if __name__ == "__main__" and "--motor-voz" in sys.argv:
     from periferic.voz_processo import principal
     sys.exit(principal(sys.argv[sys.argv.index("--motor-voz")+1]))
 
+if __name__ == "__main__" and "--ia-voz" in sys.argv:
+    from periferic.ia_voz import principal
+    principal(sys.argv[sys.argv.index("--ia-voz")+1])
+
+if __name__ == "__main__" and "--analisar-disco" in sys.argv:
+    from periferic.disco_processo import principal
+    sys.exit(principal(sys.argv[sys.argv.index("--analisar-disco")+1], "--so-leitura" in sys.argv))
+
 if __name__ == "__main__" and sys.platform == "win32" and "--simulado" not in sys.argv:
-    from elevacao import solicitar
-    if solicitar(__file__):
+    from elevacao import ao_iniciar
+    if ao_iniciar():
         sys.exit(0)
 
 from PySide6.QtCore import QTimer
@@ -20,7 +28,7 @@ from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import QApplication
 
 from contrato import BackendSimulado
-from ui import tema
+from ui import motor_grafico, tema
 from ui.janela import Janela
 from ui.instancia import Instancia
 
@@ -50,6 +58,8 @@ if __name__ == "__main__":
     QFontDatabase.addApplicationFont(os.path.join(pasta, "fonts", "DMSans-Variable.ttf"))
     app.setFont(tema.fonte_base())
     backend, simulado = criar_backend("--simulado" in sys.argv)
+    motor_grafico.escolher(gravar=not simulado)
+    app.aboutToQuit.connect(motor_grafico.confirmar)
     janela = Janela(backend, simulado)
     app.setApplicationDisplayName(janela.nome_app)
     instancia.abrir.connect(janela.restaurar)
@@ -68,6 +78,8 @@ if __name__ == "__main__":
             verificador.stop()
             janela.sair()
 
+    # Seis segundos com a janela viva bastam para confiar no motor escolhido.
+    QTimer.singleShot(6000, lambda: motor_grafico.confirmar("abertura"))
     signal.signal(signal.SIGINT, solicitar_saida)
     verificador = QTimer(janela)
     verificador.timeout.connect(instancia.verificar)
@@ -95,6 +107,10 @@ if __name__ == "__main__":
         QTimer.singleShot(30000,lambda:app.exit(3))
     else:
         janela.show()
+        if "--aguardar-reinicio" not in sys.argv:
+            QTimer.singleShot(0, janela.abertura)
+        if "--exploder" in sys.argv:
+            janela.abrir_exploder()
     if "--testar-instalacao" in sys.argv and simulado:
         def testar():
             if not janela.isVisible() or not janela.edicao.startswith(("Beta ","Estável ")):

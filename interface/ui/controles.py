@@ -10,6 +10,7 @@ from periferic.remapeamento import CODIGOS
 from .icones import BotaoIcone
 from .inicio import topo
 from .regua import MiniRegua,cor_carga
+from .retorno import feito
 from .widgets import Painel,Vazio,rotulo
 from . import tema
 
@@ -264,6 +265,7 @@ class Controles(QWidget):
             self.perfis[k] = dict(mapa=self.regras.copy(),resistencia=self.gatilho.currentIndex(),zona=self.z.value(),vibracao=self.intensidade.value())
             self.j._cfg.setValue(self.chave,json.dumps(self.perfis))
             self.atualizar_perfis(k)
+            feito(self.perfil,"Perfil do controle salvo.")
 
     def excluir(self):
         k = self.perfil.currentData()
@@ -320,6 +322,7 @@ class Controles(QWidget):
         try:
             if self.leitor:
                 self.leitor.gatilhos(self.gatilho.currentIndex())
+                feito(self.gatilho)
         except OSError as exc:
             self.j.aviso(str(exc),erro=True)
 
@@ -329,6 +332,7 @@ class Controles(QWidget):
             try:
                 self.leitor.cor(cor.getRgb()[:3])
                 self.dual.cor=cor.name()
+                feito(self.gatilho)
             except OSError as exc:
                 self.j.aviso(str(exc),erro=True)
 

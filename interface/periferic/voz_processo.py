@@ -3,8 +3,11 @@ import gc
 import json
 import sys
 
-from . import audio
+from . import audio, ia_voz
+from .adaptativo import Adaptativo
 from .fluxo import Fila
+from .ia_voz import Ia
+from .limpeza import Limpeza
 from .microfones import VIRTUAL
 from .voz_motor import Motor
 
@@ -23,6 +26,17 @@ def escolher(preferido, reserva, presentes):
     return padrao if reserva == "auto" or not preferido else None
 
 
+def qual_ia(pedido, auto, ruido, carga, falando, lentas):
+    """A IA a carregar, ou None, e se o som deve abaixar nas pausas enquanto não houver IA."""
+    if not (pedido and pedido.get("limpeza")):
+        return None, False
+    escolha = pedido["ia"]
+    portao = escolha in ("auto", "gator")
+    if escolha == "auto":
+        escolha = auto.decidir(ruido, carga, falando, lentas)
+    return None if escolha == "gator" else escolha, portao
+
+
 def principal(nome):
     from PySide6.QtCore import QCoreApplication, QObject, QTimer, Signal
     from PySide6.QtNetwork import QLocalSocket
@@ -37,7 +51,10 @@ def principal(nome):
             self.canal.readyRead.connect(self.ler)
             self.canal.disconnected.connect(self.sair)
             self.aviso.connect(self.enviar)
-            self.motores, self.ligacao = {}, None
+            self.motores, self.ligacao, self.ia = {}, None, None
+            self.auto = Adaptativo(ia_voz.presente)
+            self.revisao = QTimer(self, interval=2000)
+            self.revisao.timeout.connect(self.rever)
             # Só procura aparelhos quando está sem o preferido.
             self.procura = QTimer(self, interval=2000)
             self.procura.timeout.connect(self.aplicar)
@@ -47,11 +64,16 @@ def principal(nome):
 
         def motor(self, rota):
             if rota not in self.motores:
-                m = self.motores[rota] = Motor(lambda dados: self.aviso.emit(rota, dados))
+                avisar = lambda dados: self.aviso.emit(rota, dados)
+                limpeza = None
+                if rota == "virtual":
+                    self.ia = Ia(avisar)
+                    limpeza = self.limpeza = Limpeza(self.ia)
+                m = self.motores[rota] = Motor(avisar, limpeza)
                 if rota == "virtual":
                     from .microfone_usb import Ligacao
                     fila = m.filas["usb"] = Fila(firme=True)
-                    self.ligacao = Ligacao(fila.tirar, lambda dados: self.aviso.emit(rota, dados))
+                    self.ligacao = Ligacao(fila.tirar, avisar)
             return self.motores[rota]
 
         def ler(self):
@@ -76,11 +98,26 @@ def principal(nome):
                 if uid is None:
                     self.enviar(rota, {"erro": AUSENTE})
                 procurar = procurar or uid is None or uid != (p["entrada"] or uid)
-                self.motor(rota).definir(**{**p, "entrada": uid, "dividir": bool(self.pedido.get("virtual"))})
+                self.motor(rota)
+                portao = rota == "virtual" and self.rever()
+                self.motores[rota].definir(**{**p, "portao": portao, "entrada": uid, "dividir": bool(self.pedido.get("virtual"))})
             if self.ligacao:
-                self.ligacao.definir(bool(self.pedido.get("virtual")))
+                virtual = self.pedido.get("virtual")
+                self.ligacao.definir(bool(virtual))
+                self.rever()
             if procurar != self.procura.isActive():
                 self.procura.start() if procurar else self.procura.stop()
+
+        def rever(self):
+            """Liga a IA escolhida. Na automática, confere de novo a cada 2 segundos."""
+            import psutil
+            pedido, d = self.pedido.get("virtual"), self.limpeza.detector
+            ia, portao = qual_ia(pedido, self.auto, d.ruido, psutil.cpu_percent(), d.estado != "espera", self.ia.lentas())
+            self.ia.definir(ia)
+            automatica = bool(pedido and pedido.get("limpeza") and pedido["ia"] == "auto")
+            if automatica != self.revisao.isActive():
+                self.revisao.start() if automatica else self.revisao.stop()
+            return portao
 
         def enviar(self, rota, dados):
             p = self.pedido.get(rota)
@@ -98,6 +135,7 @@ def principal(nome):
         def sair(self):
             if self.ligacao:
                 self.ligacao.fechar()
+                self.ia.fechar()
             for m in self.motores.values():
                 m.parar()
             QCoreApplication.quit()

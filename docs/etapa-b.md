@@ -32,9 +32,9 @@ Os sete nomes de driver do JSON local não medem todos os adaptadores do backend
 | --- | --- |
 | redragon_m719 | 25a7:fa7e e 25a7:fab0. Bateria e sessão de configuração para DPI, estágios, luz, polling e botões conforme resposta |
 | logitech_hidpp | 046d:c08b G502 HERO USB. Registro local e leitura do sensor HID++ 0x2201, sem habilitar gravação |
-| logitech | Mouses e teclados Logitech por cabo, Bluetooth ou receptor. HID++ 1.0 e 2.0, somente leitura: bateria, DPI, frequência, firmware e presença de luz. No receptor, lê os aparelhos registrados e usa o identificador sem fio de cada um |
-| logitech_g203 | G102/G203 USB. Sensor HID++, firmware e iluminação quando anunciados |
-| x68 | X68 HE USB. Ajustes de iluminação pelo caminho dedicado |
+| logitech | Mouses e teclados Logitech por cabo, Bluetooth ou receptor. HID++ 1.0 e 2.0, somente leitura: bateria, DPI, frequência, firmware e presença de luz. Inclui sete mouses HID++ 1.0 no cabo (9 identificadores) e os headsets da coleção 0xFF43/0x0202. No receptor, lê os aparelhos registrados e usa o identificador sem fio de cada um |
+| logitech_g203 | G102/G203 USB. Sensor HID++, frequência, firmware e iluminação quando anunciados |
+| x68 | X68 HE USB. Ajustes de iluminação pelo caminho dedicado, com confirmação na primeira gravação de cada sessão |
 | atk | N9 PRO. Rotas separadas 373b:11cb e 373b:11ca. Consulta experimental, sem inferir equivalência |
 | familias | BIT, Telink, CB, CompX e Ajazz. Consulta experimental de bateria condicionada à identidade e ao descritor |
 | headsets | Arctis 7, Cloud II Wireless e HT6. Bateria condicionada ao modelo e à coleção |

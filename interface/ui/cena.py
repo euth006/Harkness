@@ -103,6 +103,7 @@ class Cena(QWidget):
         self.produto.setParent(self)
         self.produto.setToolTip("")
         self.leituras = []
+        self.em_faixa = False
         self.fios = _Fios(self)
 
     def leitura(self, titulo, ancora, acao, direita=False, embaixo=False):
@@ -112,11 +113,28 @@ class Cena(QWidget):
         self.fios.raise_()
         return l
 
+    def faixa(self, sim):
+        """No 3D, o aparelho sai daqui e as leituras ficam em uma linha só."""
+        self.em_faixa = sim
+        self.produto.setVisible(not sim)
+        self.fios.setVisible(not sim)
+        self.setMinimumHeight(112 if sim else 372)
+        self.setMaximumHeight(112 if sim else 16777215)
+        self.organizar()
+
     def imagem(self):
         return self.produto.imagem().translated(QPointF(self.produto.pos()))
 
     def organizar(self):
         w, h = self.width(), self.height()
+        if self.em_faixa:
+            vistas = [l for l in self.leituras if not l.isHidden()]
+            for i, l in enumerate(vistas):
+                casa = w/len(vistas)
+                l.medir(w < 620, int(casa)-8)
+                l.move(round(casa*i+(casa-l.width())/2), (h-l.height())//2)
+            self.update()
+            return
         estreito = w < 620
         for l in self.leituras:
             l.medir(estreito, int(w*.38))
@@ -247,11 +265,17 @@ class PreviaLuz(QWidget):
         super().__init__()
         self.setMinimumSize(240, 340)
         self.cor, self.modo, self.brilho = "#ffffff", "Off", 100
+        self.roda = None
         self.produto = Produto(info.id, tipo=info.tipo, nome=f"{info.marca} {info.nome}", maximo=400)
         self.produto.setParent(self)
 
     def iluminar(self, cor, modo, brilho):
         self.cor, self.modo, self.brilho = cor, modo, brilho
+        self.update()
+
+    def iluminar_roda(self, luz):
+        """(cor, efeito) da roda, quando ela tem luz própria: um segundo brilho, na frente do mouse."""
+        self.roda = luz
         self.update()
 
     def resizeEvent(self, _):
@@ -263,16 +287,20 @@ class PreviaLuz(QWidget):
             corte = QPainterPath()
             corte.addRoundedRect(QRectF(self.rect()).adjusted(.5, .5, -.5, -.5), 18, 18)
             vidro(p, self)
-            if self.modo != "Off":
+            # Centro, tamanho, cor e força de cada brilho.
+            focos = [] if self.modo == "Off" else [(.5, .55, .55, .55, self.cor, self.brilho)] if self.modo != "Neon" else [
+                (x, .55, .32, .55, cor, self.brilho) for x, cor in ((.25, "#ff5459"), (.42, "#ffbb45"), (.58, "#5dde89"), (.75, "#67a8ff"))]
+            if self.roda and self.roda[1] != "Off":
+                focos = [(x, .72, l, .42, cor, b) for x, _, l, _, cor, b in focos]+[(.5, .16, .42, .26, self.roda[0], 100)]
+            if focos:
                 p.setClipPath(corte)
-                focos = [(.5, self.cor)] if self.modo != "Neon" else [(.25, "#ff5459"), (.42, "#ffbb45"), (.58, "#5dde89"), (.75, "#67a8ff")]
-                for x, cor in focos:
+                for x, y, largura, altura, cor, forca in focos:
                     p.save()
-                    p.translate(self.width()*x, self.height()*.55)
-                    p.scale(self.width()*(.55 if len(focos) == 1 else .32), self.height()*.55)
+                    p.translate(self.width()*x, self.height()*y)
+                    p.scale(self.width()*largura, self.height()*altura)
                     luz = QRadialGradient(QPointF(0, 0), 1)
                     dentro, fora = QColor(cor), QColor(cor)
-                    dentro.setAlphaF(.5*self.brilho/100)
+                    dentro.setAlphaF(.5*forca/100)
                     fora.setAlpha(0)
                     luz.setColorAt(0, dentro)
                     luz.setColorAt(1, fora)

@@ -161,7 +161,7 @@ class Segmentado(QFrame):
         self.grupo.setExclusive(True)
         self.botoes = {}
         self.guia = QRectF()
-        self.movimento = Transicao(self, lambda _: self.update(), 1, ms=220)
+        self.movimento = Transicao(self, lambda _: self.update(), 1, ms=260)
         self.de = QRectF()
         self.alvo = None
         for valor, texto in opcoes:
@@ -197,8 +197,13 @@ class Segmentado(QFrame):
         destino, f = QRectF(b.geometry()), self.movimento.valor
         if f >= 1 or self.de.isEmpty():
             return destino
-        return QRectF(self.de.x()+(destino.x()-self.de.x())*f, destino.y(),
-                      self.de.width()+(destino.width()-self.de.width())*f, destino.height())
+        # Como uma gota: a borda da frente chega antes, a de trás vem depois e a peça volta ao tamanho.
+        frente, tras = 1-(1-f)**1.8, f**1.8
+        if destino.x() < self.de.x():
+            frente, tras = tras, frente
+        esquerda = self.de.left()+(destino.left()-self.de.left())*tras
+        direita = self.de.right()+(destino.right()-self.de.right())*frente
+        return QRectF(esquerda, destino.y(), direita-esquerda, destino.height())
 
     def _deslizar(self, marcado):
         if not marcado:
@@ -274,7 +279,8 @@ class Chave(QWidget):
             p.setBrush(QColor(tema.misturar(tema.TRACO, tema.OK, f)))
             p.drawRoundedRect(QRectF(self.rect()), 13, 13)
             p.setBrush(QColor("#f4f4f4"))
-            p.drawEllipse(QRectF(self.posicao, 3, 20, 20))
+            estica = 5*4*f*(1-f)  # A peça se alonga no caminho e volta a ser redonda.
+            p.drawRoundedRect(QRectF(self.posicao-estica/2, 3, 20+estica, 20), 10, 10)
             if self.hasFocus() and getattr(self, "_foco", False):
                 p.setPen(QPen(QColor(tema.TEXT1), 1.6))
                 p.setBrush(Qt.NoBrush)

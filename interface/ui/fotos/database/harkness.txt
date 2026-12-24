@@ -1,12 +1,16 @@
 Desenhos 2D do Harkness
 
 Os arquivos harkness-*.svg foram desenhados do zero para este projeto por
-tools/desenhos. Nenhum contém foto, logotipo ou arte de terceiros. Fotos dos
-aparelhos serviram apenas de consulta para as proporções e a posição dos botões.
+tools/desenhos. Nenhum contém foto. Fotos dos aparelhos serviram
+apenas de consulta para as proporções e a posição dos botões e das logos.
+
+As logos de Razer, Corsair, Logitech, Apple e Dell vêm do Simple Icons 13.21.0 (CC0 1.0).
+As do G602 e do G910, da Darmoshark e da ATK foram traçadas sobre fotos de consulta.
+As logos não fazem parte da licença abaixo: são marcas dos seus donos.
 
 Autor: Harkness
 Licença: Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/legalcode
 
-Os nomes e as marcas dos produtos pertencem aos seus donos e aparecem só para
+Os nomes, as logos e as marcas dos produtos pertencem aos seus donos e aparecem só para
 identificar o modelo.

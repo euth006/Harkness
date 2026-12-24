@@ -82,8 +82,8 @@ QFrame#linha { background: $l1; border: none; max-height: 1px; min-height: 1px; 
 QFrame#poco { background: $poco; border: 1px solid $l1; border-radius: 12px; }
 QFrame#faixa { background: $sup2; border: 1px solid $l1; border-radius: 14px; }
 QFrame#faixa QLabel { color: $t2; font-size: 13px; }
-QLabel#aviso { background: $opaco; border: 1px solid $l2; border-radius: 14px; padding: 11px 18px; color: $t1; }
-QLabel#aviso[erro="true"] { border: 1px solid $bad; }
+/* O desenho é de retorno.Aviso; aqui ficam as medidas e a fonte. */
+QLabel#aviso { background: $opaco; border: 1px solid $l2; border-radius: 14px; padding: 11px 18px 11px 43px; color: $t1; }
 
 /* Botões */
 QPushButton#btn, QPushButton#trocaAmbiente { background: $alto; border: 1px solid $l1; border-radius: 12px;
@@ -99,6 +99,11 @@ QPushButton#primario:pressed { background: #d6d6de; }
 QPushButton#primario:disabled { background: $sup3; color: $t4; }
 QPushButton#btn:focus, QPushButton#trocaAmbiente:focus, QPushButton#ficha:focus, QPushButton#redondo:focus, QPushButton#nav:focus { border: 1px solid $t2; }
 QPushButton#primario:focus { border: 2px solid $t3; }
+QPushButton#perigo { background: $alto; border: 1px solid $l1; border-radius: 12px; min-height: 36px; padding: 0 15px; color: #ff8a82; }
+QPushButton#perigo:hover { background: rgba(255,84,73,51); border-color: $bad; color: $t1; }
+QPushButton#perigo:pressed { background: rgba(255,84,73,82); }
+QPushButton#perigo:focus { border: 1px solid $t2; }
+QPushButton#perigo:disabled { color: $t4; background: $sup2; }
 QPushButton#ficha { background: $poco; border: 1px solid $l1; border-radius: 10px; min-height: 30px; padding: 0 13px; color: $t2; }
 QPushButton#ficha:hover { color: $t1; background: $sup2; }
 QPushButton#ficha:checked { background: $alto; border: 1px solid $accline; color: $t1; }

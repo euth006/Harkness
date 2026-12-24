@@ -1,0 +1,151 @@
+{
+ "schema": 1,
+ "id": "razer-mamba-wireless-wired-076f496870",
+ "marca": "Razer",
+ "modelo": "Mamba Wireless (Wired)",
+ "tipo": "mouse",
+ "vista": "topo",
+ "unidade": "m",
+ "dimensoes_mm": [
+  70.07,
+  125.74,
+  43.21
+ ],
+ "triangulos": 35390,
+ "fidelidade": "aproximada",
+ "referencias": [
+  {
+   "origem": "Malha gerada por IA no Tripo v3.1 a partir de vistas de referência e refeita em peças pelo Harkness"
+  }
+ ],
+ "pecas": [
+  {
+   "node": "shell_body",
+   "material": "MAT_fosco_232427",
+   "cor": "#232427",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "btn_01_left",
+   "material": "MAT_fosco_232427",
+   "botao": 1,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#232427",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "btn_02_right",
+   "material": "MAT_fosco_232427",
+   "botao": 2,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#232427",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "body_core",
+   "material": "MAT_fosco-grosso_191a1c",
+   "cor": "#191a1c",
+   "acabamento": "fosco-grosso"
+  },
+  {
+   "node": "strip_center",
+   "material": "MAT_brilhante_141517",
+   "cor": "#141517",
+   "acabamento": "brilhante"
+  },
+  {
+   "node": "btn_04_back",
+   "material": "MAT_acetinado_232427",
+   "botao": 4,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#232427",
+   "acabamento": "acetinado",
+   "nome": "Voltar"
+  },
+  {
+   "node": "btn_05_forward",
+   "material": "MAT_acetinado_232427",
+   "botao": 5,
+   "pressao_mm": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "cor": "#232427",
+   "acabamento": "acetinado",
+   "nome": "Avançar"
+  },
+  {
+   "node": "btn_06_dpi_up",
+   "material": "MAT_acetinado_232427",
+   "botao": 6,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#232427",
+   "acabamento": "acetinado",
+   "nome": "DPI +"
+  },
+  {
+   "node": "btn_07_dpi_down",
+   "material": "MAT_acetinado_232427",
+   "botao": 7,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.7
+   ],
+   "cor": "#232427",
+   "acabamento": "acetinado",
+   "nome": "DPI −"
+  },
+  {
+   "node": "btn_03_wheel",
+   "material": "MAT_borracha_1f2022",
+   "botao": 3,
+   "pressao_mm": [
+    0.0,
+    0.0,
+    -0.6
+   ],
+   "giro": [
+    1,
+    0,
+    0
+   ],
+   "cor": "#1f2022",
+   "acabamento": "borracha"
+  },
+  {
+   "node": "rgb_wheel",
+   "material": "MAT_rgb_wheel",
+   "zona_rgb": "wheel"
+  },
+  {
+   "node": "wheel_well",
+   "material": "MAT_fosco_0a0a0b",
+   "cor": "#0a0a0b",
+   "acabamento": "fosco"
+  },
+  {
+   "node": "rgb_logo",
+   "material": "MAT_rgb_logo",
+   "zona_rgb": "logo"
+  }
+ ],
+ "credito": "forma gerada no Tripo e refeita em peças para o Harkness"
+}
