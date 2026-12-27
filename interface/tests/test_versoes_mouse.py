@@ -13,10 +13,11 @@ from PySide6.QtWidgets import QApplication, QWidget
 
 from contrato import BackendSimulado, Conexao, EstadoDispositivo, InfoDispositivo
 from periferic import base
+from ui.ajustes_mouse import Luz
 from ui.imagens import MARGEM_REALISTA, PASTA, fotos, realista
 from ui.janela import Janela
 from ui.produto import Produto
-from ui.versoes import CHAVE
+from ui import mouse3d
 
 sys.path.insert(0, str(Path(__file__).parents[2]/"tools"))
 import desenhos
@@ -79,65 +80,72 @@ class Seletor(unittest.TestCase):
         for alvo in (patch.object(fotos(), "personalizadas", Path(tmp.name)), patch.object(fotos(), "perfis", {})):
             alvo.start()
             self.addCleanup(alvo.stop)
-        self.w.desenvolvimento = False
         self.w.mostrar_dispositivo("373b:11cb")  # Cada teste abre a página do mouse do zero.
 
-    def abrir(self, id, escolha="realista"):
-        cfg = SimpleNamespace(value=lambda chave, padrao=None, **_: escolha if chave == CHAVE else padrao, setValue=lambda *_: None)
-        with patch.object(self.w, "_cfg", cfg):
-            self.w.mostrar_dispositivo(id)
+    def abrir(self, id):
+        self.w.mostrar_dispositivo(id)
         self.app.processEvents()
         return self.w.pagina_disp
 
-    def opcoes(self, pagina):
-        return list(pagina.versoes.seletor.botoes) if pagina.versoes.seletor else []
+    def com_tela(self):
+        """Estes testes rodam sem tela, onde o app não oferece o 3D: aqui ele é oferecido, sem chegar a desenhar."""
+        for alvo in (patch.dict(os.environ, QT_QPA_PLATFORM="windows"), patch.object(mouse3d, "_falhas", set()),
+                     patch.object(mouse3d.Mouse3D, "abrir_3d", lambda _: None)):
+            alvo.start()
+            self.addCleanup(alvo.stop)
 
-    def test_so_aparece_o_que_existe(self):
-        for id, esperado in (("1532:0084", ["realista", "ilustrado"]), ("046d:c08b", ["ilustrado"]), ("1234:5678", [])):
+    def test_uma_imagem_so_sem_seletor(self):
+        for id, esperado in (("1532:0084", "realista"), ("046d:c08b", "ilustrado"), ("1234:5678", None), ("25a7:fa7e", "realista")):
             with self.subTest(id=id):
                 p = self.abrir(id)
-                self.assertEqual(self.opcoes(p), esperado)
-                self.assertEqual(p.versoes.isVisible(), len(esperado) > 1)
+                self.assertEqual(p.versoes.atual, esperado)
+                self.assertEqual(p.produto.realista, id == "1532:0084")
+                self.assertTrue(p.versoes.isHidden() and p.produto.isVisible())
                 self.assertFalse(p.cena.em_faixa)
-
-    def test_trocar_muda_a_imagem(self):
-        p = self.abrir("1532:0084")
-        self.assertTrue(p.produto.realista)
-        claro = p.produto.foto.cacheKey()
-        p.versoes.seletor.botoes["ilustrado"].click()
-        self.assertFalse(p.produto.realista)
-        self.assertNotEqual(p.produto.foto.cacheKey(), claro)
-        p.grab()
+                p.grab()
 
     def test_m719_fica_com_a_imagem_de_sempre(self):
         p = self.abrir("25a7:fa7e")
         antes = Produto("25a7:fa7e", nome=p.nome)
         self.addCleanup(antes.deleteLater)
-        self.assertEqual(self.opcoes(p), ["realista", "ilustrado"])
         self.assertTrue(p.produto.recorte and not p.produto.realista)
         self.assertEqual(p.produto.foto.toImage(), antes.foto.toImage())
         self.assertEqual(p.produto._origem(), antes._origem())
 
-    def test_3d_acompanha_o_beta(self):
-        p = self.abrir("25a7:fa7e", "3d")
-        self.assertEqual(self.opcoes(p), ["realista", "ilustrado"])
-        self.assertEqual(p.versoes.atual, "realista")
-        self.w.preferencias.salvar("desenvolvimento", True)
-        self.assertEqual(self.opcoes(p), ["realista", "ilustrado", "3d"])
+    def test_quem_tem_3d_nao_mostra_o_2d(self):
+        self.com_tela()
+        p = self.abrir("25a7:fa7e")
         self.assertEqual(p.versoes.atual, "3d")
-        self.app.processEvents()
         self.assertTrue(p.versoes.painel.isVisible() and p.cena.em_faixa and p.produto.isHidden())
-        # O seletor já troca entre 2D e 3D: os botões próprios do painel ficam guardados.
-        self.assertTrue(p.versoes.painel.opcoes_beta.isHidden())
+        self.assertTrue(p.versoes.painel.area.isHidden() and p.versoes.painel.espera.isVisible())
         self.assertTrue(p.leituras["bateria"].isVisible())
-        self.w.preferencias.salvar("desenvolvimento", False)
+        p.abrir("luz")
         self.app.processEvents()
-        self.assertEqual(self.opcoes(p), ["realista", "ilustrado"])
-        self.assertTrue(p.versoes.lugar_3d.isHidden() and p.produto.isVisible())
-        self.assertFalse(p.cena.em_faixa)
+        luz = p.findChild(Luz)
+        self.assertTrue(luz.modelo.isHidden() and not luz.modelo3d.isHidden())
+        # A placa de vídeo falhou: as duas páginas voltam ao 2D sem reabrir.
+        p.versoes.painel.falha_grafica()
+        self.assertEqual(p.versoes.atual, "realista")
+        self.assertTrue(p.versoes.isHidden() and not p.produto.isHidden() and not p.cena.em_faixa)
+        self.assertTrue(luz.modelo3d.isHidden() and not luz.modelo.isHidden())
 
-    def test_abre_direto_no_3d_escolhido_sem_janela_solta(self):
-        self.w.desenvolvimento = True
+    def test_quem_nao_tem_3d_nao_ganha_um_generico(self):
+        self.com_tela()
+        p = self.abrir("1532:0084")
+        self.assertEqual(p.versoes.atual, "realista")
+        self.assertIsNone(p.versoes.painel)
+        self.assertTrue(p.findChild(Luz).modelo3d.isHidden())
+
+    def test_arquivo_ruim_so_tira_o_3d_dele(self):
+        self.com_tela()
+        p = self.abrir("25a7:fa7e")
+        p.versoes.painel.falha(p.versoes.painel.modelo_atual)
+        self.assertEqual(p.versoes.atual, "realista")
+        self.assertIsNone(mouse3d.tem_3d("25a7:fa7e"))
+        self.assertNotIn(None, mouse3d._falhas)
+
+    def test_abre_no_3d_sem_janela_solta(self):
+        self.com_tela()
         soltas = []
         class Espiao(QObject):
             def eventFilter(s, alvo, e):
@@ -147,19 +155,18 @@ class Seletor(unittest.TestCase):
         espiao = Espiao()
         self.app.installEventFilter(espiao)
         try:
-            p = self.abrir("25a7:fa7e", "3d")
+            self.abrir("25a7:fa7e")
         finally:
             self.app.removeEventFilter(espiao)
         self.assertEqual(soltas, [])
-        self.assertEqual(p.versoes.atual, "3d")
-        self.assertTrue(p.versoes.isVisible() and p.versoes.painel.isVisible() and p.cena.em_faixa)
 
     def test_foto_da_pessoa_vale_mais(self):
         p = self.abrir("1532:0084")
         arquivo = fotos().pessoal("1532:0084", p.nome)
         arquivo.write_bytes((PASTA/"n9.png").read_bytes())
         fotos().mudou.emit("1532:0084")
-        self.assertFalse(p.versoes.isVisible() or p.produto.realista)
+        self.assertIsNone(p.versoes.atual)
+        self.assertFalse(p.produto.realista)
 
     def test_receptor_de_outro_modelo_nao_usa_o_m719(self):
         with patch.object(fotos(), "perfis", {"25a7:fa7e": SimpleNamespace(modelo="Outra Marca K1", modelo3d=None, especificacoes={})}):

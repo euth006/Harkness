@@ -265,10 +265,16 @@ e [mouse-protocol](https://github.com/OpenMouse-Project/mouse-protocol), sob GNU
 Créditos originais de OpenMouse-Project preservados em LICENSE. O link de código ao final da licença identifica o projeto original.
 O código desta adaptação está neste diretório. A fonte DM Sans mantém sua licença SIL OFL em interface/fonts.
 
+## Novidades da 2.0.1
+
+- **3D corrigido no app instalado:** a 2.0.0 saiu sem o leitor de arquivos GLB do Qt, e os mouses apareciam com uma forma genérica, sem as caixas numeradas. O teste do instalador agora abre todos os modelos.
+- **Uma imagem por mouse, sem seletor:** quem tem modelo 3D mostra só o 3D; os demais mostram só o desenho 2D. Se a placa de vídeo não abrir o 3D, o 2D volta sozinho.
+- **Fora do app:** a forma 3D genérica, a importação de arquivos GLB/glTF e o interruptor "Recursos de desenvolvimento (Beta)", que só servia para o 3D.
+
 ## Novidades da 2.0.0
 
 - **Três versões de cada mouse:** 2D realista, 2D ilustrado e 3D, com um seletor no Resumo. Só aparece o que existe para o modelo.
-- **3D de 22 mouses** da ATK, Attack Shark, Corsair, Logitech, Razer, Redragon e VXE, com caixas numeradas, botões que afundam, roda e zonas de luz. A forma é aproximada e não foi conferida em aparelhos reais. O 3D precisa dos **Recursos de desenvolvimento (Beta)**.
+- **3D de 22 mouses** da ATK, Attack Shark, Corsair, Logitech, Razer, Redragon e VXE, com caixas numeradas, botões que afundam, roda e zonas de luz. A forma é aproximada e não foi conferida em aparelhos reais.
 - **30 desenhos 2D novos** e a logo da marca nos periféricos que a têm.
 - **Harkness Microphone (experimental):** limpa o ruído da voz e a entrega a outros programas. Precisa do driver gratuito usbip-win2, instalado à parte.
 - **Armazenamento:** mostra o que ocupa o disco e os restos de programas removidos.
@@ -276,22 +282,16 @@ O código desta adaptação está neste diretório. A fonte DM Sans mantém sua 
 
 ## Visualização de mouse e bandeja de bateria (21/12/2026)
 
-Em **Configurações → Comportamento**, ative **Recursos de desenvolvimento (Beta)**.
-Por padrão, somente a vista 2D está disponível. Em Mapeamentos → Mouse ou na página de desempenho/iluminação, escolha
-**Visualização 3D (Beta)**. O Qt Quick 3D abre a prévia ao exibir o painel. Para o M719, a forma e a disposição
-dos botões foram aproximadas a partir da foto da versão branca e do mapa de botões
-do projeto. As medidas e as zonas de luz são ilustrativas. Use **Voltar ao 2D**
-para selecionar o esquema plano.
+O 3D aparece sozinho no Resumo, na Iluminação e em Mapeamentos → Mouse, só para os mouses que têm modelo próprio.
+Os demais usam o desenho 2D. Para o M719, as medidas e as zonas de luz são ilustrativas.
 
 ![Prévia do M719](docs/previa-m719.png)
 
 ![Seleção do botão lateral 04](docs/previa-lateral-m719.png)
 
 A vista começa de cima. Clique em um número para revelar o botão correspondente.
-Arrastar ou rolar a roda não altera a câmera. O seletor GLB/glTF abre arquivos locais e não atribui âncoras
-ou regiões RGB a geometrias importadas. O diagrama 2D permanece disponível.
-Os números do Invader Pro seguem o mapa do driver. Modelos sem 3D próprio usam uma
-disposição genérica das teclas entregues pelo Windows. Efeitos virtuais não
+Arrastar ou rolar a roda não altera a câmera. Os números do Invader Pro seguem o mapa do driver.
+Efeitos virtuais não
 são comandos de gravação. Os controles de hardware existentes continuam
 limitados aos modos confirmados pelo driver.
 

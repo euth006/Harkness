@@ -80,9 +80,9 @@ class Outros(unittest.TestCase):
         self.assertIsNone(zonas_de_luz(OUTRO))
 
     def controles(self,uid):
-        m = Mouse3D(uid,iluminacao=True)
+        with patch.dict(os.environ,QT_QPA_PLATFORM="windows"):  # Sem tela, o app não oferece o 3D.
+            m = Mouse3D(uid,iluminacao=True)
         self.addCleanup(m.deleteLater)
-        m.configurar_beta(True)
         return m,not m.luzes.isHidden(),{z for z,c in m.caixas_luz.items() if not c.isHidden()}
 
     def test_controles_de_luz_so_das_zonas_que_existem(self):
@@ -125,7 +125,6 @@ class Outros(unittest.TestCase):
         from PySide6.QtTest import QTest
         with self.guardar(self.SEM_LUZ):
             j = QWidget()
-            j.desenvolvimento = True
             QVBoxLayout(j).addWidget(m:=Mouse3D(OUTRO))
             j.setGeometry(-3000,100,1000,560)  # Fora da tela, para não atrapalhar quem está usando o PC.
             j.show()
@@ -148,8 +147,12 @@ class Outros(unittest.TestCase):
                 self.assertEqual(lisos,{(.9,"#2b2c2e"),(.18,"#0e0f10"),(.45,"#161719")})
                 self.assertEqual(graos,{(1000,"#1b1c1e"),(1500,"#222326")})
                 r.setProperty("physical",4)  # O botão apertado muda de cor sem perder o brilho.
-                QTest.qWait(300)
-                self.assertIn((.18,"#ffb448"),{(round(x.property("roughness"),2),x.property("baseColor").name()) for x in v if x.property("tom") is None})
+                pretos = lambda: {(round(x.property("roughness"),2),x.property("baseColor").name()) for x in v if x.property("tom") is None}
+                for _ in range(40):  # O primeiro desenho da tela pode segurar a animação.
+                    QTest.qWait(50)
+                    if (.18,"#ffb448") in pretos():
+                        break
+                self.assertIn((.18,"#ffb448"),pretos())
                 r.setProperty("physical",0)
                 QTest.qWait(400)
                 if os.environ.get("HARKNESS_FOTO"):

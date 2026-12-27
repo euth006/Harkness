@@ -195,7 +195,6 @@ class NoAplicativo(Base):
             real(w, sim)
         with patch.object(QWidget, "setVisible", ver):
             outra = Janela(self.b, True)
-            outra.desenvolvimento = True
             outra.pool.waitForDone()
             self.app.processEvents()
             outra.mostrar_dispositivo(outra.infos[0].id)

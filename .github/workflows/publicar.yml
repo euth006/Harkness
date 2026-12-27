@@ -85,7 +85,10 @@ jobs:
         run: |
           python tools/preparar_mobile.py
           if ($LASTEXITCODE) { throw "Falha ao verificar scrcpy" }
-          python -m PyInstaller --add-data "interface/periferic/AppleCapture.cs:periferic" --add-data "interface/runtime/scrcpy:runtime/scrcpy" --noconfirm --windowed --onedir --name OpenPeriferic --icon interface/ui/OpenPeriferic.ico --add-data "interface/fonts:fonts" --add-data "interface/ui/fotos:ui/fotos" --add-data "interface/ui/sons:ui/sons" --add-data "interface/ui/*.svg:ui" --add-data "interface/ui/*.qml:ui" --hidden-import PySide6.QtQuickWidgets --hidden-import PySide6.QtQuick3D --hidden-import PySide6.QtQml --add-data "interface/ui/*.ico:ui" --add-data "interface/periferic/*.json:periferic" --add-data "interface/periferic/*.mjs:periferic" --add-data "interface/periferic/runtime:periferic/runtime" --add-data "interface/periferic/node_modules:periferic/node_modules" interface/main.py
+          # O PyInstaller não leva sozinho o leitor de GLB do Qt, e sem ele nenhum mouse abre em 3D.
+          $leitor = python -c "import PySide6, pathlib; print(pathlib.Path(PySide6.__file__).parent / 'plugins/assetimporters/assimp.dll')"
+          if (-not (Test-Path $leitor)) { throw "Leitor de GLB do Qt ausente: $leitor" }
+          python -m PyInstaller --add-binary "${leitor}:PySide6/plugins/assetimporters" --add-data "interface/periferic/AppleCapture.cs:periferic" --add-data "interface/runtime/scrcpy:runtime/scrcpy" --noconfirm --windowed --onedir --name OpenPeriferic --icon interface/ui/OpenPeriferic.ico --add-data "interface/fonts:fonts" --add-data "interface/ui/fotos:ui/fotos" --add-data "interface/ui/sons:ui/sons" --add-data "interface/ui/*.svg:ui" --add-data "interface/ui/*.qml:ui" --hidden-import PySide6.QtQuickWidgets --hidden-import PySide6.QtQuick3D --hidden-import PySide6.QtQml --add-data "interface/ui/*.ico:ui" --add-data "interface/periferic/*.json:periferic" --add-data "interface/periferic/*.mjs:periferic" --add-data "interface/periferic/runtime:periferic/runtime" --add-data "interface/periferic/node_modules:periferic/node_modules" interface/main.py
           if ($LASTEXITCODE) { exit 1 }
       - name: Incluir módulo nativo e avisos do Exploder
         run: |
@@ -171,7 +174,7 @@ jobs:
           if (-not $integracao.WaitForExit(60000) -or $integracao.ExitCode -ne 0) { throw "Falha na troca de ambientes do Exploder" }
           $env:QT_QPA_PLATFORM = 'offscreen'
           $app = Start-Process -FilePath $exe -ArgumentList '--simulado --testar-instalacao' -PassThru
-          if (-not $app.WaitForExit(60000) -or $app.ExitCode -ne 0) { throw "Falha na abertura da Beta" }
+          if (-not $app.WaitForExit(60000) -or $app.ExitCode -ne 0) { throw "Falha na abertura da Beta ou dos modelos 3D (código $($app.ExitCode))" }
       - uses: actions/upload-artifact@v4
         with:
           name: instalador

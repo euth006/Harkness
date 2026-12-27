@@ -8,7 +8,6 @@ PREFERENCIAS = {
     "sons": "Toca um aviso sonoro nos eventos configurados abaixo, como conexão e bateria baixa.",
     "avancados": "Abre os detalhes de diagnóstico expandidos para consultar leituras, comandos e dados brutos.",
     "experimentais": "Mostra ajustes em teste para controles compatíveis, como a resistência dos gatilhos do DualSense via USB.",
-    "desenvolvimento": "Libera a prévia 3D do mouse e os arquivos GLB/glTF. Desative para voltar ao 2D sem alterar o mouse.",
 }
 
 DICAS = {
@@ -128,8 +127,6 @@ DICAS = {
     "Aplicar iluminação": "Envia a iluminação escolhida ao teclado compatível.",
     "Indicador de DPI": "Ajusta a luz que identifica o estágio de sensibilidade.",
     "Escolher cor": "Escolha a cor que identifica este estágio de DPI.",
-    "Visualização 3D (Beta)": "Mostra o modelo em 3D. Clique em um número para revelar o botão correspondente.",
-    "Voltar ao 2D": "Mostra a vista superior com os botões numerados e suspende o 3D.",
     "Inverter": "Inverte o sentido dos efeitos animados da prévia.",
     "Logo": "Inclui o logotipo no efeito virtual quando o modelo oferece essa zona.",
     "Roda": "Inclui a roda na prévia de iluminação.",

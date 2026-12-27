@@ -186,18 +186,26 @@ class Luz(QWidget):
         if not teclado and getattr(info,"tipo",None)=="mouse":
             self.modelo = PreviaLuz(info)
             v.addWidget(Colunas(self.modelo,p))
+            from .imagens import fotos
             from .mouse3d import Mouse3D
-            self.modelo3d = Mouse3D(info.id,iluminacao=True,so_beta=True)
-            v.addWidget(self.modelo3d)
+            self.modelo3d = Mouse3D(info.id,iluminacao=True)
+            v.insertWidget(0,self.modelo3d)
+            self.conferir()
+            fotos().mudou.connect(self.conferir)
         else:
             v.addWidget(p)
 
     def showEvent(self,e):
         super().showEvent(e)
-        # Escondido, o painel não recebe aviso ao abrir a página: o interruptor Beta é lido aqui.
         if self.modelo3d:
-            self.modelo3d.configurar_beta(getattr(self.window(),"desenvolvimento",False))
             self.prever()
+
+    def conferir(self,_=""):
+        """Quem tem modelo 3D não mostra a prévia 2D, e quem não tem não mostra o painel do 3D."""
+        from .mouse3d import tem_3d
+        tres = bool(tem_3d(self.modelo3d.uid))
+        self.modelo.setVisible(not tres)
+        self.modelo3d.setVisible(tres)
 
     def automatico(self):
         """No mouse, a mudança entra na lista de alterações e só é gravada quando a pessoa confirmar."""

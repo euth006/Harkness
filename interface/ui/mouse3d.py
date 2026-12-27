@@ -1,11 +1,11 @@
-"""Visualização local genérica. Sem enviar comandos de hardware."""
+"""Visualização 3D do mouse, só para quem tem modelo próprio; os demais ficam na vista 2D. Sem enviar comandos de hardware."""
 from pathlib import Path
 import json
 import os
 import re
 from PySide6.QtCore import Qt, Signal, QUrl, QTimer, QRectF, QEvent
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QLinearGradient, QFont, QPixmap
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QGridLayout, QApplication, QComboBox, QSlider, QCheckBox, QColorDialog, QFileDialog
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QGridLayout, QApplication, QComboBox, QSlider, QCheckBox, QColorDialog
 from . import motor_grafico, tema
 from .vidro import cobrir, pintar
 from .widgets import Painel, rotulo
@@ -84,6 +84,35 @@ def modelo_pronto(uid):
     if m719(uid) and (not ficha or "M719" in ficha.modelo.upper()) and arquivo.is_file():
         return arquivo,"forma baseada em um modelo de gihuder (CC BY 4.0)"
     return modelo_local(ficha.modelo) if ficha else None
+
+
+_falhas = set()  # Arquivos que não abriram; None quando foi a placa de vídeo que falhou.
+
+
+def tem_3d(uid):
+    """O mesmo de modelo_pronto, mas só quando este PC consegue mostrar. Quem tem 3D não mostra o 2D."""
+    if os.environ.get("QT_QPA_PLATFORM")=="offscreen" or None in _falhas:
+        return None
+    pronto=modelo_pronto(uid)
+    return pronto if pronto and pronto[0] not in _falhas else None
+
+
+def modelos_que_nao_abrem():
+    """Nomes dos modelos do app que o Qt não consegue abrir. O teste do instalador usa: sem o leitor de GLB, falham todos."""
+    from PySide6.QtQml import QQmlComponent,QQmlEngine
+    motor=QQmlEngine()
+    peca=QQmlComponent(motor)
+    peca.setData(b"import QtQuick3D.AssetUtils\nRuntimeLoader { property bool abriu: status===RuntimeLoader.Success }",QUrl())
+    ruins=[]
+    for glb in sorted(MODELOS.glob("*.glb")):
+        o=peca.create()
+        if o:
+            o.setProperty("source",QUrl.fromLocalFile(str(glb)))
+        if not o or not o.property("abriu"):
+            ruins.append(glb.name)
+        if o:
+            o.deleteLater()
+    return ruins
 
 
 def modelo_local(modelo):
@@ -254,29 +283,25 @@ class Cantos(QWidget):
 
 
 class Mouse3D(Painel):
-    ROTULO_3D = "Visualização 3D (Beta)"
     escolhido = Signal(int)
-    def __init__(self,uid=None,iluminacao=False,so_beta=False,embutido=False):
+    def __init__(self,uid=None,iluminacao=False):
         super().__init__()
         cabecalho=QHBoxLayout()
         cabecalho.setSpacing(12)
         self.lay.addLayout(cabecalho)
         self.titulo=rotulo("Visualização do mouse","h2")
         cabecalho.addWidget(self.titulo)
-        self.so_beta=so_beta  # Na página do mouse a foto já cumpre o papel do 2D.
-        self.embutido=embutido  # Outro seletor já troca entre 2D e 3D.
         self.uid=uid
-        self.beta=False
         self.botoes=mapa(uid)
         self.n=0
         self.fisico=0
         self.pulso=QTimer(self,singleShot=True,interval=270)
         self.pulso.timeout.connect(self.soltar)
         self.quick=None
-        self.arquivo=None
+        self.modelo_atual=None
         self.previa=(tema.ACCENT,"Off",100)
         self.roda=None  # (cor, efeito) quando a roda tem luz própria.
-        self.nota=self.add(rotulo("Geometria genérica • prévia virtual, sem alteração do hardware",wrap=True))
+        self.nota=self.add(rotulo("",wrap=True))
         self.indicacao=rotulo("","ok")
         cabecalho.addWidget(self.indicacao)
         cabecalho.addStretch()
@@ -289,23 +314,16 @@ class Mouse3D(Painel):
         self.esquema=Esquema(self)
         self.grade.addWidget(self.esquema,0,0,1,3)
         self.gerar_2d()
-        self.opcoes_beta=QWidget()
-        h=QHBoxLayout(self.opcoes_beta)
-        h.setContentsMargins(0,0,0,0)
-        cabecalho.addWidget(self.opcoes_beta)
+        self.espera=rotulo("Preparando o 3D…")
+        self.espera.setAlignment(Qt.AlignCenter)
+        self.espera.setFixedHeight(400)
+        self.espera.hide()
+        self.lay.addWidget(self.espera)
         self.luzes=QWidget()
         opcoes=QVBoxLayout(self.luzes)
         opcoes.setContentsMargins(0,0,0,0)
         if iluminacao:
             self.lay.addWidget(self.luzes)
-        self.alternar=QPushButton(self.ROTULO_3D,objectName="btn")
-        self.alternar.setCheckable(True)
-        self.alternar.toggled.connect(self.trocar)
-        h.addWidget(self.alternar)
-        carregar=QPushButton("GLB/glTF",objectName="btn")
-        carregar.setToolTip("Abrir prévia local; geometria sem mapeamento de botões validado")
-        carregar.clicked.connect(self.abrir_modelo)
-        h.addWidget(carregar)
         if iluminacao:
             controles=QHBoxLayout()
             self.efeito=QComboBox()
@@ -347,42 +365,20 @@ class Mouse3D(Painel):
         self.vida.setInterval(350)
         self.vida.timeout.connect(self.suspender)
         self.definir(uid)
-        self.configurar_beta(False)
         from .imagens import fotos
         fotos().mudou.connect(self.biblioteca_mudou)
-
-    def configurar_beta(self,ativo):
-        self.beta=bool(ativo)
-        self.opcoes_beta.setVisible(self.beta and not self.embutido)
-        self.mostrar_luzes()
-        if self.so_beta:
-            self.setVisible(self.beta)
-        self.alternar.setEnabled(self.beta and os.environ.get("QT_QPA_PLATFORM")!="offscreen")
-        if not self.beta:
-            self.alternar.setChecked(False)
-            self.tentou=False
-            if self.quick:
-                self.quick.deleteLater()
-                self.quick=None
-                self.malhas=[]
-            if self.arquivo:
-                self.arquivo=None
-                self.definir(self.uid)
-        elif self.quick is None and self.alternar.isEnabled() and not getattr(self,"tentou",False):
-            self.alternar.setText("Preparando o 3D…")
-            QTimer.singleShot(320,self,self.mostrar_previa)  # Depois da entrada da página, que dura 260 ms.
 
     def mostrar_luzes(self):
         """Só ficam os controles das zonas que o mouse tem. Sem informação, ficam todos."""
         zonas=zonas_de_luz(self.uid,self.modelo_atual)
-        self.luzes.setVisible(self.beta and zonas!=set() and self.luzes.parentWidget() is not None)  # Sem dono, viraria uma janela solta.
+        self.luzes.setVisible(zonas!=set() and self.luzes.parentWidget() is not None)  # Sem dono, viraria uma janela solta.
         for zona,caixa in getattr(self,"caixas_luz",{}).items():
             caixa.setVisible(zonas is None or zona in zonas)
 
     def showEvent(self,event):
         super().showEvent(event)
         QApplication.instance().installEventFilter(self)
-        self.configurar_beta(getattr(self.window(),"desenvolvimento",False))
+        self.conferir()
 
     def hideEvent(self,event):
         QApplication.instance().removeEventFilter(self)
@@ -396,7 +392,7 @@ class Mouse3D(Painel):
         if not isinstance(obj,QWidget) or obj.window()!=self.window() or not self.isVisible():
             return False
         if tipo==QEvent.Wheel:
-            palco=self.quick if self.quick and self.quick.isVisible() else self.area
+            palco=next((w for w in (self.quick,self.espera) if w and w.isVisible()),self.area)
             dentro=palco.isVisible() and palco.rect().contains(palco.mapFromGlobal(event.globalPosition().toPoint()))
             delta=event.angleDelta().y()
             # O Qt oferece o mesmo giro a cada elemento de baixo para cima: conta uma vez só.
@@ -433,13 +429,6 @@ class Mouse3D(Painel):
         self.indicacao.clear()
         self.esquema.update()
 
-    def mostrar_previa(self):
-        if self.beta and self.isVisible() and self.quick is None:
-            self.tentou=True
-            self.alternar.setChecked(True)
-        elif self.quick is None:
-            self.alternar.setText(self.ROTULO_3D)
-
     def dica_botao(self,n):
         return self.alvos[n].toolTip() if n in self.alvos else ""
 
@@ -466,32 +455,30 @@ class Mouse3D(Painel):
     def definir(self,uid):
         novos=mapa(uid)
         if novos!=self.botoes or m719(uid)!=m719(self.uid):
-            trocou=m719(uid)!=m719(self.uid)
             self.uid,self.botoes=uid,novos
             self.gerar_2d()
-            self.numerar()
             self.selecionar(self.n if self.n in novos else 0)
-            if trocou:
-                self.malhas=[]
+            self.prop("numbers",list(novos))
             self.prop("whiteShell",m719(uid))
             if self.quick:
                 self.quick.rootObject().restart()
         self.uid=uid
-        if not self.arquivo:
-            pronto=modelo_pronto(uid)
-            self.mostrar_modelo(pronto and pronto[0])
-            self.nota.setText(("As luzes seguem a cor e o efeito escolhidos. " if zonas_de_luz(uid,pronto[0])!=set() else "")
-                              +f"3D: {pronto[1]}." if pronto else
-                              "M719 · prévia aproximada baseada na foto do modelo branco" if m719(uid) else
-                              f"Modelo genérico com {len(novos)} botões, como informa a HarknessHIDLib · posições ilustrativas" if numeros(uid) else
-                              "Modelo genérico · a HarknessHIDLib ainda não informa quantos botões este mouse tem")
+        pronto=tem_3d(uid)
+        self.mostrar_modelo(pronto and pronto[0])
+        self.nota.setText(("As luzes seguem a cor e o efeito escolhidos. " if zonas_de_luz(uid,pronto[0])!=set() else "")
+                          +f"3D: {pronto[1]}." if pronto else
+                          "O 3D falhou nesta placa de vídeo. Reinicie o Harkness para tentar o modo compatível." if None in _falhas else
+                          "" if m719(uid) else
+                          f"Vista ilustrativa com {len(novos)} botões, como informa a HarknessHIDLib." if numeros(uid) else
+                          "Vista ilustrativa. A HarknessHIDLib ainda não informa quantos botões este mouse tem.")
+        self.conferir()
         self.definir_funcoes(self.nomes)
         self.esquema.update()
 
     def biblioteca_mudou(self,_=""):
         """A ficha do aparelho chega depois da conexão: o modelo dela entra sem reabrir a página."""
-        pronto=modelo_pronto(self.uid)
-        if not self.arquivo and ((pronto and pronto[0])!=self.modelo_atual or mapa(self.uid)!=self.botoes):
+        pronto=tem_3d(self.uid)
+        if (pronto and pronto[0])!=self.modelo_atual or mapa(self.uid)!=self.botoes:
             self.definir(self.uid)
 
     def definir_funcoes(self,funcoes):
@@ -500,12 +487,6 @@ class Mouse3D(Painel):
         casas=range(1,max(self.botoes)+1)
         self.prop("names",[self.botoes.get(n,"") for n in casas])
         self.prop("actions",[self.nomes.get(n,"") for n in casas])
-
-    def numerar(self):
-        """Uma caixa por botão do mouse: só elas movem o 3D."""
-        from .malha_mouse import extras
-        self.prop("extras",extras(max(0,max(self.botoes)-8)))
-        self.prop("numbers",list(self.botoes))
 
     def prop(self,k,v):
         if self.quick and self.quick.rootObject():
@@ -553,87 +534,23 @@ class Mouse3D(Painel):
         if cor.isValid():
             self.iluminar(cor.name(),self.previa[1],self.previa[2])
 
-    def abrir_modelo(self):
-        if not self.beta:
-            return
-        arquivo,_=QFileDialog.getOpenFileName(self,"Modelo 3D local","","Modelos (*.glb *.gltf)")
-        if arquivo:
-            self.carregar_modelo(arquivo)
-            self.alternar.setChecked(True)
-            self.nota.setText("Modelo local · luzes e botões ligados pelo manifesto" if manifesto(arquivo) else
-                              "Modelo local · âncoras e zonas RGB não verificadas")
-
-    def carregar_modelo(self,arquivo):
-        if not self.beta:
-            return
-        # Apenas caminhos locais. Um modelo externo não tem âncoras físicas certificadas.
-        p=Path(arquivo)
-        if not p.is_file() or p.suffix.lower() not in (".glb",".gltf"):
-            raise ValueError("Modelo GLB/glTF local inválido.")
-        self.arquivo=p.resolve()
-        self.mostrar_modelo(self.arquivo)
-
     def mostrar_modelo(self,arquivo):
         self.modelo_atual=arquivo
         self.mostrar_luzes()
         self.prop("manifest",manifesto(arquivo) if arquivo else [])
         self.prop("modelFile",QUrl.fromLocalFile(str(arquivo)) if arquivo else QUrl())
-        self.prop("genericModel",not arquivo)
-        if not arquivo:
-            self.malha_reserva()
 
-    def malha_reserva(self):
-        """Forma desenhada por cálculo: leva quase 1 s e só serve a quem não tem modelo pronto ou não conseguiu abri-lo."""
-        if self.quick and not self.malhas:
-            from .malha_mouse import criar
-            novas=criar(m719(self.uid))
-            self.prop("parts",novas)
-            self.malhas=novas
-
-    def trocar(self,ligado):
-        if ligado and not self.beta:
-            self.alternar.setChecked(False)
-            return
-        self.alternar.setText("Voltar ao 2D" if ligado else self.ROTULO_3D)
-        if ligado and not self.quick:
-            try:
-                from PySide6.QtQuickWidgets import QQuickWidget
-                motor_grafico.tentar("3d")
-                QTimer.singleShot(2500,lambda:motor_grafico.confirmar("3d"))
-                q=QQuickWidget(self)
-                q.setClearColor(QColor(Qt.transparent))
-                q.setResizeMode(QQuickWidget.SizeRootObjectToView)
-                q.setFixedHeight(400)
-                Cantos(q,self)
-                q.setSource(QUrl.fromLocalFile(str(Path(__file__).with_name("MouseView.qml"))))
-                if not q.rootObject():
-                    q.deleteLater()
-                    raise RuntimeError("Qt Quick 3D indisponível")
-                q.sceneGraphError.connect(self.falha_grafica)
-                q.rootObject().chosen.connect(self.clicar)
-                q.rootObject().hoveredChanged.connect(self.dica_3d)
-                self.malhas=[]
-                self.quick=q
-                q.rootObject().missing.connect(self.malha_reserva)
-                self.prop("whiteShell",m719(self.uid))
-                self.lay.insertWidget(self.lay.indexOf(self.area),q)
-                self.numerar()
-                self.selecionar(self.n)
-                self.iluminar(*self.previa)
-                self.mostrar_modelo(self.arquivo or (modelo_pronto(self.uid) or (None,))[0])
-                self.definir_funcoes(self.nomes)
-            except (ImportError,RuntimeError) as exc:
-                self.nota.setText("3D indisponível · "+str(exc))
-                self.alternar.setChecked(False)
-                return
-        if ligado:
-            self.vida.start()
-        else:
-            self.vida.stop()
+    def conferir(self):
+        """Mostra o 3D de quem tem modelo próprio e a vista 2D dos demais."""
+        tres=bool(self.modelo_atual)
+        self.area.setVisible(not tres)
+        self.espera.setVisible(tres and not self.quick)
         if self.quick:
-            self.quick.setVisible(ligado)
-            self.prop("running",ligado and self.isVisible())
-        self.area.setVisible(not ligado)
+            self.quick.setVisible(tres)
+            self.prop("running",tres and self.isVisible())
+        elif tres and self.isVisible():
+            QTimer.singleShot(320,self,self.abrir_3d)  # Depois da entrada da página, que dura 260 ms.
+        self.vida.start() if tres else self.vida.stop()
         self.lay.invalidate()
         self.setMinimumHeight(self.lay.minimumSize().height())
         if self.parentWidget() and self.parentWidget().layout():
@@ -643,15 +560,53 @@ class Mouse3D(Painel):
             self.parentWidget().updateGeometry()
         self.updateGeometry()
 
+    def abrir_3d(self):
+        if self.quick or not self.modelo_atual or not self.isVisible():
+            return
+        try:
+            from PySide6.QtQuickWidgets import QQuickWidget
+        except ImportError:
+            self.falha(None)
+            return
+        motor_grafico.tentar("3d")
+        QTimer.singleShot(2500,lambda:motor_grafico.confirmar("3d"))
+        q=QQuickWidget(self)
+        q.setClearColor(QColor(Qt.transparent))
+        q.setResizeMode(QQuickWidget.SizeRootObjectToView)
+        q.setFixedHeight(400)
+        Cantos(q,self)
+        q.setSource(QUrl.fromLocalFile(str(Path(__file__).with_name("MouseView.qml"))))
+        if not q.rootObject():
+            q.deleteLater()
+            self.falha(None)
+            return
+        q.sceneGraphError.connect(self.falha_grafica)
+        q.rootObject().chosen.connect(self.clicar)
+        q.rootObject().hoveredChanged.connect(self.dica_3d)
+        q.rootObject().missing.connect(lambda:QTimer.singleShot(0,self,lambda:self.falha(self.modelo_atual)))
+        self.quick=q
+        self.prop("whiteShell",m719(self.uid))
+        self.prop("numbers",list(self.botoes))
+        self.lay.insertWidget(self.lay.indexOf(self.area),q)
+        self.selecionar(self.n)
+        self.iluminar(*self.previa)
+        self.mostrar_modelo(self.modelo_atual)
+        self.definir_funcoes(self.nomes)
+        self.conferir()
+
+    def falha(self,arquivo):
+        """O 3D não abriu: este arquivo, ou qualquer um quando None, volta para o 2D em todas as páginas."""
+        _falhas.add(arquivo)
+        from .imagens import fotos
+        fotos().mudou.emit("")
+
     def falha_grafica(self,*_):
         motor_grafico.recusar()
-        self.alternar.setChecked(False)
-        self.nota.setText("O 3D falhou nesta placa. Reinicie o Harkness para usar o modo compatível."
-                          if motor_grafico.em_uso else "3D indisponível nesta placa de vídeo.")
+        self.falha(None)
 
     def suspender(self):
         if self.quick:
-            ativo=self.isVisible() and self.alternar.isChecked() and not self.window().isMinimized()
+            ativo=self.isVisible() and bool(self.modelo_atual) and not self.window().isMinimized()
             self.prop("running",ativo)
             if not ativo and self.quick.isVisible():
                 self.quick.hide()

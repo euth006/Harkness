@@ -175,11 +175,10 @@ class PaginaDispositivo(QWidget):
         self.produto = self.cena.produto
         if self.mouse:
             from .versoes import Versoes
-            self.versoes = Versoes(self, self.janela, self.info, self.cena)
-            v.addWidget(self.versoes, 0, Qt.AlignHCenter)
+            self.versoes = Versoes(self, self.info, self.cena)
         v.addWidget(self.cena, 1)
         if self.mouse:
-            v.addWidget(self.versoes.lugar_3d)
+            v.addWidget(self.versoes)
         c = self.cena.leitura
         self.leituras = {}
         if self.mouse:

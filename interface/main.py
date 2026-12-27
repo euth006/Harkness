@@ -116,6 +116,10 @@ if __name__ == "__main__":
             if not janela.isVisible() or not janela.edicao.startswith(("Beta ","Estável ")):
                 app.exit(1)
                 return
+            from ui.mouse3d import MODELOS, modelos_que_nao_abrem
+            if not list(MODELOS.glob("*.glb")) or modelos_que_nao_abrem():
+                app.exit(4)
+                return
             janela.sair()
         QTimer.singleShot(1500, testar)
     sys.exit(app.exec())

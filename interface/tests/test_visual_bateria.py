@@ -100,37 +100,15 @@ class Visual(unittest.TestCase):
             m.parar()
             j.close()
 
-    def test_beta_3d(self):
-        from tempfile import TemporaryDirectory
-        from PySide6.QtCore import QSettings
-        from PySide6.QtWidgets import QWidget
-        from ui.comportamento import Comportamento
-        with TemporaryDirectory() as pasta:
-            j=QWidget()
-            j.modo_simulado=False
-            j._cfg=QSettings(str(Path(pasta)/"prefs.ini"),QSettings.IniFormat)
-            cfg=Comportamento(j)
-            m=Mouse3D("25a7:fa7e",iluminacao=True)
-            m.setParent(j)
-            j.show()
-            try:
-                self.assertFalse(j.desenvolvimento)
-                self.assertFalse(m.opcoes_beta.isVisible())
-                m.alternar.setChecked(True)
-                self.assertIsNone(m.quick)
-                cfg.salvar("desenvolvimento",True)
-                self.assertTrue(m.opcoes_beta.isVisible())
-                j._cfg.sync()
-                j.desenvolvimento=False
-                cfg=Comportamento(j)
-                self.assertTrue(j.desenvolvimento)
-                cfg.salvar("desenvolvimento",False)
-                m.mostrar_previa()
-                self.assertIsNone(m.quick)
-                self.assertTrue(m.esquema.isVisible())
-                self.assertFalse(m.opcoes_beta.isVisible())
-            finally:
-                j.close()
+    def test_todos_os_modelos_do_app_abrem(self):
+        from ui.mouse3d import modelos_que_nao_abrem
+        self.assertEqual(modelos_que_nao_abrem(),[])
+
+    def test_sem_importar_nem_escolher_2d(self):
+        from PySide6.QtWidgets import QPushButton
+        m=Mouse3D("25a7:fa7e",iluminacao=True)
+        self.assertFalse([b.text() for b in m.findChildren(QPushButton) if any(t in b.text() for t in ("GLB","2D","3D"))])
+        m.close()
 
     def test_mapa(self):
         m=Mouse3D("25a7:fa7e")
@@ -197,7 +175,11 @@ class Visual(unittest.TestCase):
 
     def test_modelo_da_biblioteca_entra_sem_reabrir(self):
         from types import SimpleNamespace as Ficha
+        from unittest.mock import patch
         from ui.imagens import fotos
+        com_tela=patch.dict(os.environ,QT_QPA_PLATFORM="windows")
+        com_tela.start()
+        self.addCleanup(com_tela.stop)
         m=Mouse3D("046d:c08b")
         antes=fotos().perfis
         try:
@@ -250,11 +232,13 @@ class Visual(unittest.TestCase):
                     QTest.wheelEvent(rolo.windowHandle(),QPointF(w.mapTo(rolo,w.rect().center())),QPoint(0,-120))
                     esperar(.03)
             try:
-                girar(m.esquema,5)
+                avisos=[]
+                m.prop=lambda k,v,antes=m.prop: (avisos.append(m.indicacao.text()) if k=="wheelTurn" else None,antes(k,v))
+                girar(next(w for w in (m.quick,m.espera,m.esquema) if w and w.isVisible()),5)
                 esperar(.2)
+                self.assertEqual(avisos,["Roda  ·  Para baixo"]*5)
                 self.assertEqual(rolo.verticalScrollBar().value(),0)
                 self.assertEqual(m.giro,5*18)
-                self.assertIn("Para baixo",m.indicacao.text())
                 girar(m.titulo,2)
                 esperar(.2)
                 self.assertGreater(rolo.verticalScrollBar().value(),0)
@@ -267,16 +251,15 @@ class Visual(unittest.TestCase):
         from PySide6.QtCore import QPoint
         from PySide6.QtTest import QTest
         from PySide6.QtWidgets import QWidget,QVBoxLayout
-        for uid in ("25a7:fa7e","046d:c08b"):
+        for uid in ("25a7:fa7e",):
             j=QWidget()
-            j.desenvolvimento=True
             QVBoxLayout(j).addWidget(m:=Mouse3D(uid))
             j.resize(1000,640)
             j.show()
             try:
                 for _ in range(60):
                     QTest.qWait(100)
-                    if m.quick and (m.modelo_atual is None or m.quick.rootObject().property("bound")):
+                    if m.quick and m.quick.rootObject().property("bound"):
                         break
                 r=m.quick.rootObject()
                 vista=lambda: [r.property(k) for k in ("angle","pitch","distance","panX","panY")]
@@ -290,7 +273,7 @@ class Visual(unittest.TestCase):
                 r.setProperty("wheelTurn",180.)
                 self.assertEqual(vista(),inicio)
                 QTest.qWait(160)
-                caixa=QPoint(c.x()-250-60,c.y()+(35 if uid=="25a7:fa7e" else 0))  # Etiqueta do botão 4, com 8 e com 5 botões.
+                caixa=QPoint(c.x()-250-60,c.y()+35)  # Etiqueta do botão 4.
                 m.soltar()
                 QTest.mouseMove(m.quick,caixa)
                 QTest.mouseClick(m.quick,Qt.LeftButton,Qt.NoModifier,caixa)
@@ -306,33 +289,30 @@ class Visual(unittest.TestCase):
                 j.close()
 
     @unittest.skipIf(os.environ.get("QT_QPA_PLATFORM")=="offscreen","o carregador 3D precisa de uma tela")
-    def test_malha_calculada_so_quando_falta_modelo(self):
+    def test_arquivo_que_nao_abre_volta_ao_2d(self):
         from tempfile import TemporaryDirectory
+        from unittest.mock import patch
         from PySide6.QtTest import QTest
         from PySide6.QtWidgets import QWidget,QVBoxLayout
-        j=QWidget()
-        j.desenvolvimento=True
-        QVBoxLayout(j).addWidget(m:=Mouse3D("25a7:fa7e"))
-        j.resize(1000,640)
-        j.show()
-        try:
-            for _ in range(80):
-                QTest.qWait(100)
-                if m.quick and m.quick.rootObject().property("bound"):
-                    break
-            self.assertTrue(m.quick.rootObject().property("settled"))
-            self.assertEqual(m.malhas,[])  # Calcular a malha custa quase 1 s e aqui ninguém a veria.
-            with TemporaryDirectory() as tmp:
-                ruim=Path(tmp)/"ruim.glb"
-                ruim.write_bytes(b"isto nao e um modelo")
-                m.carregar_modelo(str(ruim))
-                for _ in range(40):
-                    QTest.qWait(50)
-                    if m.malhas:
-                        break
-            self.assertTrue(m.malhas)  # O arquivo não abriu: a forma de reserva aparece.
-        finally:
-            j.close()
+        from ui import mouse3d
+        with TemporaryDirectory() as tmp, patch.object(mouse3d,"_falhas",set()):
+            ruim=Path(tmp)/"ruim.glb"
+            ruim.write_bytes(b"isto nao e um modelo")
+            j=QWidget()
+            with patch.object(mouse3d,"modelo_pronto",lambda _:(ruim,"Teste")):
+                QVBoxLayout(j).addWidget(m:=Mouse3D("046d:c08b"))
+                j.setGeometry(-3000,100,1000,640)
+                j.show()
+                try:
+                    self.assertTrue(m.area.isHidden())
+                    for _ in range(60):
+                        QTest.qWait(50)
+                        if ruim in mouse3d._falhas:
+                            break
+                    self.assertFalse(m.area.isHidden())
+                    self.assertTrue(m.quick.isHidden() and m.espera.isHidden())
+                finally:
+                    j.close()
 
     def test_caixas_seguem_os_botoes_da_biblioteca(self):
         from types import SimpleNamespace as Ficha
@@ -389,7 +369,6 @@ class Visual(unittest.TestCase):
         from PySide6.QtTest import QTest
         from PySide6.QtWidgets import QWidget,QVBoxLayout
         w=QWidget()
-        w.desenvolvimento=True
         QVBoxLayout(w).addWidget(m:=Mouse3D("25a7:fa7e"))
         w.resize(1240,520)
         w.show()
@@ -434,36 +413,17 @@ class Visual(unittest.TestCase):
             w.close()
             w.deleteLater()
 
-    def test_iluminacao_mostra_o_3d_com_beta_ja_ligado(self):
-        from types import SimpleNamespace as N
-        from PySide6.QtTest import QTest
-        from PySide6.QtWidgets import QWidget,QVBoxLayout
-        from ui.ajustes_mouse import Luz
-        for ligado in (True,False):
-            j=QWidget()
-            j.desenvolvimento=ligado
-            j.info=N(id="25a7:fa7e",tipo="mouse",nome="M719",marca="Redragon",modelo=None)
-            j.previas={}
-            l=Luz(j)
-            QVBoxLayout(j).addWidget(l)
-            j.show()
-            QTest.qWait(50)
-            try:
-                self.assertEqual(l.modelo3d.isVisible(),ligado)
-            finally:
-                j.close()
-
     def test_escolher_no_2d_nao_parece_aperto(self):
         from PySide6.QtTest import QTest
-        m=Mouse3D("25a7:fa7e")
+        m=Mouse3D("046d:c08b")
         m.resize(700,600)
         m.show()
         QTest.qWait(50)
         try:
             QTest.mouseClick(m.alvos[4],Qt.LeftButton)
             self.assertEqual((m.n,m.fisico,m.indicacao.text()),(4,0,""))
-            QTest.mouseClick(m.esquema,Qt.LeftButton,Qt.NoModifier,m.esquema.pontos[6].center().toPoint())
-            self.assertEqual((m.n,m.fisico),(6,0))
+            QTest.mouseClick(m.esquema,Qt.LeftButton,Qt.NoModifier,m.esquema.pontos[5].center().toPoint())
+            self.assertEqual((m.n,m.fisico),(5,0))
             QTest.mouseClick(m.titulo,Qt.LeftButton)
             self.assertEqual(m.fisico,1)
         finally:
@@ -475,7 +435,6 @@ class Visual(unittest.TestCase):
         from PySide6.QtWidgets import QWidget,QVBoxLayout
         from PySide6.QtQml import QQmlExpression,qmlContext
         j=QWidget()
-        j.desenvolvimento=True
         QVBoxLayout(j).addWidget(m:=Mouse3D("25a7:fa7e",iluminacao=True))
         j.show()
         def ler(codigo):
@@ -515,7 +474,6 @@ class Visual(unittest.TestCase):
         from PySide6.QtTest import QTest
         from PySide6.QtWidgets import QWidget,QVBoxLayout
         j=QWidget()
-        j.desenvolvimento=True
         QVBoxLayout(j).addWidget(m:=Mouse3D("25a7:fa7e"))
         j.resize(1000,640)
         j.show()
@@ -565,6 +523,5 @@ class Visual(unittest.TestCase):
         self.assertEqual((root.property("angle"),root.property("pitch")),(0,0))
         root.setProperty("physical",5)
         self.assertEqual(root.property("angle"),0)
-        root.clickButton(4)
-        self.assertGreater(root.property("angle"),0)
+        self.assertFalse(root.property("bound"))  # Sem modelo, não aparece forma nenhuma no lugar.
         q.close()

@@ -72,9 +72,6 @@ EN=dict(zip("Dispositivos|Mapeamentos|Teste de hardware|Jogos|Configurações|Se
 
 
 EN["Ao fechar a janela"]="When closing the window"
-EN["Recursos de desenvolvimento (Beta)"]="Development features (Beta)"
-EN["2D realista"]="Realistic 2D"
-EN["2D ilustrado"]="Illustrated 2D"
 
 
 class Comportamento(Painel):
@@ -103,8 +100,7 @@ class Comportamento(Painel):
         for k,n,padrao in [("categorizar","Agrupar periféricos por categoria na barra lateral",True),
                              ("animacoes","Animações",True),
                              ("sons","Sons de carga, bateria e erros",False),("avancados","Editores avançados",False),
-                             ("experimentais","Controles experimentais",True),
-                             ("desenvolvimento","Recursos de desenvolvimento (Beta)",False)]:
+                             ("experimentais","Controles experimentais",True)]:
             v=j._cfg.value("interface/"+k,padrao,type=bool)
             setattr(j,k,v)
             h=QHBoxLayout()
@@ -117,7 +113,6 @@ class Comportamento(Painel):
             c.mudou.connect(lambda x,key=k:self.salvar(key,x))
             h.addWidget(c)
             self.lay.addLayout(h)
-        self.add(rotulo("Libera a visualização 3D do mouse e a importação de modelos GLB/glTF. Desative para usar apenas a vista 2D.", "meta", True))
         self.add(rotulo("Sons locais · selecione o evento e escolha um arquivo WAV. Sem arquivo, será usado o som do Windows.",wrap=True))
         h=QHBoxLayout()
         self.evento=QComboBox()
@@ -138,13 +133,6 @@ class Comportamento(Painel):
             self.j._refazer_lateral()
         if k == "animacoes":
             self.j.fundo.luzes.conferir()
-        if k == "desenvolvimento":
-            from .mouse3d import Mouse3D
-            for painel in self.j.findChildren(Mouse3D):
-                painel.configurar_beta(v)
-            from .versoes import Versoes
-            for versoes in self.j.findChildren(Versoes):
-                versoes.conferir()
         if not self.j.modo_simulado:
             self.j._cfg.setValue("interface/"+k,v)
 

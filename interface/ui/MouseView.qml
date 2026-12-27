@@ -7,14 +7,11 @@ Item {
     id: root
     clip: true
     property bool running: true
-    property bool genericModel: true
     property url modelFile: ""
-    property var parts: []
     property bool whiteShell: false
     property int selected: 0
     property int hovered: 0
     property var numbers: [1,2,3,4,5]  // Um por botão que o mouse tem, conforme a HarknessHIDLib.
-    property var extras: []            // Lugar do botão 9 em diante no modelo genérico.
     // Metade das caixas de cada lado, centralizadas; com muitos botões elas ficam mais baixas.
     readonly property var sides: {
         // Peças com acabamento próprio seguem a numeração comum: 5 (Avançar) fica à frente do 4, e as linhas não se cruzam.
@@ -167,12 +164,6 @@ Item {
             let side=Math.abs(p.x)>half*.78
             angle=side ? (p.x<0 ? 58 : -58) : p.x<-half*.2 ? 26 : 14
             pitch=side ? -14 : p.y>20 ? -30 : -22
-        } else if(n>8) {
-            let p=extras[n-9]
-            angle=48+p[1]*.3; pitch=-6-p[2]*1.2
-        } else {
-            angle=[0, -13, 13, 0, 46, 49, 43, 0, 0][n]
-            pitch=[0, -8, -8, -18, -8, 8, -16, -9, 9][n]
         }
     }
     // Única entrada que move o mouse, em qualquer modelo. A mesma caixa outra vez volta à posição inicial.
@@ -198,7 +189,7 @@ Item {
         for(let m of whites) m.destroy()
         whites=[]; painted=[]
         keys=[]; zones=[]; anchors3d=[]; shells=[]; seams=[]; cores=[]; bound=false
-        if(genericModel || loader.status!==RuntimeLoader.Success || !manifest.length) { settled=loader.status===RuntimeLoader.Success; return }
+        if(loader.status!==RuntimeLoader.Success || !manifest.length) { settled=loader.status===RuntimeLoader.Success; return }
         // Logo depois de abrir ou trocar o arquivo, as peças ainda não têm tamanho: espera para não errar o lugar dos botões.
         for(let p of manifest) {
             let node=p.botao ? findPart(loader,p.node) : null
@@ -269,7 +260,6 @@ Item {
     onWheelOnChanged: paint()
     onManifestChanged: Qt.callLater(bind)
     onModelFileChanged: { settled=false; tries=0; Qt.callLater(bind) }
-    onGenericModelChanged: Qt.callLater(bind)
     Component {
         id: keyMaker
         QtObject {
@@ -323,7 +313,6 @@ Item {
     readonly property color wheelLed: !wheelOwn ? led : wheelEffect==="Off" ? "#242b31" : Qt.rgba(wheelTone.r*wheelLevel,wheelTone.g*wheelLevel,wheelTone.b*wheelLevel,1)
     readonly property color tone: effect==="Neon" || effect==="Rainbow" || effect==="Cycle" || effect==="Wave" ? Qt.hsva(phase,0.85,1,1) : cool(previewColor)
     property color led: dark ? "#242b31" : Qt.rgba(tone.r*level,tone.g*level,tone.b*level,1)
-    Texture { id: foto; source: root.whiteShell ? "fotos/m719.webp" : "" }
     View3D {
         id: view
         anchors.fill: parent
@@ -337,60 +326,11 @@ Item {
             id: turn
             position: Qt.vector3d(root.xSmooth,root.ySmooth,0)
             eulerRotation: Qt.vector3d(root.pitchSmooth,root.yawSmooth,0)
-            Node {
-                visible: root.genericModel || loader.status===RuntimeLoader.Error
-                Repeater3D {
-                    model: root.parts
-                    delegate: Model {
-                        required property int index
-                        required property var modelData
-                        geometry: modelData
-                        property int number: index>=1 && index<=8 ? index : 0
-                        property bool active: number>0 && (root.selected===number || root.hovered===number)
-                        property bool lit: (index===3 && root.wheelOn) || ((index===13 || index===14) && root.logoOn) || index===12
-                        visible: (!(root.whiteShell && (index===13 || index===14))) && (index<4 || index>8 || root.has(index))
-                        readonly property color lamp: index===3 ? root.wheelLed : root.led
-                        readonly property bool dark: (index===3 && root.wheelOwn ? root.wheelEffect : root.effect)==="Off"
-                        property bool casco: root.whiteShell && [1,2,9,10].indexOf(index)>=0
-                        pickable: false
-                        z: number>0 && root.physical===number ? -1.6 : 0
-                        Behavior on z { NumberAnimation { duration: 65 } }
-                        materials: PrincipledMaterial {
-                            cullMode: Material.NoCulling
-                            baseColorMap: casco || (root.whiteShell && index===3 && dark && !active && root.physical!==3) ? foto : null
-                            lighting: root.whiteShell && index!==15 ? PrincipledMaterial.NoLighting : PrincipledMaterial.FragmentLighting
-                            roughness: index===3 ? .75 : .42
-                            baseColor: number>0 && root.physical===number ? "#ffb448" : active ? "#76e2bf" : casco ? "white" : root.whiteShell && index===0 ? "#dadce0" : root.whiteShell && index===12 && root.effect==="Off" ? "#59ceed" : root.whiteShell && index===3 && dark ? "white" : lit ? lamp :
-                                (index===0 || index===11 || index===15) ? "#202429" :
-                                (index>=4 && index<=8) ? (root.whiteShell ? "#d0d3da" : "#757f88") :
-                                root.whiteShell ? "#e2e6e9" : "#475361"
-                            emissiveFactor: lit ? Qt.vector3d(lamp.r*.45,lamp.g*.45,lamp.b*.45) : Qt.vector3d(0,0,0)
-                        }
-                    }
-                }
-            }
-            Repeater3D {
-                model: root.genericModel || loader.status===RuntimeLoader.Error ? root.extras : []
-                delegate: Model {
-                    required property int index
-                    required property var modelData
-                    readonly property int number: index+9
-                    readonly property bool down: root.physical===number
-                    source: "#Sphere"
-                    visible: root.has(number)
-                    position: Qt.vector3d(modelData[0],modelData[1],modelData[2])
-                    scale: Qt.vector3d(.034,.076,.048)
-                    materials: PrincipledMaterial {
-                        roughness: .42
-                        baseColor: down ? "#ffb448" : root.selected===number || root.hovered===number ? "#76e2bf" : root.whiteShell ? "#d0d3da" : "#757f88"
-                    }
-                }
-            }
             RuntimeLoader {
                 id: loader
                 source: root.modelFile
                 onStatusChanged: { Qt.callLater(root.bind); if(status===RuntimeLoader.Error) root.missing() }
-                visible: !root.genericModel && status===RuntimeLoader.Success && root.settled
+                visible: status===RuntimeLoader.Success && root.settled
                 property real sizeMax: Math.max(bounds.maximum.x-bounds.minimum.x,bounds.maximum.y-bounds.minimum.y,bounds.maximum.z-bounds.minimum.z)
                 property real fit: sizeMax>0 ? 118/sizeMax : 1
                 scale: Qt.vector3d(fit,fit,fit)
@@ -403,13 +343,13 @@ Item {
     property var points: [[-18,33,11],[18,33,11],[0,36,21],[-32,5,1],[-33,-10,1],[-31,22,1],[0,13,21],[0,0,24]]
     property bool labels: true
     function project(idx) {
-        let a=points[idx] || extras[idx-8] || [0,0,0], k=root.bound && loader.fit>1 ? anchors3d[idx] : null, q=k ? turn.mapPositionFromNode(k.node,k.mid) : null
+        let a=points[idx] || [0,0,0], k=root.bound && loader.fit>1 ? anchors3d[idx] : null, q=k ? turn.mapPositionFromNode(k.node,k.mid) : null
         let p=turn.sceneTransform.times(q || Qt.vector3d(a[0],a[1],a[2]))
         let f=height/(2*Math.tan(35*Math.PI/360)*(zoomSmooth-p.z))
         return Qt.point(width/2+p.x*f,height/2-p.y*f)
     }
     Repeater {
-        model: (root.genericModel || root.bound) && root.labels ? root.numbers : []
+        model: root.bound && root.labels ? root.numbers : []
         delegate: Item {
             required property int index
             required property var modelData
@@ -423,7 +363,7 @@ Item {
             property real targetY: root.height/2-(root.rows>4 ? 8 : 0)+(column.indexOf(number)-(column.length-1)/2)*root.pitchY
             property bool active: root.selected===number || root.hovered===number || root.physical===number
             property bool hit: root.physical===number
-            visible: !root.bound || !!root.anchors3d[slot]
+            visible: !!root.anchors3d[slot]
             x: targetX; y: targetY
             Rectangle {
                 width: Math.hypot(pt.x-targetX,pt.y-targetY); height: 1
