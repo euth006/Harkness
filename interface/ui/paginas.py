@@ -56,8 +56,8 @@ def texto_firmware(info, estado):
 
 class Rolagem(QScrollArea):
     """Página rolável: 28 px no topo, 32 px nos lados e largura de leitura limitada."""
-    def __init__(self, conteudo, largura=LARGURA):
-        super().__init__()
+    def __init__(self, conteudo, largura=LARGURA, dona=None):
+        super().__init__(dona)
         transparente(conteudo)
         conteudo.setMaximumWidth(largura)
         self.setWidgetResizable(True)
@@ -65,8 +65,8 @@ class Rolagem(QScrollArea):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         self.caixa = transparente(QWidget())
         h = QHBoxLayout(self.caixa)
+        self.setWidget(self.caixa)  # Antes do conteúdo: cada mudança de dona refaz o estilo de tudo o que vai junto.
         h.addWidget(conteudo, 1)
-        self.setWidget(self.caixa)
         self._margens()
 
     def _margens(self):
@@ -78,8 +78,8 @@ class Rolagem(QScrollArea):
         super().resizeEvent(e)
 
 
-def pagina_rolavel(conteudo):
-    area = Rolagem(conteudo, 816 if isinstance(conteudo, PaginaConfig) else LARGURA)
+def pagina_rolavel(conteudo, dona=None):
+    area = Rolagem(conteudo, 816 if isinstance(conteudo, PaginaConfig) else LARGURA, dona)
     area.caixa.layout().setAlignment(conteudo, Qt.AlignTop)
     return area
 
@@ -88,7 +88,7 @@ class PaginaDispositivo(QWidget):
     mudou = Signal(str)
 
     def __init__(self, info, estado, janela):
-        super().__init__()
+        super().__init__(janela.pilha)  # Nasce no lugar: encaixada só no fim, o Qt refaria o estilo da tela inteira.
         self.setObjectName("transparente")
         self.info, self.janela, self.estado = info, janela, estado
         self.nome = f"{info.marca} {info.nome}".strip()
@@ -105,7 +105,7 @@ class PaginaDispositivo(QWidget):
         self.desbloquear.toggled.connect(self._permitir)
         h.addWidget(self.desbloquear)
         fora.addWidget(self.permissao)
-        self.pilha = transparente(QStackedWidget())
+        self.pilha = transparente(QStackedWidget(self))
         fora.addWidget(self.pilha, 1)
         self.paginas = {}
         self._aba_geral()
@@ -120,6 +120,19 @@ class PaginaDispositivo(QWidget):
             janela.som.selecionar(janela.saida_headset(info))
         self._aba_avancado()
         self.atualizar(estado)
+
+    def voltar(self, info):
+        """A tela ficou guardada enquanto outro aparelho estava aberto: retoma o que é da janela inteira."""
+        self.info = info
+        self.desbloquear.blockSignals(True)
+        self.desbloquear.setChecked(getattr(self.janela.backend, "permitir_escrita", False))
+        self.desbloquear.blockSignals(False)
+        if self.mouse:
+            self.versoes.conferir()
+        else:
+            self.janela.som.selecionar(self.janela.saida_headset(info))
+        for area in self.paginas.values():
+            area.verticalScrollBar().setValue(0)
 
     def abrir(self, aba):
         if aba not in dict(abas_do(self.info)):
@@ -156,7 +169,7 @@ class PaginaDispositivo(QWidget):
         v.setSpacing(20)
         cab, frase = topo(titulo, sub, *acoes)
         v.addLayout(cab)
-        self.paginas[aba] = Rolagem(pg)
+        self.paginas[aba] = Rolagem(pg, dona=self.pilha)
         self.pilha.addWidget(self.paginas[aba])
         return v, frase
 

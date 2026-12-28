@@ -1,4 +1,5 @@
 """Captura em janela separada. ADB lista apenas aparelhos já autorizados."""
+from functools import cached_property
 from pathlib import Path
 import ipaddress
 import re
@@ -72,7 +73,6 @@ class Espelhamento(QWidget):
         self.tentativas=0
         self.ios_temp=None
         self.geracao=0
-        self.ux=shutil.which("uxplay.exe")
         self.tentar_uxplay=False
         self.motor=None
         self.perfil_externo=None
@@ -305,6 +305,11 @@ class Espelhamento(QWidget):
         self.origem.currentIndexChanged.connect(self.configurar)
         self.motor_airplay.currentIndexChanged.connect(self.configurar)
         self.configurar()
+
+    @cached_property
+    def ux(self):
+        """Só o AirPlay usa; procurar no PATH inteiro leva quase 0,1 s."""
+        return shutil.which("uxplay.exe")
 
     def alterar_bordas(self,sem_bordas):
         cfg=getattr(self.j,"_cfg",None)

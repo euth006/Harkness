@@ -1,8 +1,10 @@
-"""Imagem do mouse no resumo: o 3D de quem tem modelo próprio, ou o desenho 2D dos demais. Uma só, sem seletor."""
+"""Imagem do mouse no resumo: o 3D de quem tem modelo próprio, ou o desenho 2D dos demais. Uma só, sem seletor.
+
+Se o 3D falhar, vale o que a pessoa escolheu em ui/sem_3d.py."""
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from .imagens import fotos
-from .mouse3d import Mouse3D, luz_da_roda, tem_3d
+from .mouse3d import Mouse3D, falhou, luz_da_roda, tem_3d
 
 
 class Versoes(QWidget):
@@ -20,6 +22,8 @@ class Versoes(QWidget):
         f, nome = fotos(), self.cena.produto.nome
         if f.pessoal(self.info.id, nome).is_file():
             return None
+        if falhou(self.info.id) and f.parada(self.info.id, nome, True):
+            return "parada"
         return next((v for v in ("realista", "ilustrado") if f.versao(self.info.id, nome, v)), None)
 
     def conferir(self, _=""):

@@ -3,11 +3,13 @@ from pathlib import Path
 import json
 import os
 import re
+from functools import lru_cache
 from PySide6.QtCore import Qt, Signal, QUrl, QTimer, QRectF, QEvent
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QLinearGradient, QFont, QPixmap
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QGridLayout, QApplication, QComboBox, QSlider, QCheckBox, QColorDialog
 from . import motor_grafico, tema
 from .vidro import cobrir, pintar
+from shiboken6 import isValid
 from .widgets import Painel, rotulo
 
 # A ordem física do M719 é a documentada pelo driver. Para outros modelos o mapa é ilustrativo.
@@ -87,6 +89,46 @@ def modelo_pronto(uid):
 
 
 _falhas = set()  # Arquivos que não abriram; None quando foi a placa de vídeo que falhou.
+no_lugar = ""  # "parada" ou "2d", quando a pessoa escolhe o que aparece no lugar do 3D que falhou.
+
+
+@lru_cache(maxsize=4)
+def _indice(pasta,_mudanca):
+    """{"Marca Modelo": (GLB, crédito, imagem parada ou None)} dos modelos desta pasta."""
+    achados = {}
+    for lista in sorted(pasta.glob("*.parts.json")):
+        base = lista.name.removesuffix(".parts.json")
+        glb,foto = lista.with_name(base+".glb"),lista.with_name(base+".webp")
+        try:
+            d = json.loads(lista.read_text("utf8"))
+            if glb.is_file():
+                achados.setdefault(f'{d["marca"]} {d["modelo"]}',
+                                   (glb,str(d.get("credito") or "modelo guardado neste PC"),foto if foto.is_file() else None))
+        except (OSError,ValueError,KeyError,TypeError):
+            continue
+    return achados
+
+
+def locais():
+    """O índice da pasta de modelos, relido só quando ela muda."""
+    try:
+        return _indice(MODELOS,MODELOS.stat().st_mtime_ns)
+    except OSError:
+        return {}
+
+
+def imagem_parada(uid):
+    """Arquivo com a imagem do próprio modelo 3D deste aparelho, ou None."""
+    from .imagens import fotos
+    ficha = fotos().perfis.get(uid)
+    nome = "Redragon M719RGB-PRO" if m719(uid) and (not ficha or "M719" in ficha.modelo.upper()) else ficha and ficha.modelo
+    return locais().get(nome,(None,)*3)[2]
+
+
+def falhou(uid):
+    """O aparelho tem modelo 3D, mas ele não abriu neste PC."""
+    pronto = modelo_pronto(uid) if _falhas else None
+    return bool(pronto) and (None in _falhas or pronto[0] in _falhas)
 
 
 def tem_3d(uid):
@@ -117,15 +159,8 @@ def modelos_que_nao_abrem():
 
 def modelo_local(modelo):
     """Modelo guardado neste PC cujo manifesto tem a mesma marca e o mesmo modelo da ficha, letra por letra."""
-    for lista in sorted(MODELOS.glob("*.parts.json")):
-        glb=lista.with_name(lista.name.removesuffix(".parts.json")+".glb")
-        try:
-            d=json.loads(lista.read_text("utf8"))
-            if f'{d["marca"]} {d["modelo"]}'==modelo and glb.is_file():
-                return glb,str(d.get("credito") or "modelo guardado neste PC")
-        except (OSError,ValueError,KeyError,TypeError):
-            continue
-    return None
+    achado=locais().get(modelo)
+    return achado and achado[:2]
 
 
 # A biblioteca e o 3D dão nomes diferentes às mesmas zonas.
@@ -150,11 +185,17 @@ def limpar(p):
 
 def manifesto(arquivo):
     """Peças do <id>.parts.json ao lado do GLB. Sem ele, o modelo aparece, mas não responde."""
+    lista = Path(arquivo).with_suffix(".parts.json")
     try:
-        pecas = json.loads(Path(arquivo).with_suffix(".parts.json").read_text("utf8"))["pecas"]
-        return [limpar(p) for p in pecas if isinstance(p.get("node"),str)]
+        marca = lista.stat()
+        return [dict(p) for p in _pecas(lista,marca.st_mtime_ns,marca.st_size)]
     except (OSError,ValueError,KeyError,TypeError,AttributeError):
         return []
+
+
+@lru_cache(maxsize=16)
+def _pecas(lista,*_marca):
+    return [limpar(p) for p in json.loads(lista.read_text("utf8"))["pecas"] if isinstance(p.get("node"),str)]
 
 
 def zonas_de_luz(uid,arquivo=None):
@@ -282,8 +323,28 @@ class Cantos(QWidget):
             pintar(p,self.painel)
 
 
+# O que uma tela pode ter mudado na vista e outra não: volta ao normal antes de trocar de painel.
+PADROES = {"selected":0,"physical":0,"wheelTurn":0,"wheelOwn":False,"speed":1,"direction":1,"logoOn":True,"wheelOn":True}
+
+
+def vista_da(janela):
+    """O único 3D da janela, que passa de painel em painel. Montar um por tela custava tempo e memória."""
+    vista = getattr(janela,"_vista3d",None)
+    return vista if vista is not None and isValid(vista) else None
+
+
+def guardar_vista(tela):
+    """Tira o 3D de uma tela que vai ser descartada, para ele não ser apagado junto."""
+    vista = vista_da(tela.window())
+    if vista and tela.isAncestorOf(vista):
+        vista.dono.perder()
+        vista.hide()
+        vista.setParent(tela.window())
+
+
 class Mouse3D(Painel):
     escolhido = Signal(int)
+    apontou = Signal(int)  # Botão sob o ponteiro ou apertado no mouse; 0 quando acaba.
     def __init__(self,uid=None,iluminacao=False):
         super().__init__()
         cabecalho=QHBoxLayout()
@@ -297,7 +358,9 @@ class Mouse3D(Painel):
         self.fisico=0
         self.pulso=QTimer(self,singleShot=True,interval=270)
         self.pulso.timeout.connect(self.soltar)
-        self.quick=None
+        self.quick=None  # A vista 3D, enquanto ela está neste painel.
+        self.ajustes={}
+        self.foco=0
         self.modelo_atual=None
         self.previa=(tema.ACCENT,"Off",100)
         self.roda=None  # (cor, efeito) quando a roda tem luz própria.
@@ -414,6 +477,7 @@ class Mouse3D(Painel):
             self.fisico=next((n for n,s in self.botoes.items() if s==nome),0)
             self.indicacao.setText(f"Pressionado   {self.fisico:02}   ·   {nome}" if self.fisico else f"Pressionado   {nome}")
             self.prop("physical",self.fisico)
+            self.apontou.emit(self.fisico)
             self.esquema.update()
             self.pulso.start()
         return False
@@ -426,6 +490,7 @@ class Mouse3D(Painel):
     def soltar(self):
         self.fisico=0
         self.prop("physical",0)
+        self.apontou.emit(0)
         self.indicacao.clear()
         self.esquema.update()
 
@@ -434,7 +499,9 @@ class Mouse3D(Painel):
 
     def dica_3d(self):
         if self.quick:
-            self.quick.setToolTip(self.dica_botao(self.quick.rootObject().property("hovered")))
+            n=self.quick.rootObject().property("hovered")
+            self.quick.setToolTip(self.dica_botao(n))
+            self.apontou.emit(n)
 
     def gerar_2d(self):
         for b in self.alvos.values():
@@ -460,6 +527,7 @@ class Mouse3D(Painel):
             self.selecionar(self.n if self.n in novos else 0)
             self.prop("numbers",list(novos))
             self.prop("whiteShell",m719(uid))
+            self.foco=0
             if self.quick:
                 self.quick.rootObject().restart()
         self.uid=uid
@@ -489,6 +557,7 @@ class Mouse3D(Painel):
         self.prop("actions",[self.nomes.get(n,"") for n in casas])
 
     def prop(self,k,v):
+        self.ajustes[k]=v
         if self.quick and self.quick.rootObject():
             self.quick.rootObject().setProperty(k,v)
 
@@ -537,8 +606,11 @@ class Mouse3D(Painel):
     def mostrar_modelo(self,arquivo):
         self.modelo_atual=arquivo
         self.mostrar_luzes()
-        self.prop("manifest",manifesto(arquivo) if arquivo else [])
-        self.prop("modelFile",QUrl.fromLocalFile(str(arquivo)) if arquivo else QUrl())
+        if self.quick and self.quick.modelo!=arquivo:
+            self.quick.modelo=arquivo
+            raiz=self.quick.rootObject()
+            raiz.setProperty("manifest",manifesto(arquivo) if arquivo else [])
+            raiz.setProperty("modelFile",QUrl.fromLocalFile(str(arquivo)) if arquivo else QUrl())
 
     def conferir(self):
         """Mostra o 3D de quem tem modelo próprio e a vista 2D dos demais."""
@@ -549,8 +621,12 @@ class Mouse3D(Painel):
             self.quick.setVisible(tres)
             self.prop("running",tres and self.isVisible())
         elif tres and self.isVisible():
+            vista=vista_da(self.window())
+            if vista and vista.modelo==self.modelo_atual:
+                self.abrir_3d()
+                return
             QTimer.singleShot(320,self,self.abrir_3d)  # Depois da entrada da página, que dura 260 ms.
-        self.vida.start() if tres else self.vida.stop()
+        self.vida.start() if tres and self.quick else self.vida.stop()
         self.lay.invalidate()
         self.setMinimumHeight(self.lay.minimumSize().height())
         if self.parentWidget() and self.parentWidget().layout():
@@ -563,6 +639,11 @@ class Mouse3D(Painel):
     def abrir_3d(self):
         if self.quick or not self.modelo_atual or not self.isVisible():
             return
+        vista=vista_da(self.window()) or self.criar_vista()
+        if vista:
+            self.receber(vista)
+
+    def criar_vista(self):
         try:
             from PySide6.QtQuickWidgets import QQuickWidget
         except ImportError:
@@ -574,19 +655,39 @@ class Mouse3D(Painel):
         q.setClearColor(QColor(Qt.transparent))
         q.setResizeMode(QQuickWidget.SizeRootObjectToView)
         q.setFixedHeight(400)
-        Cantos(q,self)
+        q.cantos=Cantos(q,self)
+        q.dono=q.modelo=None
         q.setSource(QUrl.fromLocalFile(str(Path(__file__).with_name("MouseView.qml"))))
         if not q.rootObject():
             q.deleteLater()
             self.falha(None)
             return
-        q.sceneGraphError.connect(self.falha_grafica)
-        q.rootObject().chosen.connect(self.clicar)
-        q.rootObject().hoveredChanged.connect(self.dica_3d)
-        q.rootObject().missing.connect(lambda:QTimer.singleShot(0,self,lambda:self.falha(self.modelo_atual)))
+        def faltou():
+            arquivo=q.modelo
+            QTimer.singleShot(0,q,lambda:q.dono and q.dono.falha(arquivo))
+        q.sceneGraphError.connect(lambda *_:q.dono and q.dono.falha_grafica())
+        q.rootObject().chosen.connect(lambda n:q.dono and q.dono.clicar(n))
+        q.rootObject().hoveredChanged.connect(lambda:q.dono and q.dono.dica_3d())
+        q.rootObject().missing.connect(faltou)
+        self.window()._vista3d=q
+        return q
+
+    def receber(self,q):
+        """Traz a vista para este painel com a cor, os botões e a posição que ele mostrava."""
+        if q.dono:
+            q.dono.perder()
+        q.dono=q.cantos.painel=self
         self.quick=q
-        self.prop("whiteShell",m719(self.uid))
-        self.prop("numbers",list(self.botoes))
+        raiz=q.rootObject()
+        self.ajustes.update(whiteShell=m719(self.uid),numbers=list(self.botoes))
+        for k,v in {**PADROES,**self.ajustes}.items():
+            raiz.setProperty(k,v)
+        raiz.setProperty("still",True)
+        raiz.restart()
+        if self.foco and q.modelo==self.modelo_atual:
+            raiz.setProperty("focused",self.foco)
+            raiz.focusButton(self.foco)
+        raiz.setProperty("still",False)
         self.lay.insertWidget(self.lay.indexOf(self.area),q)
         self.selecionar(self.n)
         self.iluminar(*self.previa)
@@ -594,11 +695,22 @@ class Mouse3D(Painel):
         self.definir_funcoes(self.nomes)
         self.conferir()
 
+    def perder(self):
+        """Outra tela levou a vista: guarda a posição para quando ela voltar."""
+        raiz=self.quick.rootObject()
+        raiz.setProperty("hovered",0)
+        self.foco=raiz.property("focused")
+        self.quick.dono=self.quick=None
+        self.vida.stop()
+        self.espera.setVisible(bool(self.modelo_atual))
+
     def falha(self,arquivo):
-        """O 3D não abriu: este arquivo, ou qualquer um quando None, volta para o 2D em todas as páginas."""
+        """O 3D não abriu: este arquivo, ou qualquer um quando None, sai de todas as páginas, e a pessoa escolhe o que fica no lugar."""
         _falhas.add(arquivo)
+        from . import sem_3d
         from .imagens import fotos
         fotos().mudou.emit("")
+        sem_3d.avisar(self.window(),self.uid)
 
     def falha_grafica(self,*_):
         motor_grafico.recusar()

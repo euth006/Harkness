@@ -18,6 +18,7 @@ from .carregamento import Carregamento
 from .lateral import Item, Lateral, NAV_EXPLODER
 from .teclado import Teclado
 from .mapeamentos import Mapeamentos
+from .mouse3d import guardar_vista
 from .som import Som
 from .paginas import PaginaConfig, PaginaDispositivo, abas_do, pagina_rolavel
 from .inicio import PaginaHome, botao, topo
@@ -83,10 +84,6 @@ class Janela(QMainWindow):
         self.infos, self.estados, self.historico = [], {}, {}
         self._avisados, self._tarefas, self._coletando, self._assinatura = set(), set(), False, None
         self.slots_xinput = []
-        from .dicas import instalar
-        instalar()
-        from .rolagem import instalar as instalar_roda
-        instalar_roda()
         self._cfg = QSettings("OpenPeriferic", "OpenPeriferic")
         self.popups_carga = []
         self.extras = {}
@@ -181,6 +178,7 @@ class Janela(QMainWindow):
         self.pilha.addWidget(self.home)
         self.pilha.addWidget(self.config)
         self.pagina_disp = None
+        self.paginas_disp = {}  # Telas de aparelhos já montadas, da mais antiga à mais recente.
         self.pilha.currentChanged.connect(self._selecao)
 
         self._bandeja()
@@ -264,6 +262,10 @@ class Janela(QMainWindow):
             self.exploder.area.winId()
             if not self.modo_simulado:
                 self.preparacao.start()
+        # Estes dois veem cada evento do aplicativo: antes daqui, só atrasariam a montagem.
+        from . import dicas, rolagem
+        dicas.instalar()
+        rolagem.instalar()
         self._iniciar_leitura()
         self.coletar()
 
@@ -539,7 +541,7 @@ class Janela(QMainWindow):
             from .espelhamento import Espelhamento as Tela
             tela = Tela(self)
             tela.setProperty("central", True)
-            area = pagina_rolavel(tela)
+            area = pagina_rolavel(tela, self.pilha)
             self.extras[nome] = tela,area
             self.pilha.addWidget(area)
         self.pilha.setCurrentWidget(self.extras[nome][1])
@@ -671,20 +673,34 @@ class Janela(QMainWindow):
         info = next((i for i in self.infos if i.id == id), None)
         if not info or id not in self.estados:
             return
-        if self.pagina_disp and self.pagina_disp.info.id == id and self.pagina_disp.info.tipo == info.tipo:
-            self.pagina_disp.atualizar(self.estados[id])
-            self.pagina_disp.abrir(aba)
-            self.pilha.setCurrentWidget(self.pagina_disp)
-            return
-        if self.pagina_disp:
+        pg = self.paginas_disp.pop(id, None)
+        if pg and pg.info.tipo != info.tipo:
+            self._descartar_pagina(pg)
+            pg = None
+        if self.pagina_disp and pg is not self.pagina_disp:
             self.mover_audio(self.pa_audio)
-            self.pilha.removeWidget(self.pagina_disp)
-            self.pagina_disp.deleteLater()
-        self.pagina_disp = PaginaDispositivo(info, self.estados[id], self)
-        self.pilha.addWidget(self.pagina_disp)
-        self.pagina_disp.mudou.connect(self._selecao)
-        self.pagina_disp.abrir(aba)
-        self.pilha.setCurrentWidget(self.pagina_disp)
+        if pg is None:
+            pg = PaginaDispositivo(info, self.estados[id], self)
+            self.pilha.addWidget(pg)
+            pg.mudou.connect(self._selecao)
+        else:
+            if pg is not self.pagina_disp:
+                pg.voltar(info)
+            pg.atualizar(self.estados[id])
+        self.pagina_disp = self.paginas_disp[id] = pg
+        pg.abrir(aba)
+        self.pilha.setCurrentWidget(pg)
+        for i, velha in list(self.paginas_disp.items())[:-1]:
+            if i not in self.estados or len(self.paginas_disp) > 4:
+                self._descartar_pagina(self.paginas_disp.pop(i))
+
+    def _descartar_pagina(self, pg):
+        if pg is self.pagina_disp:
+            self.mover_audio(self.pa_audio)
+            self.pagina_disp = None
+        guardar_vista(pg)
+        self.pilha.removeWidget(pg)
+        pg.deleteLater()
 
     # ---------- dados ----------
     def executar(self, fn, ok=None, ao_falhar=None):

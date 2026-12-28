@@ -665,20 +665,45 @@ class Botoes(QWidget):
         v.setContentsMargins(0,0,0,0)
         # Só o M719 tem a posição de cada botão confirmada pelo driver.
         self.mapa = MapaBotoes(pg.info,self.M719) if pg.info.id=="25a7:fa7e" else None
+        self.guia = None
         if self.mapa:
-            v.addWidget(Colunas(self.mapa,self.lista))
-            self.mapa.apontou.connect(self.realcar)
-            self.mapa.escolheu.connect(lambda n:self.itens[n].campo.setFocus() if n in self.itens else None)
+            from .imagens import fotos
+            from .mouse3d import Mouse3D
+            self.guia = Mouse3D(pg.info.id)
+            lado = QWidget(objectName="transparente")
+            caixa = QVBoxLayout(lado)
+            caixa.setContentsMargins(0,0,0,0)
+            for w in (self.guia,self.mapa):
+                caixa.addWidget(w)
+                w.apontou.connect(self.realcar)
+            v.addWidget(Colunas(lado,self.lista))
+            self.guia.titulo.setText("Botões do mouse")
+            self.guia.escolhido.connect(self.focar)
+            self.mapa.escolheu.connect(self.focar)
+            self.conferir()
+            fotos().mudou.connect(self.conferir)
         else:
             v.addWidget(self.lista)
         self.reverter = BotaoIcone("Restaurar","girar","btn","volta",self.restaurar)
         self.reverter.setToolTip("Recupera as funções dos botões lidas quando este painel foi aberto.")
+
+    def conferir(self,_=""):
+        """Com o 3D, o mapa de botões é o próprio modelo; a foto numerada só fica se ele não abrir."""
+        from .mouse3d import tem_3d
+        tres = bool(tem_3d(self.guia.uid))
+        self.mapa.setVisible(not tres)
+        self.guia.setVisible(tres)
+
+    def focar(self,n):
+        if n in self.itens:
+            self.itens[n].campo.setFocus()
 
     def realcar(self,n):
         for k,linha in self.itens.items():
             linha.acender(k==n)
         if self.mapa:
             self.mapa.realcar(n)
+            self.guia.prop("selected",n)
 
     def restaurar(self):
         e=self.pg.estado

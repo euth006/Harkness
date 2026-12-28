@@ -61,7 +61,7 @@ class Informacoes(Painel):
             firmware = next((d.valor for d in dados if d.nome == "Firmware"), None)
             if firmware and atual:
                 atual.firmware = firmware
-            if janela.pagina_disp is not pg or not isValid(self):  # A página pode ter fechado durante a leitura.
+            if not isValid(self):  # A página pode ter fechado durante a leitura.
                 return
             self.botao.setEnabled(True)
             self.botao.setText("Ler informações")
@@ -78,9 +78,11 @@ class Informacoes(Painel):
         self.b_ficha.setEnabled(False)
 
         def fim(ficha=None):
-            if janela.pagina_disp is not pg or not isValid(self):
+            if not isValid(self):
                 return
             self.b_ficha.setEnabled(True)
+            if janela.pagina_disp is not pg:
+                return
             if not isinstance(ficha, dict):
                 janela.aviso("Não foi possível ler o aparelho. Reconecte-o e tente de novo.")
                 return

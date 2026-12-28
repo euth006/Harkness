@@ -65,7 +65,7 @@ class Produto(QWidget):
         super().__init__()
         self.mini, self.maximo = mini, maximo
         self.id,self.nome,self.tipo = id,nome.strip(),tipo
-        self.versao = None  # "realista" ou "ilustrado" quando a pessoa escolhe; None segue a ordem normal.
+        self.versao = None  # "realista", "ilustrado" ou "parada" (imagem do 3D); None segue a ordem normal.
         self._foto()
         fotos().mudou.connect(self._foto)
         self.teclado = tipo == "teclado"
@@ -90,9 +90,10 @@ class Produto(QWidget):
     def _foto(self,alterado=""):
         if not alterado or alterado==self.id:
             # A imagem que já vinha no app tem recorte próprio: segue pelo caminho de sempre.
-            normal = not self.versao or self.versao=="realista" and self.id.split("-")[0] in LOCAIS
-            foto = None if normal else fotos().versao(self.id,self.nome,self.versao)
-            self.realista = bool(foto) and self.versao=="realista"
+            normal = self.versao in (None,"parada") or self.versao=="realista" and self.id.split("-")[0] in LOCAIS
+            parada = fotos().parada(self.id,self.nome,bool(self.versao)) if self.tipo=="mouse" and self.versao in (None,"parada") else None
+            foto = parada or (None if normal else fotos().versao(self.id,self.nome,self.versao))
+            self.realista = bool(foto) and (bool(parada) or self.versao=="realista")
             self.foto,self.recorte = (foto,False) if foto else fotos().carregar(self.id,self.nome,self.tipo)
             self.update()
 

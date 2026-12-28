@@ -61,6 +61,30 @@ class Interface(unittest.TestCase):
             QCoreApplication.sendPostedEvents(None,QEvent.DeferredDelete)
             b.fechar()
 
+    def test_abertura_deixa_para_depois_o_que_nao_aparece(self):
+        """Os filtros em Python recebem cada evento da montagem: ligados antes dela, custavam 0,5 s."""
+        from PySide6.QtWidgets import QPushButton
+        from unittest.mock import patch
+        app = QApplication.instance() or QApplication([])
+        ordem, estilo = [], QApplication.setStyleSheet
+        with patch("ui.dicas.instalar", lambda: ordem.append("dicas")), patch("ui.rolagem.instalar", lambda: ordem.append("roda")), \
+                patch.object(QApplication, "setStyleSheet", lambda a, t: (ordem.append("estilo"), estilo(a, t))):
+            w = Janela(BackendSimulado(), True)
+        try:
+            w.pool.waitForDone()
+            app.processEvents()
+            self.assertEqual(ordem, ["estilo", "dicas", "roda"])
+            self.assertFalse(w.compartilhar.findChildren(QPushButton))
+            w.mostrar_config()
+            self.assertEqual([b.text() for b in w.compartilhar.findChildren(QPushButton)], ["Copiar chave", "Visualizar alterações"])
+            self.assertTrue(w.compartilhar.chave.toPlainText().startswith("OP1."))
+            w.mostrar_config()
+            self.assertEqual(len(w.compartilhar.findChildren(QPushButton)), 2)
+        finally:
+            w.bandeja.hide()
+            w.deleteLater()
+            QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+
     def test_reconectar(self):
         app = QApplication.instance() or QApplication([])
         b = BackendSimulado()

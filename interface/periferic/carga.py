@@ -1,5 +1,4 @@
 """Histórico por unidade. Tempos em segundos, taxas em segundos por ponto percentual."""
-from statistics import median
 from contrato import EstadoBateria as B
 
 
@@ -63,6 +62,7 @@ class Cargas:
                     d["taxas"] = (d["taxas"] + [taxa])[-16:]
         taxas = d["taxas"]
         if len(taxas) >= 2:
+            from statistics import median  # Pesa na abertura e só serve durante uma recarga.
             taxa = median(taxas)
             validas = [v for v in taxas if abs(v - taxa) <= taxa * .35]
             if len(validas) >= max(2, len(taxas) * .65):

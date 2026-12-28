@@ -80,7 +80,9 @@ class Seletor(unittest.TestCase):
         for alvo in (patch.object(fotos(), "personalizadas", Path(tmp.name)), patch.object(fotos(), "perfis", {})):
             alvo.start()
             self.addCleanup(alvo.stop)
-        self.w.mostrar_dispositivo("373b:11cb")  # Cada teste abre a página do mouse do zero.
+        self.w.mostrar_dispositivo("373b:11cb")
+        for id in list(self.w.paginas_disp)[:-1]:  # Cada teste abre a página do mouse do zero.
+            self.w._descartar_pagina(self.w.paginas_disp.pop(id))
 
     def abrir(self, id):
         self.w.mostrar_dispositivo(id)

@@ -81,22 +81,26 @@ class Entrada(QWidget):
         self.pilha = pilha
         self.foto = QPixmap()
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.setAttribute(Qt.WA_OpaquePaintEvent)  # Cobre tudo: o Qt não redesenha a página por baixo a cada quadro.
         self.presenca = Transicao(self, self._passo, ms=260)
         self.hide()
 
     def iniciar(self):
         self.hide()
         if self.pilha.isVisible() and permitido(self.pilha):
+            self.presenca.valor = 0.
+            self.setGeometry(self.pilha.rect())
+            self.show()
+            self.raise_()
             QTimer.singleShot(0, self, self._comecar)
 
     def _comecar(self):
         pagina = self.pilha.currentWidget()
-        if pagina is None or not self.pilha.isVisible():
+        if pagina is None or not self.isVisible():
+            self.hide()
             return
         self.foto = pagina.grab()
         self.setGeometry(self.pilha.rect())
-        self.presenca.valor = 0.
-        self.show()
         self.raise_()
         self.presenca.ir(1)
 
@@ -113,10 +117,10 @@ class Entrada(QWidget):
             self.hide()
 
     def paintEvent(self, _):
-        if self.foto.isNull():
-            return
         from .vidro import cobrir
         with QPainter(self) as p:
             cobrir(p, self)
+            if self.foto.isNull():
+                return
             p.setOpacity(self.presenca.valor)
             p.drawPixmap(QPointF(0, 8*(1-self.presenca.valor)), self.foto)

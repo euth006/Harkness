@@ -405,6 +405,7 @@ Item {
     }
     Text {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 12 }
+        width: Math.min(implicitWidth,parent.width-32); wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
         text: "Clique em uma caixa para ver o botão de perto. Clique de novo para voltar."; color: "#abadb9"
         font.family: "Segoe UI Variable Text"; font.pixelSize: 12
     }

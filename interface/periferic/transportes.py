@@ -68,10 +68,10 @@ def produto(d):
 
 
 def todos(dispositivos):
-    grupos = defaultdict(set)
+    grupos, produtos = defaultdict(set), {pid: produto(d) for pid, d in dispositivos.items()}
     for pid, d in dispositivos.items():
-        grupos[produto(d)] |= do_registro(pid, d)
-    return {pid: tuple(t for t in NOMES if t in grupos[produto(d)]) for pid, d in dispositivos.items()}
+        grupos[produtos[pid]] |= do_registro(pid, d)
+    return {pid: tuple(t for t in NOMES if t in grupos[p]) for pid, p in produtos.items()}
 
 
 def descrever(tipos):

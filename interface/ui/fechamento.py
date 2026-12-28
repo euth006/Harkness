@@ -43,19 +43,23 @@ class Escolha(Opcao):
 
 
 class Pergunta(JanelaHalo):
+    MODOS = MODOS
+    TITULO, TEXTO = "Fechar o Harkness", "Escolha o que fazer com o programa."
+    CANCELAR = "Cancelar"
+
     def __init__(self, janela, modos):
-        super().__init__(janela, "Fechar o Harkness", 460, (ARO, 26, ARO, 22))
+        super().__init__(janela, self.TITULO, 460, (ARO, 26, ARO, 22))
         self.setAttribute(Qt.WA_DeleteOnClose)
         self.v.setSpacing(4)
         cab = QVBoxLayout()
         cab.setContentsMargins(22, 0, 22, 10)
         cab.setSpacing(4)
-        cab.addWidget(rotulo("Fechar o Harkness", "tituloPainel"))
-        cab.addWidget(rotulo("Escolha o que fazer com o programa.", "meta", True))
+        cab.addWidget(rotulo(self.TITULO, "tituloPainel"))
+        cab.addWidget(rotulo(self.TEXTO, "meta", True))
         self.v.addLayout(cab)
         self.opcoes = {}
         for modo in modos:
-            nome, simbolo, descricao = MODOS[modo]
+            nome, simbolo, descricao = self.MODOS[modo]
             self.opcoes[modo] = Escolha(nome, simbolo, descricao, lambda _=0, m=modo: self.escolher(m))
             self.v.addWidget(self.opcoes[modo])
         fim = QHBoxLayout()
@@ -63,7 +67,7 @@ class Pergunta(JanelaHalo):
         self.lembrar = QCheckBox("Não perguntar de novo")
         self.lembrar.setToolTip("Para mudar depois, abra Configurações e vá até Comportamento.")
         fim.addWidget(self.lembrar, 1)
-        cancelar = QPushButton("Cancelar", objectName="btn")
+        cancelar = QPushButton(self.CANCELAR, objectName="btn")
         cancelar.setAutoDefault(False)
         cancelar.clicked.connect(self.reject)
         fim.addWidget(cancelar)

@@ -5,6 +5,7 @@ Sem --simulado, usa exclusivamente os dispositivos reais.
 import os
 import signal
 import sys
+from threading import Thread
 
 if __name__ == "__main__" and "--motor-voz" in sys.argv:
     from periferic.voz_processo import principal
@@ -28,6 +29,7 @@ from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import QApplication
 
 from contrato import BackendSimulado
+from periferic import instalacao
 from ui import motor_grafico, tema
 from ui.janela import Janela
 from ui.instancia import Instancia
@@ -57,6 +59,7 @@ if __name__ == "__main__":
     pasta = os.path.dirname(os.path.abspath(__file__))
     QFontDatabase.addApplicationFont(os.path.join(pasta, "fonts", "DMSans-Variable.ttf"))
     app.setFont(tema.fonte_base())
+    instalacao.renovar_cache()
     backend, simulado = criar_backend("--simulado" in sys.argv)
     motor_grafico.escolher(gravar=not simulado)
     app.aboutToQuit.connect(motor_grafico.confirmar)
@@ -80,6 +83,9 @@ if __name__ == "__main__":
 
     # Seis segundos com a janela viva bastam para confiar no motor escolhido.
     QTimer.singleShot(6000, lambda: motor_grafico.confirmar("abertura"))
+    # O iniciador espera esta confirmação; sem ela, volta para a versão anterior.
+    QTimer.singleShot(6000, instalacao.confirmar)
+    QTimer.singleShot(30000, lambda: Thread(target=instalacao.limpar, daemon=True).start())
     signal.signal(signal.SIGINT, solicitar_saida)
     verificador = QTimer(janela)
     verificador.timeout.connect(instancia.verificar)
@@ -122,4 +128,7 @@ if __name__ == "__main__":
                 return
             janela.sair()
         QTimer.singleShot(1500, testar)
-    sys.exit(app.exec())
+    codigo = app.exec()
+    if not codigo:
+        instalacao.confirmar()  # Fechado pela pessoa antes dos seis segundos.
+    sys.exit(codigo)

@@ -175,4 +175,5 @@ def instalar(pacote, progresso):
     dados = json.loads(meta.read_text("utf-8-sig"))
     if dados.get("canal","beta") != pacote.canal or dados.get("versao") != pacote.versao or repositorio(dados.get("repositorio")) != origem()[0]:
         raise ValueError("A versão instalada não corresponde à solicitada.")
-    return exe
+    iniciador = raiz / "Harkness.exe"
+    return iniciador if iniciador.is_file() else exe

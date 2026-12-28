@@ -78,6 +78,11 @@ def realista(arquivo):
     return QPixmap(str(PASTA/"realistas"/arquivo.removeprefix("harkness-").replace(".svg",".webp")))
 
 
+@lru_cache(maxsize=16)
+def _foto_do_3d(caminho):
+    return QPixmap(caminho)
+
+
 def candidatos(nome):
     nome = nome.strip()
     arquivos = []
@@ -150,6 +155,16 @@ class Fotos(QObject):
         if qual=="realista" and pid in LOCAIS:
             return QPixmap(str(PASTA/LOCAIS[pid]))  # O M719 fica com a imagem que sempre teve.
         return realista(cadastro["imagem"]["arquivo"]) if qual=="realista" else ilustracao(pid,base.obter()["versao"])
+
+    def parada(self,id,nome,pedida=False):
+        """Imagem do modelo 3D, para os ícones de quem tem 3D. Vazia se ele não tem ou se a pessoa preferiu o 2D."""
+        from . import mouse3d
+        arquivo = mouse3d.imagem_parada(id)
+        if not arquivo or self.pessoal(id,nome).is_file():
+            return QPixmap()
+        if mouse3d.falhou(id) and mouse3d.no_lugar!="parada" or mouse3d.m719(id) and not pedida:
+            return QPixmap()  # O ícone do M719 é a imagem que ele sempre teve.
+        return _foto_do_3d(str(arquivo))
 
     def carregar(self,id,nome,tipo=None):
         pessoal = self.pessoal(id,nome)

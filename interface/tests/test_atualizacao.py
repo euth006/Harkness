@@ -69,6 +69,10 @@ class Instalacao(unittest.TestCase):
             self.assertIn("/NORESTART",executar.call_args.args[0])
             self.assertIn("/VERYSILENT",executar.call_args.args[0])
             self.assertEqual(fases[0][1],100)
+            # Com o iniciador na raiz, é ele que abre a versão nova e volta se ela falhar.
+            (a.Path(raiz)/"Harkness.exe").touch()
+            with patch.object(a,"urlopen",return_value=BytesIO(self.arquivo)):
+                self.assertEqual(a.instalar(self.pacote,lambda *_:None),a.Path(raiz)/"Harkness.exe")
 
     def test_painel_manual(self):
         import os
@@ -98,6 +102,27 @@ class Instalacao(unittest.TestCase):
             iniciar.assert_called_once()
             self.assertIn("--aguardar-reinicio", iniciar.call_args.args[0])
             j.sair.assert_called_once()
+        j.deleteLater()
+
+    def test_versao_recusada_nao_e_oferecida_sozinha(self):
+        import os
+        os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
+        from PySide6.QtWidgets import QApplication, QWidget
+        from unittest.mock import Mock
+        from ui.atualizacao import Atualizacao
+        app = QApplication.instance() or QApplication([])
+        j = QWidget()
+        j.executar = Mock()
+        with patch("ui.atualizacao.edicao",return_value="Beta 1.0.1"):
+            painel = Atualizacao(j)
+        with patch("ui.atualizacao.recusada",return_value=self.pacote.versao):
+            painel.periodica.timeout.emit()
+            painel.resultado((self.pacote,"Disponível"))
+            self.assertIsNone(painel.pacote)
+            painel.consultar()  # Quem procura por conta própria ainda pode tentar de novo.
+            painel.resultado((self.pacote,"Disponível"))
+            self.assertIs(painel.pacote,self.pacote)
+        painel.parar()
         j.deleteLater()
 
     def test_beta_periodica(self):

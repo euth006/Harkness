@@ -1,4 +1,4 @@
-"""Vulkan só quando a placa dá conta; qualquer queda devolve o Direct3D 11 na abertura seguinte."""
+"""Vulkan só quando a placa dá conta. Uma queda devolve o Direct3D 11 na abertura seguinte; duas, até o driver mudar."""
 import os
 from pathlib import Path
 import sys
@@ -56,10 +56,32 @@ class Motor(unittest.TestCase):
         self.placa = "Placa 1.1"
         self.assertFalse(m.escolher())
 
-    def test_queda_volta_ao_direct3d_ate_o_driver_mudar(self):
+    def test_uma_queda_descansa_uma_abertura_e_tenta_de_novo(self):
         m.escolher()  # Caiu aqui: nada foi confirmado.
         self.assertFalse(m.escolher())
+        self.assertNotIn(m.TENTANDO, self.cfg)
+        self.assertTrue(m.escolher())
+
+    def test_o_3d_que_abre_zera_a_conta(self):
+        m.escolher()
+        m.escolher()
+        self.assertTrue(m.escolher())
+        m.confirmar("abertura")
+        self.assertIn(m.QUEDAS, self.cfg)  # Abrir a janela não prova que o 3D funciona.
+        m.tentar("3d")
+        m.confirmar("3d")
+        self.assertNotIn(m.QUEDAS, self.cfg)
+
+    def test_recusa_da_versao_antiga_vale_uma_queda(self):
+        self.cfg["grafico/recusado"] = "Placa 1.0"
+        self.assertTrue(m.escolher())
+        self.assertNotIn("grafico/recusado", self.cfg)
         self.assertFalse(m.escolher())
+        self.assertFalse(m.escolher())
+
+    def test_duas_quedas_ficam_no_direct3d_ate_o_driver_mudar(self):
+        for esperado in (True, False, True, False, False, False):
+            self.assertEqual(m.escolher(), esperado)
         self.assertNotIn(m.TENTANDO, self.cfg)
         self.placa = "Placa 1.1"
         self.assertTrue(m.escolher())
@@ -71,9 +93,17 @@ class Motor(unittest.TestCase):
 
     def test_erro_avisado_pelo_qt(self):
         m.escolher()
-        m.recusar()
+        m.tentar("3d")
+        for _ in range(3):  # Uma falha por área 3D aberta conta uma vez só.
+            m.recusar()
+        m.confirmar("3d")
         m.confirmar()
         self.assertFalse(m.escolher())
+        self.assertTrue(m.escolher())
+        m.recusar()
+        m.confirmar()
+        for _ in range(3):
+            self.assertFalse(m.escolher())
 
     def test_sem_vulkan(self):
         self.serve = False

@@ -13,5 +13,6 @@ Confira os [requisitos da Fundação](https://signpath.org/terms) e preencha a [
 3. Em GitHub → Settings → Secrets and variables → Actions, salve o token de envio como segredo SIGNPATH_API_TOKEN. Nunca o coloque no código ou em mensagens.
 4. Em Variables, cadastre SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG, SIGNPATH_POLICY_SLUG e os identificadores SIGNPATH_APP_CONFIG e SIGNPATH_SETUP_CONFIG. Defina SIGNPATH_PUBLISHER com o nome simples exato do titular confirmado pela Fundação e, por último, SIGNPATH_ENABLED como true.
 5. Execute o fluxo em main apenas quando quiser publicar uma Beta. Revise o commit e aprove primeiro o aplicativo e depois o instalador, em até uma hora por pedido. Se alguma validação falhar, a publicação será interrompida. O teste em Windows também compara o hash do executável instalado ao do aplicativo assinado.
+6. O instalador também leva o iniciador, Harkness.exe. Antes de ativar, inclua a assinatura dele no fluxo: com SIGNPATH_ENABLED ativo, o teste de instalação para a publicação se ele estiver sem assinatura.
 
 Enquanto SIGNPATH_ENABLED e SIGNPATH_PUBLISHER estiverem ausentes, o fluxo existente continua publicando Betas sem assinatura. A ativação não modifica versões já distribuídas.

@@ -77,12 +77,11 @@ def grao():
     global _grao
     if _grao is None:
         sorteio = Random(7)
-        img = QImage(96, 96, QImage.Format_ARGB32)
-        for y in range(96):
-            for x in range(96):
-                tom = 255 if sorteio.random() > .5 else 0
-                img.setPixelColor(x, y, QColor(tom, tom, tom, sorteio.randrange(0, 6)))
-        _grao = QPixmap.fromImage(img)
+        pontos = bytearray()  # Direto na memória: ponto a ponto pelo Qt, custava 60 ms na abertura.
+        for _ in range(96*96):
+            tom = 255 if sorteio.random() > .5 else 0
+            pontos += bytes((tom, tom, tom, sorteio.randrange(0, 6)))
+        _grao = QPixmap.fromImage(QImage(bytes(pontos), 96, 96, 96*4, QImage.Format_ARGB32).copy())
     return _grao
 
 

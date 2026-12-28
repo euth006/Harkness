@@ -2,7 +2,8 @@
 
 No Direct3D 11 o Windows recompila os efeitos do 3D a cada execução e trava a tela por uns 3 s.
 A escolha vale para a janela inteira. Por isso cada tentativa fica anotada até dar certo: se o
-programa cair no meio, a próxima abertura volta ao Direct3D 11 até o driver de vídeo mudar.
+programa cair no meio, a próxima abertura usa o Direct3D 11. Como fechar à força também parece
+queda, o Vulkan ganha uma segunda chance; na segunda queda, só volta quando o driver mudar.
 """
 import ctypes as c
 import os
@@ -10,7 +11,9 @@ import sys
 
 from PySide6.QtCore import QSettings
 
-TENTANDO, RECUSADO, APROVADO = "grafico/tentando", "grafico/recusado", "grafico/aprovado"
+TENTANDO, RECUSADO, APROVADO = "grafico/tentando", "grafico/recusado2", "grafico/aprovado"
+QUEDAS, PAUSA = "grafico/quedas", "grafico/pausa"  # Já caiu uma vez; próxima abertura no Direct3D 11.
+ANTIGO = "grafico/recusado"  # Até a 2.0.1, uma queda bastava para recusar.
 _cfg = None      # Onde anotar; None na simulação, que não grava nada.
 _placas = ""
 _abertas = set()
@@ -94,13 +97,17 @@ def escolher(gravar=True):
         return False
     cfg = QSettings("OpenPeriferic", "OpenPeriferic")
     _cfg, _placas = cfg if gravar else None, placas()
-    caiu = cfg.value(TENTANDO, "")
-    if caiu and gravar:
-        cfg.setValue(RECUSADO, caiu)
-        cfg.remove(APROVADO)
+    caiu, pausa = cfg.value(TENTANDO, ""), cfg.value(PAUSA, "")
+    if gravar:
+        if cfg.value(ANTIGO, ""):
+            cfg.setValue(QUEDAS, cfg.value(ANTIGO))
+            cfg.remove(ANTIGO)
+        if caiu:
+            _contar_queda(cfg, caiu)
         cfg.remove(TENTANDO)
+        cfg.remove(PAUSA)
         cfg.sync()
-    if _placas in (caiu, cfg.value(RECUSADO, "")):
+    if _placas in (caiu, pausa, cfg.value(RECUSADO, "")):
         return False
     tentar("abertura")
     if cfg.value(APROVADO, "") != _placas:  # Conferir leva uns 0,2 s: só quando a placa ou o driver mudam.
@@ -113,6 +120,15 @@ def escolher(gravar=True):
     QQuickWindow.setGraphicsApi(QSGRendererInterface.GraphicsApi.Vulkan)
     em_uso = True
     return True
+
+
+def _contar_queda(cfg, placas):
+    if cfg.value(QUEDAS, "") == placas:
+        cfg.setValue(RECUSADO, placas)
+        cfg.remove(QUEDAS)
+    else:
+        cfg.setValue(QUEDAS, placas)
+    cfg.remove(APROVADO)
 
 
 def tentar(etapa):
@@ -128,6 +144,8 @@ def confirmar(etapa=None):
     """A etapa terminou bem. Sem etapa: o programa está saindo por conta própria."""
     if not _abertas:
         return
+    if etapa == "3d" and etapa in _abertas and _cfg is not None:
+        _cfg.remove(QUEDAS)
     _abertas.clear() if etapa is None else _abertas.discard(etapa)
     if not _abertas and _cfg is not None:
         _cfg.remove(TENTANDO)
@@ -135,8 +153,9 @@ def confirmar(etapa=None):
 
 
 def recusar():
-    """O Qt avisou que a placa falhou: Direct3D 11 a partir da próxima abertura."""
-    if em_uso and _cfg is not None:
-        _cfg.setValue(RECUSADO, _placas)
-        _cfg.remove(APROVADO)
+    """O Qt avisou que a placa falhou: conta como uma queda, e a próxima abertura é no Direct3D 11."""
+    _abertas.discard("3d")
+    if em_uso and _cfg is not None and _cfg.value(PAUSA, "") != _placas:
+        _contar_queda(_cfg, _placas)
+        _cfg.setValue(PAUSA, _placas)
         _cfg.sync()

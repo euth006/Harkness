@@ -24,6 +24,10 @@ class Compartilhar(Painel):
     def __init__(self,j):
         super().__init__("Chave de perfil")
         self.j=j
+        self.modelo=None
+
+    def montar(self):
+        """Só ao abrir as Configurações: os campos de texto pesam na abertura do aplicativo."""
         self.modelo=self.add(rotulo(""))
         self.chave=self.add(QPlainTextEdit())
         self.chave.setReadOnly(True)
@@ -38,6 +42,8 @@ class Compartilhar(Painel):
         self.importar.clicked.connect(self.revisar)
 
     def atualizar(self):
+        if self.modelo is None:
+            self.montar()
         self.e=next((e for e in self.j.estados.values() if e.online and e.dpi_opcoes and "dpi" in e.capacidades),None)
         self.modelo.setText("Configuração confirmada · "+self.e.id if self.e else "Conecte um mouse com leitura de perfil.")
         self.chave.setPlainText(codificar(self.e) if self.e else "")
@@ -96,6 +102,22 @@ class Comportamento(Painel):
         self.fechar.setCurrentIndex(max(0,self.fechar.findData(j._cfg.value("interface/ao_fechar","perguntar"))))
         j.ao_fechar=self.fechar.currentData()
         self.fechar.currentIndexChanged.connect(lambda _:self.salvar("ao_fechar",self.fechar.currentData()))
+        from . import mouse3d, sem_3d
+        self.add(rotulo("Se o 3D não abrir","valor"))
+        self.sem_3d=self.add(QComboBox())
+        self.sem_3d.setAccessibleName("Se o 3D não abrir")
+        self.sem_3d.setToolTip("Escolha o que aparece no lugar do modelo 3D quando este PC não consegue mostrá-lo.")
+        self.sem_3d.addItem("Perguntar","perguntar")
+        for modo,(nome,_,descricao) in sem_3d.MODOS.items():
+            self.sem_3d.addItem(nome,modo)
+            self.sem_3d.setItemData(self.sem_3d.count()-1,descricao,Qt.ToolTipRole)
+        self.sem_3d.setCurrentIndex(max(0,self.sem_3d.findData(j._cfg.value("interface/sem_3d","perguntar"))))
+        def mudar_sem_3d(_):
+            modo=self.sem_3d.currentData()
+            self.salvar("sem_3d",modo)
+            if mouse3d._falhas and modo in sem_3d.MODOS:
+                sem_3d.trocar(modo)
+        self.sem_3d.currentIndexChanged.connect(mudar_sem_3d)
         from .dicas import PREFERENCIAS
         for k,n,padrao in [("categorizar","Agrupar periféricos por categoria na barra lateral",True),
                              ("animacoes","Animações",True),

@@ -49,13 +49,13 @@ A instalação é por usuário. O assistente cria atalhos na área de trabalho e
 
 ## Atualizações para Windows
 
-As versões Estável e Beta verificam atualizações ao abrir e a cada 30 minutos. O aviso fica salvo por canal e versão. Consulte manualmente para recuperar uma oferta adiada. O programa Beta de distribuição é independente dos recursos em desenvolvimento nas configurações. A Preview e o modo simulado mantêm a verificação manual. Para a primeira instalação, baixe OpenPeriferic-Setup.exe em Releases. Para atualizar, clique em **Atualizações** acima de **Novidades** e confirme **Instalar atualização**. O painel mostra o download, a verificação SHA-256 e a instalação. Ao concluir, escolha **Reiniciar agora** ou **Mais tarde**. O atalho do menu Iniciar aponta para a nova versão. As versões anteriores permanecem em pastas separadas. A execução pelo código-fonte instala o aplicativo separadamente e não substitui o projeto.
+As versões Estável e Beta verificam atualizações ao abrir e a cada 30 minutos. O aviso fica salvo por canal e versão. Consulte manualmente para recuperar uma oferta adiada. O programa Beta de distribuição é independente dos recursos em desenvolvimento nas configurações. A Preview e o modo simulado mantêm a verificação manual. Para a primeira instalação, baixe OpenPeriferic-Setup.exe em Releases. Para atualizar, clique em **Atualizações** acima de **Novidades** e confirme **Instalar atualização**. O painel mostra o download, a verificação SHA-256 e a instalação. Ao concluir, escolha **Reiniciar agora** ou **Mais tarde**. Os atalhos abrem o **Harkness.exe**, um iniciador que fica sempre no mesmo lugar. Na primeira abertura depois de atualizar, ele espera a versão nova confirmar que abriu; só então as versões anteriores são apagadas. Se ela não abrir, o iniciador avisa e volta para a anterior. Configurações, perfis, macros e histórico ficam fora da pasta do programa e não mudam. O cache de imagens é refeito quando a versão muda. A execução pelo código-fonte instala o aplicativo separadamente e não substitui o projeto.
 
 ## Publicação pelo mantenedor
 
 Execute Publicar.cmd na raiz do projeto e autorize o Git para Windows caso solicitado. O script envia os arquivos do projeto para https://github.com/euth006/Harkness na branch main. Revise as alterações antes de executar. Para publicar novamente, execute o mesmo arquivo ou faça push na main. Para automatizar os envios, abra **PublicarAuto.cmd** na cópia local de desenvolvimento e mantenha a janela aberta. O monitor inclui mudanças pendentes, espera 60 segundos sem alterações e roda os testes antes do envio público. Ctrl+C encerra o monitor. Evite executar os dois scripts ao mesmo tempo. Arquivos novos em interface só entram automaticamente se forem Python ou MJS. Para novos recursos gráficos, use o fluxo manual. Se os testes falharem, a próxima alteração dispara outra tentativa.
 
-O fluxo em .github/workflows/publicar.yml testa o projeto, gera o instalador Windows x64 e valida a instalação e publica uma pré-versão v2.0.N-beta conforme o número da execução. A cópia de desenvolvimento usa versão 0.0.0 e consulta o repositório euth006/Harkness. Os instaladores recebem esses dados na compilação.
+O fluxo em .github/workflows/publicar.yml testa o projeto, gera o iniciador e o instalador Windows x64, valida a instalação, a limpeza e a volta para a versão anterior e publica uma pré-versão v2.0.N-beta conforme o número da execução. A cópia de desenvolvimento usa versão 0.0.0 e consulta o repositório euth006/Harkness. Os instaladores recebem esses dados na compilação.
 
 Consulte [recursos, testes e limitações](interface/RECURSOS.md) para as integrações mais recentes.
 
@@ -264,6 +264,14 @@ Harkness (anteriormente OpenPeriferic) é uma adaptação independente em Python
 e [mouse-protocol](https://github.com/OpenMouse-Project/mouse-protocol), sob GNU AGPL-3.0.
 Créditos originais de OpenMouse-Project preservados em LICENSE. O link de código ao final da licença identifica o projeto original.
 O código desta adaptação está neste diretório. A fonte DM Sans mantém sua licença SIL OFL em interface/fonts.
+
+## Novidades da 2.0.2
+
+- **Atualização mais segura:** os atalhos abrem um iniciador fixo. A versão nova só substitui a anterior depois de provar que abre; se ela falhar, o app avisa e volta para a anterior.
+- **Sem versões acumuladas:** depois da confirmação, as versões antigas são apagadas do PC. Configurações, perfis, macros e histórico não mudam.
+- **Trocas de tela mais rápidas:** as páginas dos aparelhos ficam guardadas e usam uma só área 3D. Voltar ao mouse caiu de 0,65 a 0,8 s para 0,03 a 0,11 s no PC de teste, com aparelhos simulados.
+- **3D em todo o app:** ícones e cartões dos mouses com modelo 3D usam uma imagem dele. Se o 3D não abrir, o app avisa e pergunta o que mostrar.
+- **Vulkan com segunda chance:** uma queda isolada não desliga mais o Vulkan até a próxima troca do driver de vídeo.
 
 ## Novidades da 2.0.1
 

@@ -10,6 +10,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget
 
 from periferic.atualizacao import edicao, instalar, verificar
+from periferic.instalacao import recusada
 from .halo import BarraHalo, JanelaHalo, Marca, Miolo
 from .icones import BotaoIcone, icone
 from .widgets import rotulo
@@ -311,7 +312,7 @@ class Atualizacao(QObject):
         self.historico.setPlainText("\n\n".join(self.notas) or "Nenhuma nota disponível para esta consulta.")
         aviso = self.canal + "/" + pacote.versao if pacote else ""
         self.giro.ocupar(False)
-        if automatica and (not pacote or aviso == self.avisada and time.time() < self.lembrar):
+        if automatica and (not pacote or pacote.versao == recusada() or aviso == self.avisada and time.time() < self.lembrar):
             return
         self.pacote = pacote
         if pacote:

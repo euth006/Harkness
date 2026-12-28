@@ -35,6 +35,26 @@ class Cobertura(unittest.TestCase):
         QTest.qWait(400)
         self.assertTrue(self.e.isHidden())
 
+    def test_a_pagina_nao_e_redesenhada_a_cada_quadro(self):
+        class Pagina(QWidget):
+            vezes = 0
+
+            def paintEvent(self, _):
+                self.vezes += 1
+        pagina = Pagina()
+        self.pilha.addWidget(pagina)
+        self.pilha.currentChanged.connect(lambda _: self.e.iniciar())
+        self.pilha.setCurrentWidget(pagina)
+        QTest.qWait(400)
+        self.assertTrue(self.e.isHidden())
+        self.assertEqual(pagina.vezes, 2)  # A foto da entrada e a página pronta.
+
+    def test_sem_pagina_a_cobertura_sai(self):
+        self.e.iniciar()
+        self.pilha.removeWidget(self.pilha.currentWidget())
+        QTest.qWait(40)
+        self.assertTrue(self.e.isHidden())
+
     def test_pagina_escondida_no_meio(self):
         self.e.iniciar()
         QTest.qWait(80)

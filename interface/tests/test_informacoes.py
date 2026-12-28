@@ -239,6 +239,8 @@ class Tela(unittest.TestCase):
     def setUp(self):
         self.info = next(i for i in self.w.infos if i.id == UID)
         self.w.mostrar_dispositivo("373b:11cb")
+        if UID in self.w.paginas_disp:
+            self.w._descartar_pagina(self.w.paginas_disp.pop(UID))
         self.w.mostrar_dispositivo(UID)  # Página nova a cada teste.
         self.pg = self.w.pagina_disp
         self.w.estados[UID].firmware = None
