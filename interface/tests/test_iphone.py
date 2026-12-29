@@ -9,6 +9,13 @@ from ui.espelhamento import Espelhamento, PARADA_MS, PARADA_USB_MS
 
 
 class TesteApple(unittest.TestCase):
+    def setUp(self):
+        # Aqui se testam os receptores antigos, usados quando o próprio não está instalado.
+        for alvo,valor in (("proprio",None),("driver_trocado",False)):
+            p=patch("periferic.iphone."+alvo,return_value=valor)
+            p.start()
+            self.addCleanup(p.stop)
+
     @patch("periferic.iphone.psutil.net_connections")
     @patch("periferic.iphone.subprocess.run")
     @patch("periferic.iphone.disponivel",return_value=True)

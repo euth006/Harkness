@@ -1,0 +1,30 @@
+//
+// Created by Administrator on 2019/1/31/031.
+//
+
+#ifndef AIRPLAYSERVER_STREAM_H
+#define AIRPLAYSERVER_STREAM_H
+
+#include <stdint.h>
+
+typedef struct {
+    int nGOPIndex;
+    int frame_type;
+    int nFramePOC;
+    unsigned char *data;
+    int data_len;
+    unsigned int nTimeStamp;
+    uint64_t pts;
+    int64_t lag_us;      /* Harkness: from the sender's stamp to arrival, -1 while unknown */
+    const void *local;   /* Harkness: struct sockaddr_storage of this end */
+} h264_decode_struct;
+
+typedef struct {
+    unsigned short *data;
+    int data_len;
+    unsigned int pts;
+    uint32_t sample_rate;
+    uint16_t channels;
+    uint16_t bits_per_sample;
+} pcm_data_struct;
+#endif //AIRPLAYSERVER_STREAM_H

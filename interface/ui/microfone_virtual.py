@@ -8,7 +8,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QProgressBar, QPushButton
 
 from contrato import ErroDispositivo
-from periferic import ia_voz, usbip
+from periferic import externos, ia_voz, usbip
 from periferic.microfones import VIRTUAL
 from .tocar import tocar
 from .widgets import Chave, Painel, rotulo
@@ -79,6 +79,8 @@ class MicrofoneVirtual(Painel):
         cab.addWidget(self.chave)
         self.lay.addLayout(cab)
         self.descricao = self.add(rotulo("", wrap=True))
+        self.externo = self.add(rotulo("", wrap=True))
+        self.externo.setOpenExternalLinks(True)
         self.driver = self.add(rotulo("Falta o driver USB virtual (usbip-win2 0.9.8.1, gratuito e assinado). Durante a instalação, "
                                       "os aparelhos USB 3.0 reiniciam por instantes, e depois o PC precisa ser reiniciado.", wrap=True))
         self.obter = QPushButton("Abrir a página do driver", objectName="btn")
@@ -171,6 +173,7 @@ class MicrofoneVirtual(Painel):
 
     def _conferir_driver(self):
         tem = usbip.programa() is not None
+        self.externo.setText(externos.aviso("microfone"))
         self.driver.setVisible(not tem)
         self.obter.setVisible(not tem)
         self.chave.setEnabled(tem and not self.j.modo_simulado)

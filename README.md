@@ -1,6 +1,6 @@
 # Harkness
 
-Aplicativo para Windows que identifica periféricos e permite consultar bateria, remapear botões e ajustar sensibilidade e iluminação em modelos compatíveis. Para desinstalar a Beta, procure Harkness (OpenPeriferic nas versões mais antigas) em Configurações → Aplicativos → Aplicativos instalados.
+Aplicativo para Windows que identifica periféricos e permite consultar bateria, remapear botões e ajustar sensibilidade e iluminação em modelos compatíveis. Para desinstalar, procure Harkness (OpenPeriferic nas versões mais antigas) em Configurações → Aplicativos → Aplicativos instalados.
 
 ## Compatibilidade multimarcas no Windows
 
@@ -34,28 +34,29 @@ O valor `null` em `bateria_percent` indica leitura indisponível. A presença do
 
 ## Code signing policy
 
-A Beta 1.0.7 foi distribuída sem assinatura. A integração com a SignPath Foundation está em preparação. Quando ativada, cada publicação exigirá aprovação humana no SignPath para o aplicativo e para o instalador. O fluxo verificará a assinatura Authenticode, o titular e o carimbo de tempo de ambos. [Configuração para mantenedores](interface/ASSINATURA.md).
+As versões publicadas até agora, inclusive a oficial, não têm assinatura digital, e o Windows pode mostrar um aviso ao abrir o instalador. A integração com a SignPath Foundation está em preparação. Quando ativada, cada publicação exigirá aprovação humana no SignPath para o aplicativo e para o instalador. O fluxo verificará a assinatura Authenticode, o titular e o carimbo de tempo de ambos. [Configuração para mantenedores](interface/ASSINATURA.md).
 
 ### Privacidade
 
-A Beta consulta o GitHub para verificar versões e baixar atualizações confirmadas pelo usuário. O aplicativo pode solicitar imagens de dispositivos a img.openmouse.app pelo nome do arquivo. A preparação das dependências pode baixar o protocolo do registro npm. Esses serviços recebem o endereço IP e os dados da requisição. Consulte as políticas do [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) e do [npm](https://docs.npmjs.com/policies/privacy).
+O aplicativo consulta o GitHub para verificar versões e baixar atualizações confirmadas pelo usuário. O aplicativo pode solicitar imagens de dispositivos a img.openmouse.app pelo nome do arquivo. A preparação das dependências pode baixar o protocolo do registro npm. Esses serviços recebem o endereço IP e os dados da requisição. Consulte as políticas do [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) e do [npm](https://docs.npmjs.com/policies/privacy).
 
 ## Edições para Windows
 
 - **Preview** é a edição local iniciada pelo VS Code com `python main.py`.
-- **Beta** é a edição executável do [GitHub Releases](https://github.com/euth006/Harkness/releases). Abra a pré-versão mais recente e baixe OpenPeriferic-Setup.exe em Assets. Os arquivos Source code contêm o projeto Python.
+- **Estável** é a versão oficial, publicada no [GitHub Releases](https://github.com/euth006/Harkness/releases/latest). Baixe OpenPeriferic-Setup.exe em Assets.
+- **Beta** recebe as novidades antes, nas pré-versões do [GitHub Releases](https://github.com/euth006/Harkness/releases). Abra a mais recente e baixe OpenPeriferic-Setup.exe em Assets. Os arquivos Source code contêm o projeto Python.
 
 A instalação é por usuário. O assistente cria atalhos na área de trabalho e no menu Iniciar. A instalação não altera o projeto do VS Code.
 
 ## Atualizações para Windows
 
-As versões Estável e Beta verificam atualizações ao abrir e a cada 30 minutos. O aviso fica salvo por canal e versão. Consulte manualmente para recuperar uma oferta adiada. O programa Beta de distribuição é independente dos recursos em desenvolvimento nas configurações. A Preview e o modo simulado mantêm a verificação manual. Para a primeira instalação, baixe OpenPeriferic-Setup.exe em Releases. Para atualizar, clique em **Atualizações** acima de **Novidades** e confirme **Instalar atualização**. O painel mostra o download, a verificação SHA-256 e a instalação. Ao concluir, escolha **Reiniciar agora** ou **Mais tarde**. Os atalhos abrem o **Harkness.exe**, um iniciador que fica sempre no mesmo lugar. Na primeira abertura depois de atualizar, ele espera a versão nova confirmar que abriu; só então as versões anteriores são apagadas. Se ela não abrir, o iniciador avisa e volta para a anterior. Configurações, perfis, macros e histórico ficam fora da pasta do programa e não mudam. O cache de imagens é refeito quando a versão muda. A execução pelo código-fonte instala o aplicativo separadamente e não substitui o projeto.
+As versões Estável e Beta verificam atualizações ao abrir e a cada 30 minutos. Cada edição só recebe avisos do próprio canal. Para passar da Beta para a oficial, abra **Atualizações**, depois **Canal, histórico e biblioteca**, desmarque **Participar do programa Beta** e procure atualizações. O aviso fica salvo por canal e versão. Consulte manualmente para recuperar uma oferta adiada. O programa Beta de distribuição é independente dos recursos em desenvolvimento nas configurações. A Preview e o modo simulado mantêm a verificação manual. Para a primeira instalação, baixe OpenPeriferic-Setup.exe em Releases. Para atualizar, clique em **Atualizações** acima de **Novidades** e confirme **Instalar atualização**. O painel mostra o download, a verificação SHA-256 e a instalação. Ao concluir, escolha **Reiniciar agora** ou **Mais tarde**. Os atalhos abrem o **Harkness.exe**, um iniciador que fica sempre no mesmo lugar. Na primeira abertura depois de atualizar, ele espera a versão nova confirmar que abriu; só então as versões anteriores são apagadas. Se ela não abrir, o iniciador avisa e volta para a anterior. Configurações, perfis, macros e histórico ficam fora da pasta do programa e não mudam. O cache de imagens é refeito quando a versão muda. A execução pelo código-fonte instala o aplicativo separadamente e não substitui o projeto.
 
 ## Publicação pelo mantenedor
 
 Execute Publicar.cmd na raiz do projeto e autorize o Git para Windows caso solicitado. O script envia os arquivos do projeto para https://github.com/euth006/Harkness na branch main. Revise as alterações antes de executar. Para publicar novamente, execute o mesmo arquivo ou faça push na main. Para automatizar os envios, abra **PublicarAuto.cmd** na cópia local de desenvolvimento e mantenha a janela aberta. O monitor inclui mudanças pendentes, espera 60 segundos sem alterações e roda os testes antes do envio público. Ctrl+C encerra o monitor. Evite executar os dois scripts ao mesmo tempo. Arquivos novos em interface só entram automaticamente se forem Python ou MJS. Para novos recursos gráficos, use o fluxo manual. Se os testes falharem, a próxima alteração dispara outra tentativa.
 
-O fluxo em .github/workflows/publicar.yml testa o projeto, gera o iniciador e o instalador Windows x64, valida a instalação, a limpeza e a volta para a versão anterior e publica uma pré-versão v2.0.N-beta conforme o número da execução. A cópia de desenvolvimento usa versão 0.0.0 e consulta o repositório euth006/Harkness. Os instaladores recebem esses dados na compilação.
+O fluxo em .github/workflows/publicar.yml testa o projeto, gera o iniciador e o instalador Windows x64, valida a instalação, a limpeza e a volta para a versão anterior e publica uma pré-versão v2.0.N-beta a cada envio à main. A versão oficial, v2.0.N, sai ao executar o fluxo manualmente com o canal estavel. A cópia de desenvolvimento usa versão 0.0.0 e consulta o repositório euth006/Harkness. Os instaladores recebem esses dados na compilação.
 
 Consulte [recursos, testes e limitações](interface/RECURSOS.md) para as integrações mais recentes.
 
@@ -219,9 +220,10 @@ Referências visuais do OpenMouse usadas nesta adaptação incluem DevicesHome.t
 
 Em **Espelhamento → iPhone • AirPlay**, use uma rede privada compartilhada com o iPhone. Clique em **Verificar AirPlay** para conferir os componentes integrados e as portas TCP locais. Se a porta 5001 estiver ocupada, o receptor padrão tenta uma porta disponível de 5002 a 5010 nas versões compatíveis. Para os outros conflitos, feche o outro espelhador antes de iniciar. A verificação não instala drivers nem altera o firewall.
 
-- **Automático** prefere o receptor padrão do iPhoneMirror (API 18 x64). Se ele falhar ao iniciar ou não responder em 12 segundos, tenta uma vez o UxPlay integrado, quando disponível. Esse prazo não limita o tempo para conectar o iPhone depois que o receptor fica pronto. Ambos usam a mesma janela de captura.
+- **Automático** usa o receptor do Harkness, que não precisa de outro programa. Sem ele, usa o receptor padrão do iPhoneMirror (API 18 x64). Se este falhar ao iniciar ou não responder em 12 segundos, tenta uma vez o UxPlay integrado, quando disponível. Esse prazo não limita o tempo para conectar o iPhone depois que o receptor fica pronto. Ambos usam a mesma janela de captura.
 - **Decodificador** permite solicitar a troca entre Automático, GPU e Software durante a captura integrada, quando o receptor aceita a mudança. O **UxPlay externo**, quando disponível no PATH, tem janela própria. Nele, escolha o decodificador antes de iniciar: Direct3D 11 usa os plugins GStreamer `d3d11h264dec` e `d3d11videosink`; Software usa `avdec_h264`. Se faltar um plugin, volte a Automático.
-- **Perfil AirPlay** combina resolução e FPS compatíveis com a API. Comece em 1920 × 1080 a 60 FPS ou tente 1280 × 720 a 30 FPS. A resolução efetiva depende do aparelho; confira as métricas após conectar. A API não oferece controle do bitrate de origem.
+- **Reconectar se cair** reinicia a captura do iPhone até 3 vezes, em 3, 6 e 12 segundos, se ela já tinha mostrado vídeo. Um minuto de vídeo estável zera a contagem. No AirPlay, se for o iPhone que desconectar, o receptor continua pronto, mas é preciso escolher o Harkness de novo no iPhone.
+- **Perfil AirPlay** combina resolução e FPS compatíveis com a API. Comece em 1920 × 1080 a 60 FPS ou tente 1280 × 720 a 30 FPS. A resolução efetiva depende do aparelho; confira as métricas após conectar. No receptor do Harkness, a resolução e os FPS (30, 60 ou 120) são escolhidos em separado. A resolução é o lado maior da imagem, com o iPhone em pé ou deitado; 120 só em iPhone com tela de 120 Hz, e o iPhone pode enviar menos. O AirPlay não tem um comando de taxa de bits: **Taxa de bits • teste** apenas freia a recepção para o iPhone comprimir mais.
 - **Sem bordas** remove a moldura da prévia e da janela independente nos dois receptores integrados e no USB. F11 alterna a tela cheia. Para remover faixas causadas pela proporção da janela, clique com o botão direito sobre o vídeo e escolha **Ajustar janela ao vídeo**. Isso não recorta o conteúdo transmitido.
 - **Parar espelhamento** pede o encerramento normal. Se a captura não responder, o aplicativo força a parada após 350 ms no AirPlay e no Android ou 1,5 s no iPhone via USB. Clique novamente em **Forçar encerramento** para não esperar. Se o iPhone não reaparecer no Windows após uma parada forçada, reconecte o cabo.
 
@@ -284,6 +286,7 @@ O código desta adaptação está neste diretório. A fonte DM Sans mantém sua 
 - **Três versões de cada mouse:** 2D realista, 2D ilustrado e 3D, com um seletor no Resumo. Só aparece o que existe para o modelo.
 - **3D de 22 mouses** da ATK, Attack Shark, Corsair, Logitech, Razer, Redragon e VXE, com caixas numeradas, botões que afundam, roda e zonas de luz. A forma é aproximada e não foi conferida em aparelhos reais.
 - **30 desenhos 2D novos** e a logo da marca nos periféricos que a têm.
+- **Itens de terceiros:** quando uma função depende de um programa, driver ou plugin que não é do Harkness, a tela mostra quais são, se já estão instalados e o link oficial.
 - **Harkness Microphone (experimental):** limpa o ruído da voz e a entrega a outros programas. Precisa do driver gratuito usbip-win2, instalado à parte.
 - **Armazenamento:** mostra o que ocupa o disco e os restos de programas removidos.
 - **Administrador opcional**, pergunta ao fechar a janela, novos sons e motor gráfico Vulkan, com volta automática ao Direct3D 11.

@@ -85,10 +85,18 @@ jobs:
         run: |
           python tools/preparar_mobile.py
           if ($LASTEXITCODE) { throw "Falha ao verificar scrcpy" }
+          # O receptor AirPlay do Harkness, com as licenças do código que ele usa.
+          python tools/preparar_espelho.py
+          if ($LASTEXITCODE) { throw "Falha ao compilar o receptor AirPlay" }
+          $terceiros = 'native/Espelho/terceiros'
+          $licencas = [ordered]@{ "$terceiros/LEIA-ME.md"='LEIA-ME.md'; "$terceiros/airplay/LICENSE-MIT.txt"='AirPlayServer-MIT.txt'
+            "$terceiros/airplay/lib/alac/LICENSE"='ALAC.txt'; "$terceiros/airplay/lib/playfair/LICENSE.md"='playfair-GPL3.md'
+            "$terceiros/ffmpeg/COPYING.LGPLv2.1"='FFmpeg-LGPL21.txt' }
+          foreach ($l in $licencas.GetEnumerator()) { Copy-Item -LiteralPath $l.Key "interface/runtime/espelho/$($l.Value)" -ErrorAction Stop }
           # O PyInstaller não leva sozinho o leitor de GLB do Qt, e sem ele nenhum mouse abre em 3D.
           $leitor = python -c "import PySide6, pathlib; print(pathlib.Path(PySide6.__file__).parent / 'plugins/assetimporters/assimp.dll')"
           if (-not (Test-Path $leitor)) { throw "Leitor de GLB do Qt ausente: $leitor" }
-          python -m PyInstaller --add-binary "${leitor}:PySide6/plugins/assetimporters" --add-data "interface/periferic/AppleCapture.cs:periferic" --add-data "interface/runtime/scrcpy:runtime/scrcpy" --noconfirm --windowed --onedir --name OpenPeriferic --icon interface/ui/OpenPeriferic.ico --add-data "interface/fonts:fonts" --add-data "interface/ui/fotos:ui/fotos" --add-data "interface/ui/sons:ui/sons" --add-data "interface/ui/*.svg:ui" --add-data "interface/ui/*.qml:ui" --hidden-import PySide6.QtQuickWidgets --hidden-import PySide6.QtQuick3D --hidden-import PySide6.QtQml --add-data "interface/ui/*.ico:ui" --add-data "interface/periferic/*.json:periferic" --add-data "interface/periferic/*.mjs:periferic" --add-data "interface/periferic/runtime:periferic/runtime" --add-data "interface/periferic/node_modules:periferic/node_modules" interface/main.py
+          python -m PyInstaller --add-binary "${leitor}:PySide6/plugins/assetimporters" --add-data "interface/periferic/AppleCapture.cs:periferic" --add-data "interface/runtime/scrcpy:runtime/scrcpy" --add-data "interface/runtime/espelho:runtime/espelho" --noconfirm --windowed --onedir --name OpenPeriferic --icon interface/ui/OpenPeriferic.ico --add-data "interface/fonts:fonts" --add-data "interface/ui/fotos:ui/fotos" --add-data "interface/ui/sons:ui/sons" --add-data "interface/ui/*.svg:ui" --add-data "interface/ui/*.qml:ui" --hidden-import PySide6.QtQuickWidgets --hidden-import PySide6.QtQuick3D --hidden-import PySide6.QtQml --add-data "interface/ui/*.ico:ui" --add-data "interface/periferic/*.json:periferic" --add-data "interface/periferic/*.mjs:periferic" --add-data "interface/periferic/runtime:periferic/runtime" --add-data "interface/periferic/node_modules:periferic/node_modules" interface/main.py
           if ($LASTEXITCODE) { exit 1 }
       - name: Incluir módulo nativo e avisos do Exploder
         run: |
@@ -171,6 +179,9 @@ jobs:
             $nome = if ($env:CANAL -eq 'estavel') { 'Harkness.lnk' } else { 'Harkness Beta.lnk' }
             $atalho = Join-Path ([Environment]::GetFolderPath($pasta)) $nome
             if ((New-Object -ComObject WScript.Shell).CreateShortcut($atalho).TargetPath -ne $iniciador) { throw "Atalho inválido: $atalho" }
+          }
+          foreach ($peca in @('espelho/Harkness.Espelho.exe','espelho/playfair-GPL3.md','scrcpy/avcodec-63.dll')) {
+            if (-not (Test-Path (Join-Path (Split-Path $exe) "_internal/runtime/$peca"))) { throw "Falta no instalador: $peca" }
           }
           $motor = Join-Path (Split-Path $exe) '_internal/runtime/exploder-v8/OpenPeriferic.Exploder.exe'
           $teste = Start-Process -FilePath $motor -ArgumentList '--verify' -PassThru -WindowStyle Hidden

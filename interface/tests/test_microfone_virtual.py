@@ -157,6 +157,11 @@ class Painel(unittest.TestCase):
         self.assertFalse(p.chave.isEnabled())
         self.assertFalse(p.driver.isHidden())
 
+    def test_avisa_que_o_driver_nao_e_do_harkness(self):
+        self.painel._conferir_driver()
+        self.assertIn("não são do Harkness", self.painel.externo.text())
+        self.assertIn("usbip-win2 0.9.8.1</a> (instalado)", self.painel.externo.text())
+
 
 class LimpezaDeVoz(Painel):
     """Desligada, Suave ou Forte, download com o clique da pessoa e comparação de antes e depois."""

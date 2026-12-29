@@ -1,0 +1,14 @@
+LIBRARY avutil-61.dll
+EXPORTS
+av_buffer_ref
+av_buffer_unref
+av_channel_layout_default
+av_frame_alloc
+av_frame_free
+av_frame_unref
+av_get_packed_sample_fmt
+av_hwdevice_ctx_alloc
+av_hwdevice_ctx_init
+av_mallocz
+av_sample_fmt_is_planar
+av_strerror

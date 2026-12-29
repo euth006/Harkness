@@ -5,8 +5,9 @@ import ipaddress
 import re
 import shutil
 import secrets
-from periferic import iphone
-from PySide6.QtCore import QProcess, QTimer, Qt
+from time import monotonic
+from periferic import externos,iphone
+from PySide6.QtCore import QSettings, QProcess, QTimer, Qt
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QComboBox,
                                QPushButton,QCheckBox,QSpinBox,QLineEdit,QStackedWidget,QLabel)
 from .widgets import Painel,rotulo
@@ -17,6 +18,9 @@ CHAVE_BORDAS = "espelhamento/iosSemBordas"
 PARADA_MS = 350
 PARADA_USB_MS = 1500
 RESTAURACAO_USB_MS = 25000
+# Segundos antes de cada nova tentativa. O iPhone leva uns 6 s para voltar ao modo normal.
+ESPERAS = (3,6,12)
+VIDEO_ESTAVEL = 60
 PASTA = Path(__file__).resolve().parents[1]/"runtime"/"scrcpy"
 MODOS = {"Gamer":(1080,60,12,0),"Streaming":(1080,60,12,50),
          "Qualidade":(0,60,24,40),"Econômico":(720,30,4,20)}
@@ -75,7 +79,11 @@ class Espelhamento(QWidget):
         self.geracao=0
         self.tentar_uxplay=False
         self.motor=None
+        self.modelo_ios=("iPhone",None)
         self.perfil_externo=None
+        self.montando=False
+        self.cfg=None
+        self.rede_lenta=False
         self.adb=QProcess(self)
         self.limite=QTimer(self,singleShot=True,interval=6500)
         self.limite.timeout.connect(self.adb.kill)
@@ -120,10 +128,18 @@ class Espelhamento(QWidget):
             self.fontes.append(b)
         self.rotulo_motor=fontes.add(rotulo("Receptor AirPlay"))
         self.motor_airplay=fontes.add(QComboBox())
-        for nome,chave in (("Automático","auto"),("Padrão","padrao"),
+        for nome,chave in (("Automático","auto"),("Harkness","harkness"),("Padrão","padrao"),
                            ("UxPlay integrado","uxplay"),("UxPlay externo","externo")):
             self.motor_airplay.addItem(nome,chave)
-        self.motor_airplay.setToolTip("Automático tenta o receptor padrão e, se ele não iniciar, o UxPlay integrado. O UxPlay externo usa sua própria janela.")
+        self.motor_airplay.setToolTip("Automático usa o receptor do Harkness. Sem ele, tenta o padrão e depois o UxPlay integrado. O UxPlay externo usa sua própria janela.")
+        self.religar=QTimer(self,singleShot=True)
+        self.religar.timeout.connect(self.reconectar)
+        self.esquecer_quedas()
+        self.auto=fontes.add(QCheckBox("Reconectar se cair"))
+        self.auto.setChecked(True)
+        self.auto.setToolTip("Reinicia a captura até 3 vezes quando a conexão cai sozinha.")
+        self.externo=fontes.add(rotulo("",wrap=True))
+        self.externo.setOpenExternalLinks(True)
         self.info=fontes.add(rotulo("",wrap=True))
         self.info.setMinimumHeight(112)
         fontes.lay.addStretch()
@@ -246,6 +262,14 @@ class Espelhamento(QWidget):
         self.res_airplay=QComboBox()
         self.res_airplay.setToolTip("Resolução solicitada ao conectar. O iPhone decide a resolução e o bitrate efetivos.")
         cfg.addWidget(self.res_airplay)
+        self.rotulo_bitrate=rotulo("Taxa de bits • teste")
+        self.bitrate=QComboBox()
+        for mbps in (0,5,10,20,40,80):
+            self.bitrate.addItem(f"Até {mbps} Mbps" if mbps else "Automática",mbps)
+        self.bitrate.setToolTip("O AirPlay não permite escolher a taxa de bits. O limite freia a recepção para o iPhone comprimir mais; se a imagem atrasar, volte para Automática.")
+        self.bitrate.activated.connect(lambda _:self.enviar(f"bitrate {self.bitrate.currentData()}"))
+        cfg.addWidget(self.rotulo_bitrate)
+        cfg.addWidget(self.bitrate)
         self.cheia_ios=QCheckBox("Iniciar em tela cheia")
         self.cheia_ios.setToolTip("Abre a captura em tela cheia. Use F11 ou clique duas vezes para voltar.")
         cfg.addWidget(self.cheia_ios)
@@ -304,7 +328,58 @@ class Espelhamento(QWidget):
         self.perfil("Gamer")
         self.origem.currentIndexChanged.connect(self.configurar)
         self.motor_airplay.currentIndexChanged.connect(self.configurar)
+        self.lembrar()
+
+    def lembrar(self):
+        """Devolve as opções da última vez e grava cada mudança na hora."""
+        cfg=getattr(self.j,"_cfg",None)
+        self.cfg=cfg if isinstance(cfg,QSettings) and not self.j.modo_simulado else None
+        # O modo vem antes: ele altera resolução, FPS e taxa.
+        guardar={k:getattr(self,k) for k in ("modo","res","fps","codec","hw","taxa","motor_airplay","receptor","protocolo",
+                 "decoder","res_ios","bitrate","auto","cheia_ios","separada","stream","vol","origem")}
+        guardar.update({"android-"+k:c for k,c in self.opcoes.items()})
+        guardar.update(zip(("brilho","contraste","saturacao","gama"),self.cores))
+        for nome,w in guardar.items():
+            self.devolver(nome,w)
         self.configurar()
+        for nome,w in guardar.items():
+            sinal=next(getattr(w,x) for x in ("currentIndexChanged","valueChanged","toggled","textChanged") if hasattr(w,x))
+            sinal.connect(lambda _,n=nome,w=w:self.gravar(n,w))
+        for nome in ("limite_ios","res_airplay"):
+            w=getattr(self,nome)
+            w.currentIndexChanged.connect(lambda _,n=nome,w=w:self.gravar(self.por_fonte(n),w))
+
+    def por_fonte(self,nome):
+        """FPS e perfil têm listas diferentes no cabo e em cada receptor."""
+        return f"{nome}-{'usb' if self.origem.currentIndex()==2 else self.perfil_externo}"
+
+    @staticmethod
+    def chave(w,i):
+        return str(w.itemText(i) if w.itemData(i) is None else w.itemData(i))
+
+    def gravar(self,nome,w):
+        if self.cfg is None or self.montando:
+            return
+        self.cfg.setValue("espelhamento/"+nome,self.chave(w,w.currentIndex()) if isinstance(w,QComboBox) else
+                          w.isChecked() if isinstance(w,QCheckBox) else w.value() if isinstance(w,QSpinBox) else w.text())
+
+    def devolver(self,nome,w):
+        valor=self.cfg.value("espelhamento/"+nome) if self.cfg is not None else None
+        if valor is None:
+            return
+        if isinstance(w,QComboBox):
+            i=next((i for i in range(w.count()) if self.chave(w,i)==str(valor)),-1)
+            if i>=0:
+                w.setCurrentIndex(i)
+        elif isinstance(w,QCheckBox):
+            w.setChecked(str(valor).lower()=="true")
+        elif isinstance(w,QSpinBox):
+            try:
+                w.setValue(int(valor))
+            except ValueError:
+                pass
+        else:
+            w.setText(str(valor))
 
     @cached_property
     def ux(self):
@@ -320,7 +395,7 @@ class Espelhamento(QWidget):
 
     def moldura_previa(self):
         i=self.origem.currentIndex()
-        ocultar=self.sem_bordas_ios.isChecked() and (i==2 or (i==1 and self.motor in ("padrao","uxplay")))
+        ocultar=self.sem_bordas_ios.isChecked() and (i==2 or (i==1 and self.motor in ("harkness","padrao","uxplay")))
         self.painel_video.setStyleSheet("QFrame#painel {border:none; border-radius:0; background:transparent;}" if ocultar else "")
         margem=0 if ocultar else 16
         self.painel_video.lay.setContentsMargins(margem,margem,margem,margem)
@@ -335,6 +410,8 @@ class Espelhamento(QWidget):
             c.blockSignals(True)
             c.setValue(n)
             c.blockSignals(False)
+        for nome,c in zip(("brilho","contraste","saturacao","gama"),self.cores):
+            self.gravar(nome,c)
         self.aplicar_cores()
 
     def sincronizar_previa(self):
@@ -373,7 +450,8 @@ class Espelhamento(QWidget):
             w.setEnabled(not ativo)
 
     def configurar_airplay(self):
-        motores={"padrao":iphone.disponivel(False),
+        motores={"harkness":bool(iphone.proprio()),
+                 "padrao":iphone.disponivel(False),
                  "uxplay":iphone.disponivel(False,uxplay=True),
                  "externo":bool(self.ux)}
         for chave,instalado in motores.items():
@@ -384,11 +462,15 @@ class Espelhamento(QWidget):
             escolha=next((k for k,ok in motores.items() if ok),None)
         self.motor=escolha if motores.get(escolha) else None
         externo=self.motor=="externo"
-        if self.perfil_externo!=externo:
-            anterior=self.res_airplay.currentData() or 1920
-            self.perfil_externo=externo
+        perfil=self.motor if self.motor in ("harkness","externo") else "integrado"
+        if self.perfil_externo!=perfil:
+            anterior=self.res_airplay.currentData() or (2880 if perfil=="harkness" else 1920)
+            self.perfil_externo=perfil
             self.res_airplay.clear()
-            if externo:
+            if perfil=="harkness":
+                for w,_,nome in iphone.RESOLUCOES_ESPELHO:
+                    self.res_airplay.addItem(f"{nome} · até {w} px",w)
+            elif externo:
                 for w in (1280,1920,2560,3840):
                     self.res_airplay.addItem(f"{w} × {w*9//16}",w)
             else:
@@ -398,6 +480,13 @@ class Espelhamento(QWidget):
             self.res_airplay.setCurrentIndex(idx if idx>=0 else self.res_airplay.findData(1920))
 
     def configurar(self):
+        self.montando=True
+        try:
+            self.montar()
+        finally:
+            self.montando=False
+
+    def montar(self):
         i=self.origem.currentIndex()
         apple=bool(i)
         self.rotulo_motor.setVisible(i==1)
@@ -405,6 +494,12 @@ class Espelhamento(QWidget):
         if i==1:
             self.configurar_airplay()
         externo=i==1 and self.motor=="externo"
+        proprio=i==1 and self.motor=="harkness"
+        for w in (self.rotulo_bitrate,self.bitrate):
+            w.setVisible(proprio)
+        self.auto.setVisible(not externo)
+        self.externo.setText(externos.aviso("ios-usb" if i==2 else f"ios-{self.motor or self.motor_airplay.currentData()}" if i==1 else "android"))
+        self.externo.setVisible(bool(self.externo.text()))
         self.moldura_previa()
         for k,b in enumerate(self.fontes):
             b.setChecked(k==i)
@@ -417,10 +512,10 @@ class Espelhamento(QWidget):
         self.res_ios.setVisible(i==2)
         self.res_airplay.setVisible(i==1)
         self.rotulo_res.setText("Perfil AirPlay" if i==1 else "Resolução local")
-        self.rotulo_fps.setVisible(i!=1 or externo)
-        self.limite_ios.setVisible(i!=1 or externo)
+        self.rotulo_fps.setVisible(i!=1 or externo or proprio)
+        self.limite_ios.setVisible(i!=1 or externo or proprio)
         self.rotulo_fps.setText("FPS AirPlay" if i==1 else "Limite local • FPS")
-        self.limite_ios.setToolTip("FPS solicitados ao iPhone e limite de renderização local." if i==1 else "Limite de renderização local, sem alterar a taxa enviada pelo iPhone.")
+        self.limite_ios.setToolTip("Máximo pedido ao iPhone. 120 só em modelos com tela de 120 Hz, e o iPhone pode enviar menos." if proprio else "FPS solicitados ao iPhone e limite de renderização local." if i==1 else "Limite de renderização local, sem alterar a taxa enviada pelo iPhone.")
         self.verificar.setVisible(apple)
         self.verificar.setText("Verificar USB" if i==2 else "Verificar AirPlay")
         self.verificar.setToolTip("Consulta o aparelho e o filtro USB sem alterar drivers." if i==2 else
@@ -429,11 +524,13 @@ class Espelhamento(QWidget):
         self.telefone.setText("USB" if i==2 else "AirPlay")
         self.titulo.setText(self.origem.currentText())
         self.metricas.setText("Resolução  —    FPS  —    Latência  —    Áudio  —" if apple else "")
-        taxas=["24","30","60"]+(["90","120"] if i==2 else [])
-        if self.limite_ios.count()!=len(taxas):
+        taxas=list(iphone.FPS_ESPELHO) if proprio else ["24","30","60"]+(["90","120"] if i==2 else [])
+        if [self.limite_ios.itemText(k) for k in range(self.limite_ios.count())]!=taxas:
             self.limite_ios.clear()
             self.limite_ios.addItems(taxas)
             self.limite_ios.setCurrentText("60")
+        for nome in ("limite_ios","res_airplay"):
+            self.devolver(self.por_fonte(nome),getattr(self,nome))
         self.android.setVisible(not apple)
         self.qualidade.setVisible(not apple)
         self.status.clear()
@@ -441,7 +538,10 @@ class Espelhamento(QWidget):
         if apple:
             self.info.setText("Feche outros espelhadores, conecte o cabo, desbloqueie o iPhone e toque em Confiar." if usb else
                 "Na mesma rede Wi-Fi, inicie o receptor e escolha o receptor na Central de Controle → Espelhar a Tela. Use uma rede privada.")
-            nativo=iphone.disponivel(True) if usb else self.motor in ("padrao","uxplay")
+            if usb and iphone.driver_trocado():
+                self.info.setText("O driver da Apple deste iPhone foi trocado pelo libusb-win32 (Zadig), e o vídeo pode ficar preto. "
+                                  "Restaure o driver da Apple no Gerenciador de Dispositivos e reconecte o cabo.")
+            nativo=iphone.disponivel(True) if usb else self.motor in ("harkness","padrao","uxplay")
             disponivel=nativo or externo
             self.opcoes_ios.setEnabled(disponivel)
             self.sem_bordas_ios.setEnabled(nativo)
@@ -459,7 +559,7 @@ class Espelhamento(QWidget):
             elif externo:
                 self.status.setText("UxPlay externo • Prévia, bordas e cores controladas pela janela externa.")
             elif not usb:
-                nome="UxPlay integrado" if self.motor=="uxplay" else "Receptor padrão"
+                nome={"harkness":"Receptor do Harkness","uxplay":"UxPlay integrado"}.get(self.motor,"Receptor padrão")
                 self.status.setText(nome+" • Aguardando início")
             else:
                 self.status.setText("Componente local disponível • Aguardando início")
@@ -533,7 +633,7 @@ class Espelhamento(QWidget):
         for serial,nome in itens.items():
             self.aparelho.addItem(nome,serial)
         self.aparelho.setCurrentIndex(max(0,self.aparelho.findData(antes)))
-        if not self.parando and self.alvo in itens and self.tentativas<3:
+        if not self.parando and self.alvo in itens and self.tentativas<3 and self.auto.isChecked():
             self.tentativas+=1
             self.executar()
         elif not itens and not self.alvo:
@@ -549,10 +649,18 @@ class Espelhamento(QWidget):
         if self.alvo:
             return self.parar()
         self.tentativas=0
+        self.esquecer_quedas()
         usb=self.origem.currentIndex()==2
-        if usb or (self.origem.currentIndex()==1 and self.motor in ("padrao","uxplay")):
+        if usb and iphone.driver_trocado():
+            # Sem o driver da Apple nenhum quadro chega; só abriria uma tela preta.
+            self.status.setText("O cabo precisa do driver da Apple. Restaure-o e reconecte o iPhone.")
+            return
+        if usb or (self.origem.currentIndex()==1 and self.motor in ("harkness","padrao","uxplay")):
+            self.modelo_ios=("iPhone",None)
+            self.rede_lenta=False
+            proprio=not usb and self.motor=="harkness"
             uxplay=not usb and self.motor=="uxplay"
-            self.tentar_uxplay=(not usb and not uxplay and self.motor_airplay.currentData()=="auto"
+            self.tentar_uxplay=(not usb and not uxplay and not proprio and self.motor_airplay.currentData()=="auto"
                                  and iphone.disponivel(False,uxplay=True))
             self.alvo="ios-usb" if usb else "ios-airplay"
             self.status.setText("Preparando o componente de captura do iPhone…")
@@ -571,7 +679,11 @@ class Espelhamento(QWidget):
                     fps=self.limite_ios.currentText()
                 else:
                     modo="airplay-uxplay" if uxplay else "airplay"
-                    largura,parametro,fps=iphone.PERFIS_AIRPLAY[self.res_airplay.currentIndex()]
+                    if proprio:
+                        largura,parametro,_=iphone.RESOLUCOES_ESPELHO[self.res_airplay.currentIndex()]
+                        fps=self.limite_ios.currentText()
+                    else:
+                        largura,parametro,fps=iphone.PERFIS_AIRPLAY[self.res_airplay.currentIndex()]
                 self.comando=(str(exe),[modo,str(self.vol.value()),
                     str(fps),str(int(self.video.winId())),"2" if self.stream.isChecked() else str(int(self.separada.isChecked())),
                     str(largura),
@@ -583,7 +695,7 @@ class Espelhamento(QWidget):
                 if token==self.geracao:
                     self.parar()
                     self.status.setText("Falha ao preparar a captura. Confira o receptor local e o .NET Framework.")
-            self.j.executar(lambda:iphone.preparar(usb,uxplay),pronto,falhou)
+            self.j.executar(lambda:iphone.preparar(usb,uxplay,proprio) if proprio else iphone.preparar(usb,uxplay),pronto,falhou)
         elif self.origem.currentIndex() and self.motor!="externo":
             self.configurar()
             return
@@ -630,6 +742,38 @@ class Espelhamento(QWidget):
             self.inicio_receptor.start()
         self.proc.start(exe,args)
 
+    def esquecer_quedas(self):
+        self.inicio_video=None
+        self.teve_video=False
+        self.sem_volta=False
+        self.quedas=0
+
+    def vai_voltar(self,codigo):
+        """Marca nova tentativa se a captura caiu sozinha depois de já ter mostrado vídeo."""
+        if self.inicio_video is not None and monotonic()-self.inicio_video>=VIDEO_ESTAVEL:
+            self.quedas=0
+        self.inicio_video=None
+        if (not codigo or self.parando or self.sem_volta or self.inicio_expirou or not self.teve_video
+                or not self.ios_nativo() or not self.auto.isChecked() or self.quedas>=len(ESPERAS)):
+            return False
+        espera=ESPERAS[self.quedas]
+        self.quedas+=1
+        self.palco.setCurrentIndex(0)
+        self.metricas.clear()
+        for w in (self.ferramentas,self.decoder,self.vol,self.luz):
+            w.setEnabled(False)
+        self.status.setText(f"A conexão caiu. Reconectando em {espera} s (tentativa {self.quedas} de {len(ESPERAS)})…")
+        self.religar.start(espera*1000)
+        return True
+
+    def reconectar(self):
+        if not self.alvo or self.parando or self.proc.state()!=QProcess.NotRunning:
+            return
+        exe,args=self.comando
+        self.comando=(exe,[args[0],str(self.vol.value()),*args[2:]])
+        self.pendente=b""
+        self.executar()
+
     def receptor_travado(self):
         # O timeout interno não cobre bloqueios dentro da DLL (start/stop).
         # Nunca conta o tempo que o usuário leva para conectar o iPhone.
@@ -670,13 +814,30 @@ class Espelhamento(QWidget):
             self.status.setText(linha[6:][:340])
         elif linha=="PANEL":
             self.palco.setCurrentIndex(1)
+        elif linha.startswith(("PORTAS|","VIDEO|")):
+            return
+        elif linha.startswith("APARELHO|"):
+            self.modelo_ios=iphone.modelo(linha.split("|")[1])
+        elif linha.startswith("REDE|"):
+            self.rede_lenta=linha=="REDE|wifi|1"
+        elif linha.startswith("ESPERA|"):
+            self.palco.setCurrentIndex(0)
+            self.metricas.clear()
+            for w in (self.ferramentas,self.decoder,self.vol,self.luz):
+                w.setEnabled(False)
+            self.status.setText(linha[7:][:340])
         elif linha.startswith("STATS|"):
             try:
-                _,w,h,fps,ms,hz,c=linha.split("|")
+                _,w,h,fps,ms,hz,c,*mbps=linha.split("|")
                 audio=f"{int(hz)/1000:g} kHz × {c}" if int(hz) else "—"
-                atraso=ms+" ms" if float(ms)>0 else "—"
+                total=float(mbps[1]) if len(mbps)>1 else -1
+                atraso=(f"Atraso total ~{total:.0f} ms (PC {ms} ms)" if total>=0 else
+                        "Latência local "+(ms+" ms" if float(ms)>0 else "—"))
             except ValueError:
                 return
+            if self.inicio_video is None:
+                self.inicio_video=monotonic()
+                self.teve_video=True
             if not self.ferramentas.isEnabled():
                 self.ferramentas.setEnabled(True)
                 self.decoder.setEnabled(True)
@@ -689,8 +850,20 @@ class Espelhamento(QWidget):
                     self.sincronizar_previa()
                 if [c.value() for c in self.cores] != [0,100,100,100]:
                     self.aplicar_cores()
-                self.status.setText("Captura ativa" if self.palco.currentIndex() else "Captura ativa em janela separada")
-            self.metricas.setText(f"{w} × {h}    •    {fps} FPS recebidos    •    Latência local {atraso}    •    Áudio {audio}")
+                if self.motor=="harkness" and self.bitrate.currentData():
+                    self.enviar(f"bitrate {self.bitrate.currentData()}")
+                nome,rapido=self.modelo_ios
+                self.status.setText(("Captura ativa" if self.palco.currentIndex() else "Captura ativa em janela separada")
+                    +(f" • {nome}" if self.motor=="harkness" and self.alvo=="ios-airplay" else "")
+                    +(" • Este modelo envia até 60 FPS" if rapido is False and self.motor=="harkness" and self.limite_ios.currentText()=="120" else "")
+                    +(" • O vídeo chega pelo Wi-Fi do PC. Desligue o Wi-Fi do Windows para usar o cabo de rede e reduzir o atraso." if self.rede_lenta else ""))
+            self.metricas.setText(f"{w} × {h}    •    {fps} FPS recebidos    •    {atraso}    •    Áudio {audio}"+(f"    •    {mbps[0]} Mbps" if mbps else ""))
+        elif "erro -2105" in linha:
+            self.sem_volta=True
+            self.status.setText("O cabo conectou, mas o iPhone não enviou imagem. Desbloqueie o iPhone, deixe a tela acesa e inicie de novo.")
+        elif linha.endswith(("erro -2104.","erro -116.")):
+            self.sem_volta=True
+            self.status.setText("O iPhone parou de responder pelo cabo. Reinicie o iPhone, reconecte o cabo e inicie de novo.")
         elif linha:
             self.status.setText(linha[:340])
 
@@ -726,7 +899,7 @@ class Espelhamento(QWidget):
         if not self.alvo:
             return
         self.inicio_receptor.stop()
-        if not self.parando and codigo==2 and not self.ios_nativo() and self.alvo!="airplay" and self.tentativas<3:
+        if not self.parando and codigo==2 and not self.ios_nativo() and self.alvo!="airplay" and self.tentativas<3 and self.auto.isChecked():
             self.status.setText("Conexão perdida. Aguardando o mesmo dispositivo…")
             self.metricas.clear()
             self.timer.start()
@@ -739,6 +912,8 @@ class Espelhamento(QWidget):
             self.comando=(exe,["airplay-uxplay",*args[1:-1],str(int(self.sem_bordas_ios.isChecked()))])
             self.status.setText("O receptor padrão não iniciou. Tentando UxPlay integrado…")
             self.executar()
+            return
+        if self.vai_voltar(codigo):
             return
         msg=self.status.text()
         cancelado=self.parando
@@ -801,6 +976,7 @@ class Espelhamento(QWidget):
         self.aguardar(solicitar=True)
 
     def finalizar(self):
+        self.religar.stop()
         self.espera.stop()
         self.inicio_receptor.stop()
         self.inicio_expirou=False
