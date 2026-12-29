@@ -144,7 +144,7 @@ class Atualizacao(QObject):
             b.setEnabled(not getattr(janela,"modo_simulado",False))
             h.addWidget(b, 1)
         v.addLayout(h)
-        self.base_status = rotulo("A biblioteca de modelos e imagens é atualizada à parte.", "meta", True)
+        self.base_status = rotulo("A HarknessHIDLib tem os dados de todos os modelos. Fichas, imagens e modelos 3D só são baixados dos aparelhos que você conecta.", "meta", True)
         self.base_status.setTextFormat(Qt.PlainText)
         v.addWidget(self.base_status)
         self._mostrar_novidades()
@@ -211,20 +211,28 @@ class Atualizacao(QObject):
         self.falha("Tempo limite da consulta atingido. Verifique sua conexão.")
 
     def biblioteca(self, voltar=False):
-        from periferic import base
+        from periferic.compatibilidade import somar
+        from .dados_biblioteca import situacao
         if self.base_ocupada or self.instalando or getattr(self.janela,"modo_simulado",False):
             return
+        catalogo = self.janela.catalogo_perfis
         self.base_ocupada = True
-        self.base_status.setText("Verificando biblioteca…")
+        self.base_status.setText("Verificando a HarknessHIDLib…")
         self.base_buscar.setEnabled(False)
         self.base_voltar.setEnabled(False)
         def tarefa():
             try:
-                antes = base.obter()["versao"]
-                msg = base.reverter() if voltar else base.atualizar()
-                return msg, antes != base.obter()["versao"]
+                if voltar:
+                    msg = f"HarknessHIDLib restaurada para a versão {catalogo.restaurar()}. Ela fica assim até você clicar em Atualizar biblioteca."
+                else:
+                    r = catalogo.comparar()
+                    msg = "HarknessHIDLib. " + situacao(r).split("\n")[0]
+                    if r is None:
+                        return msg, False
+                somar(catalogo)
+                return msg, True
             except Exception as exc:
-                return f"Biblioteca mantida. {exc}", False
+                return f"HarknessHIDLib mantida. {exc}", False
         def pronto(resultado):
             self.base_ocupada = False
             self.base_buscar.setEnabled(True)
@@ -234,9 +242,8 @@ class Atualizacao(QObject):
             if mudou:
                 from .imagens import ilustracao
                 ilustracao.cache_clear()
-                self.janela._assinatura = None
-                self.janela.geracao_usb += 1
-                self.janela._atualizar_usb()
+                self.janela.reler_perfis()
+                self.janela.reidentificar()
                 self.janela._cfg.setValue("base/pausada",voltar)
         self.janela.executar(tarefa,pronto)
 

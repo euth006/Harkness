@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QCompleter, QGridLa
     QVBoxLayout, QWidget, QSizePolicy)
 
 from periferic import base, cobertura
+from periferic.compatibilidade import somar
 from periferic.dispositivos import CONFIRMADOS, REFERENCIA
 from periferic.indice import (CATEGORIAS, CONEXOES, NIVEIS, RECURSOS, Indice, linha,
                               resumo, buscar, normal)
@@ -320,7 +321,7 @@ class Biblioteca(QWidget):
     def __init__(self,janela):
         super().__init__()
         self.janela = janela
-        self.indice = self.atual = self.anterior = None
+        self.indice = self.atual = self.anterior = self.versao = None
         self.marca = ""
         self.refs = [linha("",dict(marca=r["brand"],modelo=r["model"],tipo="mouse",
                         status=r["status"],pids=r.get("pids",[]))) for r in REFERENCIA]
@@ -427,7 +428,8 @@ class Biblioteca(QWidget):
             ilustracao.cache_clear()
             self.indice = Indice(pacote)
             limpar(self.stats)
-            valores = (*self.indice.resumo,f"v{pacote['versao']}", ".".join(reversed(self.indice.data.split("-"))))
+            self.numeros = []
+            valores = (*self.indice.resumo,"—", ".".join(reversed(self.indice.data.split("-"))))
             for i,(nome,n) in enumerate(zip(("Marcas","Modelos","Compatíveis","Drivers","Imagens","Versão","Atualização"),valores)):
                 w = Painel()
                 w.lay.setContentsMargins(7,7,7,7)
@@ -435,8 +437,11 @@ class Biblioteca(QWidget):
                 for texto,estilo in ((str(n),"h2" if i!=6 else "valor"),(nome,"pequeno")):
                     lab = w.add(rotulo(texto,estilo))
                     lab.setAlignment(Qt.AlignCenter)
+                    if estilo!="pequeno":
+                        self.numeros.append(lab)
                 w.setToolTip("Compatíveis inclui modelos com suporte completo ou parcial. Imagens conta arquivos distintos.")
                 self.stats.addWidget(w,0,i)
+            self.mostrar_versao()
             self.filtrar()
         elif self.atual:
             self.detalhes()
@@ -444,7 +449,21 @@ class Biblioteca(QWidget):
         catalogo = getattr(self.janela,"catalogo_perfis",None)
         if catalogo and monotonic()>=self.consulta:
             self.consulta = monotonic()+60
-            self.janela.executar(catalogo.atualizar,self.medir)
+            def buscar():
+                catalogo.atualizar()
+                return somar(catalogo),catalogo.versao_local()
+            def pronto(resultado):
+                self.versao = resultado[1]
+                self.sincronizar() if resultado[0] else self.medir()
+                self.mostrar_versao()
+            self.janela.executar(buscar,pronto)
+
+    def mostrar_versao(self):
+        """Versão e data da HarknessHIDLib deste computador; sem cópia, vale a lista que vem com o app."""
+        numero,data = self.versao or ("—","")
+        self.numeros[5].setText(numero.replace("revisão ","rev. "))
+        if data:
+            self.numeros[6].setText(f"{data[8:10]}.{data[5:7]}.{data[:4]}")
 
     def medir(self,*_):
         """Refaz a conta só quando a base local ou o índice publicado mudam."""

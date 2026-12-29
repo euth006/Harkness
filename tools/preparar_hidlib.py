@@ -17,7 +17,7 @@ sys.path.insert(0, str(RAIZ / "interface"))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QBuffer, QIODevice
 from PySide6.QtWidgets import QApplication
-from periferic import base, compatibilidade as c, ligacao, transportes, zonas_luz
+from periferic import base, compatibilidade as c, funcoes, ligacao, transportes, zonas_luz
 from periferic.dispositivos import propria
 from periferic.drivers.headsets import MODELOS
 from periferic.indice import CATEGORIAS
@@ -49,7 +49,9 @@ PERMITIDO = re.compile(r"(?:index|especificacoes)\.json|profiles/[^/\\]{1,100}/(
 
 
 ESPECIFICACOES = RAIZ / "tools/especificacoes.json"  # Gerado por gerar_especificacoes.py e gerar_iluminacao.py.
-RESUMOS = {"iluminacao": zonas_luz.resumo, "efeitos_luz": zonas_luz.resumo_efeitos}
+RESUMOS = {"iluminacao": zonas_luz.resumo, "efeitos_luz": zonas_luz.resumo_efeitos,
+           "funcoes": funcoes.resumo, "audio": funcoes.resumo_audio}
+DO_TIPO = {"mouse": {"dpi", "botoes", "taxa_hz"}, "headset": {"funcoes"}, "controle": {"funcoes"}, "microfone": {"audio"}}
 
 
 def codificar(obj):
@@ -110,8 +112,7 @@ def validar_especificacoes(dados, dispositivos):
     for f in dados["fontes"].values():
         c.exigir(f.keys() == {"licenca", "url"} and f["url"].startswith("https://"))
     for pid, campos in dados["modelos"].items():
-        c.exigir(campos and campos.keys() <= {"dpi", "botoes", "taxa_hz", "iluminacao", "efeitos_luz"})
-        c.exigir(dispositivos[pid]["tipo"] == "mouse" or campos.keys() <= {"iluminacao", "efeitos_luz"})
+        c.exigir(campos and campos.keys() <= {"iluminacao", "efeitos_luz"} | DO_TIPO.get(dispositivos[pid]["tipo"], set()))
         for campo, d in campos.items():
             c.exigir(d.get("fonte") in dados["fontes"])
             c.exigir(re.fullmatch(r"[\w@-][\w@./-]*", d.get("arquivo", "a")) and ".." not in d.get("arquivo", ""))
@@ -127,6 +128,12 @@ def validar_especificacoes(dados, dispositivos):
                 mapa = {z["zona"] for z in campos.get("iluminacao", {}).get("zonas", ())}
                 c.exigir(v.keys() == {"zonas"} and v["zonas"] and v["zonas"].keys() <= mapa)
                 c.exigir(all(e and set(e) <= zonas_luz.EFEITOS.keys() for e in v["zonas"].values()))
+            elif campo == "funcoes":
+                c.exigir(v.keys() == {"lista"} and v["lista"] and len(set(v["lista"])) == len(v["lista"]))
+                c.exigir(set(v["lista"]) <= funcoes.FUNCOES.keys())
+            elif campo == "audio":
+                c.exigir(v and v.keys() <= {"taxa_max_hz", "bits_max", "padroes"} and set(v.get("padroes", ())) <= funcoes.PADROES.keys())
+                c.exigir(inteiros(x for k, x in v.items() if k != "padroes") and v.get("padroes", True))
             elif campo == "botoes":
                 c.exigir(len(v) == 1 and v.keys() <= {"total", "configuraveis"} and inteiros(v.values()))
             elif "valores" in v or campo == "taxa_hz":
@@ -140,7 +147,8 @@ def validar_especificacoes(dados, dispositivos):
 def linhas_especificacoes(dados, pids):
     saida = []
     for campo, titulo, unidade in (("dpi", "DPI", ""), ("botoes", "Botões", ""), ("taxa_hz", "Taxa de resposta", " Hz"),
-                                   ("iluminacao", "Zonas de luz", ""), ("efeitos_luz", "Efeitos de luz", "")):
+                                   ("iluminacao", "Zonas de luz", ""), ("efeitos_luz", "Efeitos de luz", ""),
+                                   ("funcoes", "Funções do aparelho", ""), ("audio", "Áudio", "")):
         grupos = defaultdict(list)
         for pid in pids:
             d = dados["modelos"].get(pid, {}).get(campo)

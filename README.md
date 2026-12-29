@@ -286,6 +286,7 @@ O código desta adaptação está neste diretório. A fonte DM Sans mantém sua 
 - **Três versões de cada mouse:** 2D realista, 2D ilustrado e 3D, com um seletor no Resumo. Só aparece o que existe para o modelo.
 - **3D de 22 mouses** da ATK, Attack Shark, Corsair, Logitech, Razer, Redragon e VXE, com caixas numeradas, botões que afundam, roda e zonas de luz. A forma é aproximada e não foi conferida em aparelhos reais.
 - **30 desenhos 2D novos** e a logo da marca nos periféricos que a têm.
+- **Biblioteca única:** o app usa a HarknessHIDLib do GitHub e baixa só os índices e os dados dos aparelhos conectados. **Atualizar biblioteca** busca a versão nova; **Restaurar biblioteca** volta para a anterior e fica nela até você atualizar de novo. Sem internet, vale a lista que vem com o app.
 - **Itens de terceiros:** quando uma função depende de um programa, driver ou plugin que não é do Harkness, a tela mostra quais são, se já estão instalados e o link oficial.
 - **Harkness Microphone (experimental):** limpa o ruído da voz e a entrega a outros programas. Precisa do driver gratuito usbip-win2, instalado à parte.
 - **Armazenamento:** mostra o que ocupa o disco e os restos de programas removidos.

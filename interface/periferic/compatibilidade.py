@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import tempfile
 from threading import Lock
 from time import monotonic
@@ -273,7 +274,28 @@ def especificacoes(dados):
                 texto(e, IDENTIFICADOR)
         return {"zonas": d["zonas"], "fonte": d["fonte"]}
 
-    leitores = {"iluminacao": iluminacao, "efeitos_luz": efeitos}
+    def funcoes(d):
+        exigir(isinstance(d, dict) and isinstance(d.get("lista"), list) and 0 < len(d["lista"]) <= 32)
+        texto(d.get("fonte"), r"[a-z0-9-]{1,40}")
+        for x in d["lista"]:
+            texto(x, r"[a-z0-9_]{1,40}")
+        return {"lista": d["lista"], "fonte": d["fonte"]}
+
+    def audio(d):
+        exigir(isinstance(d, dict))
+        texto(d.get("fonte"), r"[a-z0-9-]{1,40}")
+        lidos = {k: d[k] for k in ("taxa_max_hz", "bits_max", "padroes") if k in d}
+        exigir(lidos)
+        for k, v in lidos.items():
+            if k == "padroes":
+                exigir(isinstance(v, list) and 0 < len(v) <= 16)
+                for x in v:
+                    texto(x, r"[a-z0-9_]{1,40}")
+            else:
+                inteiros(v)
+        return lidos | {"fonte": d["fonte"]}
+
+    leitores = {"iluminacao": iluminacao, "efeitos_luz": efeitos, "funcoes": funcoes, "audio": audio}
     obj = ler(dados, LIMITES[0])
     exigir(isinstance(obj, dict) and type(obj.get("schema")) is int and obj["schema"] == 1)
     modelos = obj.get("modelos")
@@ -373,6 +395,30 @@ def situar(arquivos, linha):
     return next((v for v in reversed(linha) if v["arquivos"] == arquivos), None)
 
 
+def publicados(tabela, lista, data):
+    """Cadastro genérico, só com nome e tipo, dos aparelhos do índice que a lista do app não tem."""
+    marcas = sorted({d["marca"] for d in lista.values()}, key=len, reverse=True)
+    saida = {}
+    for pid, pares in tabela.items():
+        modelos = {m["id"]: m for m, _ in pares}
+        nome = next(iter(modelos.values())).get("pasta")
+        if len(modelos) != 1 or not nome or lista.get(pid, {}).get("origem", base.PUBLICADA) != base.PUBLICADA:
+            continue
+        marca = next((x for x in marcas if nome.casefold().startswith(x.casefold()+" ")), nome.split()[0])
+        saida[pid] = dict(marca=marca, modelo=nome[len(marca):].strip() or nome, tipo=pares[0][0]["tipo"], origem=base.PUBLICADA,
+                          protocolo="HID", layout="", matriz=None, imagem=None, conexoes=[], hardware=[], firmware=[],
+                          driver="HarknessU", nivel="generica", recursos=[], bateria=["Windows", "HID", "BLE"], atualizado=data)
+    return saida
+
+
+def somar(catalogo):
+    """Leva os aparelhos do índice já baixado para a lista do app. Devolve se algo mudou."""
+    if not catalogo.tabela:
+        return False
+    data = catalogo.linha[-1]["data"][:10] if catalogo.linha else "2026-12-28"
+    return base.completar(publicados(catalogo.tabela, base.obter()["dispositivos"], data))
+
+
 def pecas_3d(dados, digest):
     exigir(sha256(dados).hexdigest() == digest)
     obj = ler(dados, LIMITE_PECAS)
@@ -464,6 +510,56 @@ class Catalogo:
         self.recursos_conferidos = float("-inf")
         self.linha = None
         self.linha_conferida = float("-inf")
+        self.fixa = (self.pasta / "fixa").is_file()  # Depois de restaurar, nada se atualiza sozinho.
+
+    def versao_local(self):
+        """Versão e data da cópia deste computador, ou None sem cópia."""
+        with self.trava:
+            self._indice(False)
+            v = situar(self._arquivos_locais(), self._versoes(False))
+            return (v["versao"], v["data"]) if v else (f"revisão {self.revisao}", "") if self.revisao else None
+
+    def _guardar_anterior(self):
+        """Antes de trocar o índice: ele, os dados e as fichas já baixadas. Imagens e modelos 3D não são apagados nas trocas."""
+        destino = self.pasta / "anterior"
+        try:
+            shutil.rmtree(destino, ignore_errors=True)
+            (destino / "profiles").mkdir(parents=True, exist_ok=True)
+            for arquivo in (*(self.pasta / n.replace(".json", ".cache") for n in ARQUIVOS), *self.pasta.glob("profiles/*.cache")):
+                if arquivo.is_file():
+                    shutil.copy2(arquivo, destino / arquivo.relative_to(self.pasta))
+        except OSError:
+            shutil.rmtree(destino, ignore_errors=True)
+
+    def _trocar(self, arquivo, bruto):
+        """Guarda a versão anterior antes da primeira troca. No meio de uma atualização, a cópia não é de versão nenhuma."""
+        try:
+            igual = conferir(arquivo, LIMITES[0]) == bruto
+        except FALHAS:
+            igual = False
+        if not igual and situar(self._arquivos_locais(), self._versoes(False)):
+            self._guardar_anterior()
+        salvar(arquivo, pacote(bruto))
+
+    def restaurar(self):
+        """Volta para a cópia anterior e fica nela até a pessoa pedir para atualizar. Devolve a versão."""
+        anterior = self.pasta / "anterior"
+        with self.trava:
+            try:
+                bruto = conferir(anterior / "index.cache", LIMITES[0])
+                indice(bruto)
+            except FALHAS:
+                raise ValueError("Ainda não há versão anterior guardada.") from None
+            salvar(self.pasta / "fixa", b"")
+            self.fixa = True
+            for velho in (*(self.pasta / n.replace(".json", ".cache") for n in ARQUIVOS), *self.pasta.glob("profiles/*.cache")):
+                velho.unlink(missing_ok=True)
+            salvar(self.pasta / "index-reserva.cache", pacote(bruto))
+            for arquivo in anterior.rglob("*.cache"):
+                salvar(self.pasta / arquivo.relative_to(anterior), arquivo.read_bytes())
+            self.tabela = self.digest = self.especificacoes = self.recursos = None
+            self.revisao = 0
+        return self.versao_local()[0]
 
     def comparar(self):
         """Confere a cópia deste computador contra o GitHub, arquivo por arquivo, e só então a atualiza.
@@ -498,6 +594,8 @@ class Catalogo:
             recuo = revisao > revisao_github or bool(local and atual and linha.index(local) > linha.index(atual))
             situacao = "vazia" if not antes else "igual" if not diferentes else "adiantada" if recuo else "atrasada"
             if not recuo:
+                self.fixa = False
+                (self.pasta / "fixa").unlink(missing_ok=True)
                 self.proxima = {}
                 self._indice(True)
                 self._especificacoes(True)
@@ -554,7 +652,8 @@ class Catalogo:
             self.proxima = {}
             self.conferido = self.especificacoes_conferidas = self.recursos_conferidos = self.linha_conferida = float("-inf")
             apagados = presos = 0
-            for padrao in ("*.cache", "images/*.png", "profiles/*.cache", "models/*.glb", "models/*.parts.json"):
+            self.fixa = False
+            for padrao in ("*.cache", "fixa", "anterior/*.cache", "anterior/profiles/*.cache", "images/*.png", "profiles/*.cache", "models/*.glb", "models/*.parts.json"):
                 for arquivo in list(self.pasta.glob(padrao)):
                     try:
                         arquivo.unlink()
@@ -582,7 +681,7 @@ class Catalogo:
                     break
                 except FALHAS:
                     continue
-        if not online or monotonic() < max(self.conferido + validade, self.proxima.get(caminho, 0)):
+        if not online or self.fixa or monotonic() < max(self.conferido + validade, self.proxima.get(caminho, 0)):
             return
         try:
             bruto = self._rede(caminho, LIMITES[0])
@@ -593,6 +692,8 @@ class Catalogo:
                 exigir(revisao > self.revisao or revisao == self.revisao and self._versoes(True)
                        and self.linha[-1]["arquivos"].get(caminho) == digest.hex())
                 integro = pacote(bruto)
+                if self.digest:
+                    self._guardar_anterior()
                 salvar(arquivo, integro)
                 self.revisao, self.tabela, self.digest = revisao, tabela, digest
                 salvar(reserva, integro)
@@ -607,13 +708,13 @@ class Catalogo:
                 self.especificacoes = especificacoes(conferir(arquivo, LIMITES[0]))
             except FALHAS:
                 self.especificacoes = {}
-        if online and monotonic() >= self.especificacoes_conferidas + 21600:
+        if online and not self.fixa and monotonic() >= self.especificacoes_conferidas + 21600:
             try:
                 bruto = self._rede(ESPECIFICACOES, LIMITES[0])
                 self._atual(ESPECIFICACOES, bruto)
                 self.especificacoes = especificacoes(bruto)
                 self.especificacoes_conferidas = monotonic()
-                salvar(arquivo, pacote(bruto))
+                self._trocar(arquivo, bruto)
             except FALHAS:
                 pass
         return self.especificacoes
@@ -625,13 +726,13 @@ class Catalogo:
                 self.recursos = recursos(conferir(arquivo, LIMITES[0]))
             except FALHAS:
                 self.recursos = {}
-        if online and monotonic() >= self.recursos_conferidos + 21600:
+        if online and not self.fixa and monotonic() >= self.recursos_conferidos + 21600:
             try:
                 bruto = self._rede(RECURSOS_EXTRAS, LIMITES[0])
                 self._atual(RECURSOS_EXTRAS, bruto)
                 self.recursos = recursos(bruto)
                 self.recursos_conferidos = monotonic()
-                salvar(arquivo, pacote(bruto))
+                self._trocar(arquivo, bruto)
             except FALHAS:
                 pass
         return self.recursos

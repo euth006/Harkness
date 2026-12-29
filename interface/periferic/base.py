@@ -17,6 +17,7 @@ LIMITE = 12_000_000
 TRAVA = RLock()
 TIPOS = {"mouse","teclado","headset","controle","microfone","fone","receptor","outro"}
 ATIVA = None
+PUBLICADA = "HarknessHIDLib"  # Origem de quem não está na lista do app, só no índice do GitHub.
 
 
 def validar(bruto):
@@ -90,6 +91,19 @@ def obter():
 
 def registro(chave):
     return obter()["dispositivos"].get(chave.split("-")[0])
+
+
+def completar(novos):
+    """Soma à lista do app os aparelhos que só a HarknessHIDLib publicada tem. Devolve se algo mudou."""
+    global ATIVA
+    with TRAVA:
+        pacote = obter()
+        proprios = {k: d for k, d in pacote["dispositivos"].items() if d["origem"] != PUBLICADA}
+        todos = {**novos, **proprios}
+        if todos == pacote["dispositivos"]:
+            return False
+        ATIVA = validar(json.dumps(dict(pacote, dispositivos=todos)).encode())
+    return True
 
 
 def salvar(nome, pacote):

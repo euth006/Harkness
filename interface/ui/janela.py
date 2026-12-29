@@ -793,8 +793,13 @@ class Janela(QMainWindow):
         self._perfis_conectados()
         self.mapeamentos.catalogo.medir()
 
+    def reidentificar(self):
+        self._assinatura = None
+        self.geracao_usb += 1
+        self._atualizar_usb()
+
     def _perfis_conectados(self):
-        from periferic.compatibilidade import detectar
+        from periferic.compatibilidade import detectar, somar
         from .imagens import fotos
         catalogo = self.catalogo_perfis
         alvos = detectar(self.infos, self.backend._rotas)
@@ -812,17 +817,23 @@ class Janela(QMainWindow):
             return (not catalogo.encerrado and chave is self._consulta_perfis
                     and chave[0] == self.geracao_usb)
 
-        def aplicar(fichas):
+        def trazer(online):
+            return catalogo.resolver(alvos, online=online), somar(catalogo)
+
+        def aplicar(resultado):
+            fichas, novos = resultado
             if atual():
                 fotos().definir_perfis(fichas)
                 self.backend.definir_fichas(fichas)
+            if novos:  # O índice trouxe aparelhos que o app não conhecia: identifica os conectados de novo.
+                self.reidentificar()
 
         def atualizar(locais):
             if atual():
                 aplicar(locais)
-                self.executar(lambda: catalogo.resolver(alvos), aplicar)
+                self.executar(lambda: trazer(True), aplicar)
 
-        self.executar(lambda: catalogo.resolver(alvos, online=False), atualizar)
+        self.executar(lambda: trazer(False), atualizar)
 
     def _aplicar(self, resultado):
         self._coletando = False

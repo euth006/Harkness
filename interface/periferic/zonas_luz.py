@@ -25,10 +25,10 @@ def nome(zona):
     return NOMES.get(zona, zona.replace("-", " ").capitalize())
 
 
-def juntar(itens):
+def juntar(itens, maximo=MAXIMO):
     itens = list(itens)
-    if len(itens) > MAXIMO:
-        itens = [*itens[:MAXIMO - 1], f"mais {len(itens) - MAXIMO + 1}"]
+    if len(itens) > maximo:
+        itens = [*itens[:maximo - 1], f"mais {len(itens) - maximo + 1}"]
     return " e ".join([", ".join(itens[:-1]), itens[-1]]) if len(itens) > 1 else "".join(itens)
 
 

@@ -1,12 +1,36 @@
 {
   "fontes": {
+    "audio-technica": {
+      "licenca": "somente citação",
+      "url": "https://docs.audio-technica.com/us/"
+    },
     "ckb-next": {
       "licenca": "GPL-2.0",
       "url": "https://github.com/ckb-next/ckb-next/blob/e22eaf2fba7f93764b4c6d4413bb83eeca75d10a/"
     },
+    "headsetcontrol": {
+      "licenca": "GPL-3.0",
+      "url": "https://github.com/Sapd/HeadsetControl/blob/17fc34ffe23904e6396646e036d8133670608d3e/lib/devices/"
+    },
+    "hyperx": {
+      "licenca": "somente citação",
+      "url": "https://hyperx.com/blogs/press/"
+    },
     "libratbag": {
       "licenca": "MIT",
       "url": "https://github.com/libratbag/libratbag/blob/f77322f9c8fa3d6ef27685628a5bed8080954ac9/"
+    },
+    "linux": {
+      "licenca": "GPL-2.0-or-later",
+      "url": "https://github.com/torvalds/linux/blob/ec4bfec84a86f7dc056c3d44d7bf27e394e2c2d7/drivers/"
+    },
+    "logitech": {
+      "licenca": "somente citação",
+      "url": "https://www.logitech.com/en-us/products/headsets/"
+    },
+    "logitech-g": {
+      "licenca": "somente citação",
+      "url": "https://www.logitechg.com/"
     },
     "loja-fifine": {
       "licenca": "somente citação",
@@ -36,6 +60,26 @@
       "licenca": "GPL-2.0-or-later",
       "url": "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/a4d6ce27d8c031390cefa133e18d0257e3b898f2/"
     },
+    "rode": {
+      "licenca": "somente citação",
+      "url": "https://rode.com/en/microphones/usb/"
+    },
+    "samson": {
+      "licenca": "somente citação",
+      "url": "https://samsontech.com/products/microphones/usb-microphones/"
+    },
+    "sdl": {
+      "licenca": "Zlib",
+      "url": "https://github.com/libsdl-org/SDL/blob/06b7a4570c46a175e1d3035aad861fd739d53d52/src/joystick/hidapi/"
+    },
+    "shure": {
+      "licenca": "somente citação",
+      "url": "https://pubs.shure.com/view/guide/"
+    },
+    "suporte-hyperx": {
+      "licenca": "somente citação",
+      "url": "https://supportcenter.hyperx.com/articles/"
+    },
     "via": {
       "licenca": "GPL-3.0",
       "url": "https://github.com/the-via/keyboards/blob/9a9b0e35ebf2987eea28e195108d9c30ca495a32/"
@@ -55,7 +99,21 @@
         ]
       }
     },
+    "03f0:018b": {
+      "funcoes": {
+        "arquivo": "hyperx_cloud_2_wireless.hpp",
+        "fonte": "headsetcontrol",
+        "lista": ["bateria", "desligamento_automatico"]
+      }
+    },
     "03f0:048c": {
+      "audio": {
+        "arquivo": "quadcast-s/hyperx-quadcast-s-microphone-specifications/6ac68d30c21402d8fcd9fa65",
+        "bits_max": 16,
+        "fonte": "suporte-hyperx",
+        "padroes": ["estereo", "omnidirecional", "cardioide", "bidirecional"],
+        "taxa_max_hz": 48000
+      },
       "iluminacao": {
         "arquivo": "Controllers/HyperXMicrophoneController/RGBController_HyperXMicrophone.cpp",
         "fonte": "openrgb",
@@ -63,9 +121,23 @@
           {"leds": 1, "zona": "superior"},
           {"leds": 1, "zona": "inferior"}
         ]
+      }
+    },
+    "03f0:0696": {
+      "funcoes": {
+        "arquivo": "hyperx_cloud_2_wireless.hpp",
+        "fonte": "headsetcontrol",
+        "lista": ["bateria", "desligamento_automatico"]
       }
     },
     "03f0:098c": {
+      "audio": {
+        "arquivo": "new-duocast-gaming-microphone-and-white-variations-for-quadcast-s-and-solocast",
+        "bits_max": 24,
+        "fonte": "hyperx",
+        "padroes": ["cardioide", "omnidirecional"],
+        "taxa_max_hz": 96000
+      },
       "iluminacao": {
         "arquivo": "Controllers/HyperXMicrophoneController/RGBController_HyperXMicrophone.cpp",
         "fonte": "openrgb",
@@ -73,9 +145,30 @@
           {"leds": 1, "zona": "superior"},
           {"leds": 1, "zona": "inferior"}
         ]
+      }
+    },
+    "03f0:098d": {
+      "funcoes": {
+        "arquivo": "hyperx_cloud_alpha_wireless.hpp",
+        "fonte": "headsetcontrol",
+        "lista": ["bateria", "retorno_voz", "avisos_voz", "desligamento_automatico"]
+      }
+    },
+    "03f0:0b8b": {
+      "audio": {
+        "arquivo": "new-duocast-gaming-microphone-and-white-variations-for-quadcast-s-and-solocast",
+        "fonte": "hyperx",
+        "padroes": ["cardioide"]
       }
     },
     "03f0:0f8b": {
+      "audio": {
+        "arquivo": "quadcast-s/hyperx-quadcast-s-microphone-specifications/6ac68d30c21402d8fcd9fa65",
+        "bits_max": 16,
+        "fonte": "suporte-hyperx",
+        "padroes": ["estereo", "omnidirecional", "cardioide", "bidirecional"],
+        "taxa_max_hz": 48000
+      },
       "iluminacao": {
         "arquivo": "Controllers/HyperXMicrophoneController/RGBController_HyperXMicrophone.cpp",
         "fonte": "openrgb",
@@ -85,7 +178,103 @@
         ]
       }
     },
+    "045e:0202": {
+      "funcoes": {
+        "arquivo": "input/joystick/xpad.c",
+        "fonte": "linux",
+        "lista": ["vibracao"]
+      }
+    },
+    "045e:0285": {
+      "funcoes": {
+        "arquivo": "input/joystick/xpad.c",
+        "fonte": "linux",
+        "lista": ["vibracao"]
+      }
+    },
+    "045e:0289": {
+      "funcoes": {
+        "arquivo": "input/joystick/xpad.c",
+        "fonte": "linux",
+        "lista": ["vibracao"]
+      }
+    },
+    "045e:028e": {
+      "funcoes": {
+        "arquivo": "input/joystick/xpad.c",
+        "fonte": "linux",
+        "lista": ["vibracao"]
+      }
+    },
+    "045e:02d1": {
+      "funcoes": {
+        "arquivo": "input/joystick/xpad.c",
+        "fonte": "linux",
+        "lista": ["vibracao", "vibracao_gatilhos"]
+      }
+    },
+    "045e:02dd": {
+      "funcoes": {
+        "arquivo": "input/joystick/xpad.c",
+        "fonte": "linux",
+        "lista": ["vibracao", "vibracao_gatilhos"]
+      }
+    },
+    "045e:02e0": {
+      "funcoes": {
+        "arquivo": "SDL_hidapi_xboxone.c",
+        "fonte": "sdl",
+        "lista": ["vibracao", "vibracao_gatilhos"]
+      }
+    },
+    "045e:02e3": {
+      "funcoes": {
+        "arquivo": "input/joystick/xpad.c",
+        "fonte": "linux",
+        "lista": ["vibracao", "vibracao_gatilhos", "botoes_traseiros"]
+      }
+    },
+    "045e:02ea": {
+      "funcoes": {
+        "arquivo": "input/joystick/xpad.c",
+        "fonte": "linux",
+        "lista": ["vibracao", "vibracao_gatilhos"]
+      }
+    },
+    "045e:02fd": {
+      "funcoes": {
+        "arquivo": "SDL_hidapi_xboxone.c",
+        "fonte": "sdl",
+        "lista": ["vibracao", "vibracao_gatilhos"]
+      }
+    },
+    "045e:0b00": {
+      "funcoes": {
+        "arquivo": "input/joystick/xpad.c",
+        "fonte": "linux",
+        "lista": ["vibracao", "vibracao_gatilhos", "botoes_traseiros"]
+      }
+    },
+    "045e:0b12": {
+      "funcoes": {
+        "arquivo": "input/joystick/xpad.c",
+        "fonte": "linux",
+        "lista": ["vibracao", "vibracao_gatilhos", "botao_compartilhar"]
+      }
+    },
+    "046d:0a44": {
+      "funcoes": {
+        "arquivo": "h390-usb-headset.html",
+        "fonte": "logitech",
+        "lista": ["controles_cabo"]
+      }
+    },
     "046d:0a89": {
+      "funcoes": {
+        "arquivo": "logitech_g633_g933_935.hpp",
+        "fonte": "headsetcontrol",
+        "lista": ["retorno_voz", "luzes"]
+      },
       "iluminacao": {
         "fonte": "manual-logitech",
         "zonas": [
@@ -94,7 +283,19 @@
         ]
       }
     },
+    "046d:0aaa": {
+      "funcoes": {
+        "arquivo": "logitech_gpro.hpp",
+        "fonte": "headsetcontrol",
+        "lista": ["retorno_voz"]
+      }
+    },
     "046d:0ab5": {
+      "funcoes": {
+        "arquivo": "logitech_g633_g933_935.hpp",
+        "fonte": "headsetcontrol",
+        "lista": ["bateria", "retorno_voz", "luzes"]
+      },
       "iluminacao": {
         "fonte": "loja-logitech",
         "zonas": [
@@ -102,7 +303,19 @@
         ]
       }
     },
+    "046d:0ac4": {
+      "funcoes": {
+        "arquivo": "logitech_g535.hpp",
+        "fonte": "headsetcontrol",
+        "lista": ["bateria", "retorno_voz", "desligamento_automatico"]
+      }
+    },
     "046d:0afe": {
+      "funcoes": {
+        "arquivo": "logitech_g633_g933_935.hpp",
+        "fonte": "headsetcontrol",
+        "lista": ["bateria", "retorno_voz", "luzes"]
+      },
       "iluminacao": {
         "fonte": "loja-logitech",
         "zonas": [
@@ -1377,6 +1590,20 @@
         ]
       }
     },
+    "046d:c219": {
+      "funcoes": {
+        "arquivo": "en-us/products/gamepads/f710-wireless-gamepad.html",
+        "fonte": "logitech-g",
+        "lista": ["vibracao"]
+      }
+    },
+    "046d:c21f": {
+      "funcoes": {
+        "arquivo": "en-us/products/gamepads/f710-wireless-gamepad.html",
+        "fonte": "logitech-g",
+        "lista": ["vibracao"]
+      }
+    },
     "046d:c232": {
       "iluminacao": {
         "arquivo": "Controllers/LogitechController/LogitechG815Controller/RGBController_LogitechG815.cpp",
@@ -1648,6 +1875,11 @@
       }
     },
     "054c:05c4": {
+      "funcoes": {
+        "arquivo": "hid/hid-playstation.c",
+        "fonte": "linux",
+        "lista": ["vibracao", "giroscopio", "acelerometro", "touchpad", "bateria", "luzes"]
+      },
       "iluminacao": {
         "arquivo": "Controllers/SonyGamepadController/SonyDS4Controller/RGBController_SonyDS4.cpp",
         "fonte": "openrgb",
@@ -1657,6 +1889,11 @@
       }
     },
     "054c:09cc": {
+      "funcoes": {
+        "arquivo": "hid/hid-playstation.c",
+        "fonte": "linux",
+        "lista": ["vibracao", "giroscopio", "acelerometro", "touchpad", "bateria", "luzes"]
+      },
       "iluminacao": {
         "arquivo": "Controllers/SonyGamepadController/SonyDS4Controller/RGBController_SonyDS4.cpp",
         "fonte": "openrgb",
@@ -1666,6 +1903,11 @@
       }
     },
     "054c:0ba0": {
+      "funcoes": {
+        "arquivo": "hid/hid-playstation.c",
+        "fonte": "linux",
+        "lista": ["vibracao", "giroscopio", "acelerometro", "touchpad", "bateria", "luzes"]
+      },
       "iluminacao": {
         "arquivo": "Controllers/SonyGamepadController/SonyDS4Controller/RGBController_SonyDS4.cpp",
         "fonte": "openrgb",
@@ -1675,6 +1917,11 @@
       }
     },
     "054c:0ce6": {
+      "funcoes": {
+        "arquivo": "SDL_hidapi_ps5.c",
+        "fonte": "sdl",
+        "lista": ["vibracao", "giroscopio", "acelerometro", "touchpad", "bateria", "luzes", "gatilhos_adaptaveis"]
+      },
       "iluminacao": {
         "arquivo": "Controllers/SonyGamepadController/SonyDualSenseController/RGBController_SonyDualSense.cpp",
         "fonte": "openrgb",
@@ -1685,6 +1932,11 @@
       }
     },
     "054c:0df2": {
+      "funcoes": {
+        "arquivo": "SDL_hidapi_ps5.c",
+        "fonte": "sdl",
+        "lista": ["vibracao", "giroscopio", "acelerometro", "touchpad", "bateria", "luzes", "gatilhos_adaptaveis", "botoes_traseiros"]
+      },
       "iluminacao": {
         "arquivo": "Controllers/SonyGamepadController/SonyDualSenseController/RGBController_SonyDualSense.cpp",
         "fonte": "openrgb",
@@ -1694,7 +1946,39 @@
         ]
       }
     },
+    "054c:0ebf": {
+      "funcoes": {
+        "arquivo": "sony_inzone_h5.hpp",
+        "fonte": "headsetcontrol",
+        "lista": ["bateria", "retorno_voz", "volume_microfone", "mistura_jogo_chat"]
+      }
+    },
+    "0909:001c": {
+      "audio": {
+        "arquivo": "AT2020USBplus_UM_V1_EN_web_211117.pdf",
+        "bits_max": 16,
+        "fonte": "audio-technica",
+        "padroes": ["cardioide"],
+        "taxa_max_hz": 48000
+      }
+    },
+    "0951:16df": {
+      "audio": {
+        "arquivo": "quadcast/hyperx-quadcast-microphone-specifications/68d6a71b1498c079f6b33ab0",
+        "bits_max": 16,
+        "fonte": "suporte-hyperx",
+        "padroes": ["estereo", "omnidirecional", "cardioide", "bidirecional"],
+        "taxa_max_hz": 48000
+      }
+    },
     "0951:171f": {
+      "audio": {
+        "arquivo": "quadcast-s/hyperx-quadcast-s-microphone-specifications/6ac68d30c21402d8fcd9fa65",
+        "bits_max": 16,
+        "fonte": "suporte-hyperx",
+        "padroes": ["estereo", "omnidirecional", "cardioide", "bidirecional"],
+        "taxa_max_hz": 48000
+      },
       "iluminacao": {
         "arquivo": "Controllers/HyperXMicrophoneController/RGBController_HyperXMicrophone.cpp",
         "fonte": "openrgb",
@@ -2589,6 +2873,20 @@
         "valores": [125, 250, 500, 1000]
       }
     },
+    "1038:1260": {
+      "funcoes": {
+        "arquivo": "steelseries_arctis_7.hpp",
+        "fonte": "headsetcontrol",
+        "lista": ["bateria", "retorno_voz", "mistura_jogo_chat", "desligamento_automatico"]
+      }
+    },
+    "1038:12ad": {
+      "funcoes": {
+        "arquivo": "steelseries_arctis_7.hpp",
+        "fonte": "headsetcontrol",
+        "lista": ["bateria", "retorno_voz", "mistura_jogo_chat", "desligamento_automatico"]
+      }
+    },
     "1038:1366": {
       "botoes": {
         "arquivo": "data/devices/steelseries-kinzu-v2-pro.device",
@@ -3154,6 +3452,31 @@
         "arquivo": "src/driver-steelseries.c",
         "fonte": "libratbag",
         "valores": [125, 250, 500, 1000]
+      }
+    },
+    "1395:009a": {
+      "funcoes": {
+        "arquivo": "sennheiser_gsp370.hpp",
+        "fonte": "headsetcontrol",
+        "lista": ["bateria", "retorno_voz"]
+      }
+    },
+    "14ed:1000": {
+      "audio": {
+        "arquivo": "MV5/en-US.pdf",
+        "bits_max": 24,
+        "fonte": "shure",
+        "padroes": ["cardioide"],
+        "taxa_max_hz": 48000
+      }
+    },
+    "14ed:1002": {
+      "audio": {
+        "arquivo": "MV51/en-US.pdf",
+        "bits_max": 24,
+        "fonte": "shure",
+        "padroes": ["cardioide"],
+        "taxa_max_hz": 48000
       }
     },
     "1532:0013": {
@@ -7792,6 +8115,12 @@
       }
     },
     "1532:056f": {
+      "audio": {
+        "bits_max": 24,
+        "fonte": "loja-razer",
+        "padroes": ["supercardioide"],
+        "taxa_max_hz": 96000
+      },
       "iluminacao": {
         "fonte": "loja-razer",
         "zonas": [
@@ -7829,6 +8158,127 @@
         "zonas": [
           {"leds": 4, "zona": "fones"}
         ]
+      }
+    },
+    "17a0:0001": {
+      "audio": {
+        "arquivo": "c01u/",
+        "bits_max": 16,
+        "fonte": "samson",
+        "taxa_max_hz": 48000
+      }
+    },
+    "17a0:0100": {
+      "audio": {
+        "arquivo": "c03u/",
+        "bits_max": 16,
+        "fonte": "samson",
+        "taxa_max_hz": 48000
+      }
+    },
+    "17a0:0101": {
+      "audio": {
+        "arquivo": "ub1/",
+        "bits_max": 16,
+        "fonte": "samson",
+        "padroes": ["omnidirecional"],
+        "taxa_max_hz": 48000
+      }
+    },
+    "17a0:0120": {
+      "audio": {
+        "arquivo": "meteorite/",
+        "bits_max": 16,
+        "fonte": "samson",
+        "padroes": ["cardioide"],
+        "taxa_max_hz": 48000
+      }
+    },
+    "17a0:0130": {
+      "audio": {
+        "arquivo": "gomicdirect/",
+        "bits_max": 16,
+        "fonte": "samson",
+        "padroes": ["omnidirecional"],
+        "taxa_max_hz": 44100
+      }
+    },
+    "17a0:0241": {
+      "audio": {
+        "arquivo": "gtrackpro/",
+        "bits_max": 24,
+        "fonte": "samson",
+        "padroes": ["cardioide", "bidirecional", "omnidirecional"]
+      }
+    },
+    "17a0:0301": {
+      "audio": {
+        "arquivo": "q2u/",
+        "bits_max": 16,
+        "fonte": "samson",
+        "padroes": ["cardioide"],
+        "taxa_max_hz": 48000
+      }
+    },
+    "17a0:0302": {
+      "audio": {
+        "arquivo": "gomic/",
+        "bits_max": 16,
+        "fonte": "samson",
+        "padroes": ["cardioide", "omnidirecional"],
+        "taxa_max_hz": 48000
+      }
+    },
+    "17a0:0303": {
+      "audio": {
+        "arquivo": "c01upro/",
+        "bits_max": 16,
+        "fonte": "samson",
+        "padroes": ["supercardioide"],
+        "taxa_max_hz": 48000
+      }
+    },
+    "17a0:0304": {
+      "audio": {
+        "arquivo": "q2u/",
+        "bits_max": 16,
+        "fonte": "samson",
+        "padroes": ["cardioide"],
+        "taxa_max_hz": 48000
+      }
+    },
+    "17a0:0305": {
+      "audio": {
+        "arquivo": "gomic/",
+        "bits_max": 16,
+        "fonte": "samson",
+        "padroes": ["cardioide", "omnidirecional"],
+        "taxa_max_hz": 48000
+      }
+    },
+    "17a0:0310": {
+      "audio": {
+        "arquivo": "meteormic/",
+        "bits_max": 16,
+        "fonte": "samson",
+        "padroes": ["cardioide"],
+        "taxa_max_hz": 48000
+      }
+    },
+    "17a0:0311": {
+      "audio": {
+        "arquivo": "satellite/",
+        "bits_max": 24,
+        "fonte": "samson",
+        "padroes": ["cardioide", "bidirecional", "omnidirecional"],
+        "taxa_max_hz": 96000
+      }
+    },
+    "19f7:0001": {
+      "audio": {
+        "arquivo": "podcaster",
+        "fonte": "rode",
+        "padroes": ["cardioide"]
       }
     },
     "1b1c:1b06": {
@@ -9101,6 +9551,13 @@
         "minimo": 100
       }
     },
+    "291d:385d": {
+      "funcoes": {
+        "arquivo": "mchose_v9_pro.hpp",
+        "fonte": "headsetcontrol",
+        "lista": ["bateria"]
+      }
+    },
     "3142:00a8": {
       "iluminacao": {
         "arquivo": "fifine-ampligame-a8-microphone",
@@ -9111,6 +9568,11 @@
       }
     },
     "3142:00c3": {
+      "funcoes": {
+        "arquivo": "fifine_ht6.hpp",
+        "fonte": "headsetcontrol",
+        "lista": ["bateria", "desligamento_automatico", "luzes"]
+      },
       "iluminacao": {
         "arquivo": "fifine-ampligame-ht6-wireless-headset",
         "fonte": "loja-fifine",
@@ -10883,6 +11345,13 @@
         "valores": [125, 250, 500, 1000, 2000, 4000, 8000]
       }
     },
+    "373b:12d6": {
+      "funcoes": {
+        "arquivo": "atk_neptune_n9_v2_ultra.hpp",
+        "fonte": "headsetcontrol",
+        "lista": ["bateria", "retorno_voz", "equalizador", "desligamento_automatico"]
+      }
+    },
     "3794:a000": {
       "botoes": {
         "arquivo": "data/devices/glorious-model-o-eternal.device",
@@ -11205,6 +11674,15 @@
         "zonas": [
           {"cor": "unica", "zona": "teclas"}
         ]
+      }
+    },
+    "b58e:9e84": {
+      "audio": {
+        "arquivo": "en-ch/products/streaming-gear/yeti-premium-usb-microphone.html",
+        "bits_max": 16,
+        "fonte": "logitech-g",
+        "padroes": ["cardioide", "bidirecional", "omnidirecional", "estereo"],
+        "taxa_max_hz": 48000
       }
     },
     "f2e7:1226": {

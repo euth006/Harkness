@@ -11,11 +11,13 @@ from typing import NamedTuple
 from uuid import UUID
 
 from contrato import Conexao
-from . import conexoes, zonas_luz
+from . import conexoes, funcoes, zonas_luz
 
 FONTES = {"openrazer": "OpenRazer", "openmouse": "OpenMouse", "wikipedia": "Wikipedia", "openrgb": "OpenRGB", "via": "VIA",
           "manual-logitech": "manual da Logitech", "loja-logitech": "página da Logitech", "loja-fifine": "página da FIFINE",
-          "loja-razer": "página da Razer"}
+          "loja-razer": "página da Razer", "headsetcontrol": "HeadsetControl", "linux": "driver do Linux", "sdl": "SDL",
+          "samson": "Samson", "hyperx": "HyperX", "suporte-hyperx": "HyperX", "shure": "manual da Shure", "rode": "RØDE",
+          "audio-technica": "manual da Audio-Technica", "logitech": "página da Logitech", "logitech-g": "página da Logitech"}
 CONEXOES = {"usb": "USB", "2.4ghz": "sem fio 2,4 GHz", "bluetooth": "Bluetooth"}
 
 
@@ -86,7 +88,9 @@ def da_biblioteca(info, registro, ficha):
                     d = {"minimo": min(v), "maximo": max(v), "fonte": d["fonte"]}
                 yield nome, f"{medida(d)}{unidade} (fonte: {FONTES.get(d['fonte'], d['fonte'])})"
         for campo, nome, ler in (("iluminacao", "Zonas de luz", zonas_luz.resumo),
-                                 ("efeitos_luz", "Efeitos de luz do modelo", zonas_luz.resumo_efeitos)):
+                                 ("efeitos_luz", "Efeitos de luz do modelo", zonas_luz.resumo_efeitos),
+                                 ("funcoes", "Funções do aparelho", funcoes.resumo),
+                                 ("audio", "Áudio do modelo", funcoes.resumo_audio)):
             if d := ficha.especificacoes.get(campo):
                 yield nome, f"{ler(d)} (fonte: {FONTES.get(d['fonte'], d['fonte'])})"
         yield "Ficha do modelo", f"{ficha.modelo}, revisão {ficha.revisao}"

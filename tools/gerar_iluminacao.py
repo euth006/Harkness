@@ -376,12 +376,16 @@ def reunir(pasta, cadastro):
     return dict(sorted(saida.items()))
 
 
-def escrever(dados):
+def formatar(dados):
     texto = json.dumps(dados, ensure_ascii=False, indent=2, sort_keys=True)
     # Listas sem outras listas dentro e zonas pequenas ficam em uma linha só.
     texto = re.sub(r"\[\s+([^\[\]{}]+?)\s+\]", lambda m: "[" + " ".join(m[1].split()) + "]", texto)
     texto = re.sub(r"\{\s+([^\[\]{}]*?\"zona\"[^\[\]{}]*?)\s+\}", lambda m: "{" + " ".join(m[1].split()) + "}", texto)
-    DESTINO.write_text(texto + "\n", "utf-8", newline="\n")
+    return texto + "\n"
+
+
+def escrever(dados):
+    DESTINO.write_text(formatar(dados), "utf-8", newline="\n")
 
 
 def main(pasta):
